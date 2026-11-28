@@ -61,7 +61,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   // ---- sites (this chunk + neighbours for collision)
   for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (s) buildSite(c, s, { prop, inter, sRect, sCirc, inC }); }
   const TW = WG.tower; if (TW && Math.abs(TW.x - (X0 + CS / 2)) < CS / 2 + 120 && Math.abs(TW.y - (Y0 + CS / 2)) < CS / 2 + 120) {
-    c.paint.push({ k: 'clearing', x: TW.x, y: TW.y, rx: 120, ry: 80 }); prop(ENV.tower, TW.x, TW.y, { rect: [-40, -14, 80, 16], shadow: 60 });
+    c.paint.push({ k: 'clearing', x: TW.x, y: TW.y, rx: 120, ry: 80 }); prop(ENV.tower, TW.x, TW.y, { rect: [-40, -14, 80, 16], shadow: 60, tall: 260 });
     if (inC(TW.x, TW.y)) { c.lights.push({ x: TW.x, y: TW.y - 220, rad: 90, col: [255, 60, 40], k: 0.7 }); c.lights.push({ x: TW.x - 24, y: TW.y - 10, rad: 70, col: [255, 200, 120], k: 0.4 }); }
     inter({ k: 'tower', x: TW.x, y: TW.y + 14, lab: 'tower' });
     prop(ENV.crate, TW.x + 60, TW.y + 10, { rect: [-6, -6, 12, 6] }); prop(ENV.barrel, TW.x - 58, TW.y + 14, { r: 5 }); }

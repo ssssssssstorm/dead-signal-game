@@ -55,7 +55,7 @@ function render() {
   if (inWorld) drawWater(ctx, chunks, vis);
   // objects of the scene in view
   const objs = [], trees = [];
-  if (inWorld) { for (const ch of near) { for (const o of ch.objs) if (vis(o.x, o.y, o.k === 'bld' ? 140 : 120)) objs.push(o); for (const t of ch.trees) if (vis(t.x, t.y, 80)) trees.push(t); } }
+  if (inWorld) { for (const ch of near) { for (const o of ch.objs) if (vis(o.x, o.y, o.tall || (o.k === 'bld' ? 140 : 120))) objs.push(o); for (const t of ch.trees) if (vis(t.x, t.y, 80)) trees.push(t); } }
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);

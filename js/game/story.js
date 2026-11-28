@@ -42,11 +42,14 @@ function towerInteract() {
 function defendTick() {
   const S = G.story, p = G.player, t = WG.tower; if (G.scene !== WORLD || G.dead) return;
   if (Math.hypot(p.x - t.x, p.y - t.y) > 900) { S.step = 3; for (const id of ['radio']) invAdd(id, 1); invAdd('battery', 2); invAdd('antenna', 3); UI.toast(T('st_fled'), 'red'); return; }
-  const alive = G.ents.filter(e => S.waveIds.includes(e.id) && !e.dead).length;
+  const wv = G.ents.filter(e => S.waveIds.includes(e.id) && !e.dead), alive = wv.length; for (const e of wv) { e.aggroed = true; if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
+    // unstick: a wave monster that makes no progress for 3 s (tower base, trees) steps out to a free spot near the player
+    const d = Math.hypot(e.x - p.x, e.y - p.y); e._st = d > 110 && d >= (e._wd || 1e9) - 6 ? (e._st || 0) + 1 : 0; e._wd = d;
+    if (e._st >= 6) { e._st = 0; for (let k = 0; k < 16; k++) { const a = Math.random() * TAU, x = p.x + Math.cos(a) * 190, y = p.y + Math.sin(a) * 150; if (boxFree(x, y)) { e.x = e.hx = x; e.y = e.hy = y; e._wd = 1e9; G.parts.push({ k: 'dust', x, y, life: 0.5, max: 0.5 }); break; } } } }
   if (S.wave > 0 && alive > 0) return; S.waveT -= 0.5; if (S.waveT > 0) return;
-  if (S.wave >= 3) { S.step++; G.coins += 400; gainXP(300); ev('quest'); G.flash = 0.6; UI.toast('📡 ' + T('st_win'), 'gold'); setTimeout0(1.2, () => UI.dialog(T('st_win_title'), T('st_win_text'), [{ t: 'OK' }], 'player')); PLATFORM.submitScore('kills', G.killsTotal); saveNow(true); return; }
-  S.wave++; S.waveT = 4; S.waveIds = []; const comp = [['zombie', 'zombie', 'mutdog', 'mutdog'], ['zombie', 'mutant', 'mutdog', 'mutdog', 'zombie'], ['mutant', 'mutant', 'mutdog', 'mutdog', 'boss']][S.wave - 1];
-  comp.forEach((key, k) => { const a = k / comp.length * TAU + Math.random() * 0.5; let x = t.x + Math.cos(a) * 330, y = t.y + Math.sin(a) * 240; for (let s = 0; s < 10 && solidAt(x, y); s++) { x = (x + t.x) / 2; y = (y + t.y) / 2; }
+  if (S.wave >= 3) { S.step++; G.coins += 400; gainXP(300); ev('quest'); G.flash = 0.6; UI.toast('📡 ' + T('st_win'), 'gold'); setTimeout0(1.2, () => UI.dialog(T('st_win_title'), T('st_win_text'), [{ t: T('close'), f: () => {} }], 'player')); PLATFORM.submitScore('kills', G.killsTotal); saveNow(true); return; }
+  S.wave++; S.waveT = 6; if (S.wave > 1) { G.hp = Math.min(G.maxHp, G.hp + 25); dropItem('ammo', 12, t.x + 30, t.y + 24); } S.waveIds = []; const comp = [['zombie', 'zombie', 'zombie'], ['zombie', 'mutdog', 'zombie', 'mutdog'], ['zombie', 'boss', 'zombie']][S.wave - 1];
+  comp.forEach((key, k) => { const a = k / comp.length * TAU + Math.random() * 0.5; let x = t.x + Math.cos(a) * 330, y = t.y + Math.sin(a) * 240; for (let s = 0; s < 10 && !boxFree(x, y); s++) { x = (x + t.x) / 2; y = (y + t.y) / 2; }
     const e = spawnEnt({ key, kind: 'enemy', x, y, id: 'wave' + S.wave + '_' + k, wave: 1 }); e.aggroed = true; e.state = 'chase'; S.waveIds.push(e.id); });
   ev('roar', t.x, t.y, { key: 'boss' }); UI.toast('⚠ ' + T('st_wave') + ' ' + S.wave + '/3', 'red');
 }

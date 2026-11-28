@@ -43,14 +43,14 @@ function updateEnemy(e, dt, def, p) {
   if (d0.boss && e.state === 'chase' && target && bossAI(e, dt, d, dx, dy)) return;
   switch (e.state) {
     case 'idle': {
-      if (target && (d < sense || e.aggroed)) { e.state = 'alert'; e.alertT = 0.35 + Math.random() * 0.25; faceTo(e, dx, dy); ev(d0.group === 'animal' ? 'roar' : 'growl', e.x, e.y, { key: e.key }); break; }
+      if (target && (d < sense || e.aggroed || e.wave)) { e.state = 'alert'; e.alertT = 0.35 + Math.random() * 0.25; faceTo(e, dx, dy); ev(d0.group === 'animal' ? 'roar' : 'growl', e.x, e.y, { key: e.key }); break; }
       if (e.key === 'zombie') wander(e, dt, d0.sp * 0.5); else wander(e, dt, d0.sp * 0.4); break; }
     case 'alert': e.alertT -= dt; e.anim = 'idle'; e.at += dt * 3; faceTo(e, dx, dy); if (e.alertT <= 0) e.state = 'chase'; break;
     case 'flee': { e.fleeT -= dt; const k = d0.sp * 1.1; steer(e, e.x - dx / (d || 1) * 60, e.y - dy / (d || 1) * 60, k, dt); e.anim = 'walk'; e.run = true; e.at += dt * 14; if (e.fleeT <= 0) e.state = d > sense * 1.5 ? 'return' : 'chase'; break; }
     case 'return': { if (target && d < sense * 0.6) { e.state = 'chase'; break; } const hd = Math.hypot(e.hx - e.x, e.hy - e.y); if (hd < 10) { e.state = 'idle'; e.aggroed = false; break; } steer(e, e.hx, e.hy, d0.sp * 0.8, dt); e.anim = 'walk'; e.at += dt * 8; e.hp = Math.min(e.maxHp, e.hp + dt * 8); break; }
     case 'chase': {
       const leash = indoor ? 1e9 : (e.roamer ? 900 : 560);
-      if (!target || d > sense * 2.4 || homeD > leash) { e.state = 'return'; e.aggroed = false; break; }
+      if (!target || (!e.wave && (d > sense * 2.4 || homeD > leash))) { e.state = 'return'; e.aggroed = false; break; }
       if (d0.group === 'animal' && !d0.pack && e.key !== 'bear' && e.key !== 'tiger' && e.hp < e.maxHp * 0.25 && !e.fled) { e.fled = true; e.state = 'flee'; e.fleeT = 2.5; break; }
       if (d0.charge && e.cd <= 0 && d < 130 && d > 40) { e.charge = 0.7; e.cvx = dx / d; e.cvy = dy / d; e.dealt = false; e.cd = 2.4; faceTo(e, dx, dy); ev('roar', e.x, e.y, { key: e.key }); break; }
       if (d0.ranged) { // keep distance, strafe while reloading
