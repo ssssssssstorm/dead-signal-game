@@ -68,3 +68,6 @@ Object.assign(STR.en, {
   a_home: 'Home sweet home', a_home_d: 'Build every cabin upgrade', a_sleeper: 'Routine', a_sleeper_d: 'Sleep at home 5 nights', a_signal: 'Voice on the air', a_signal_d: 'Restore the signal',
   st_intro: 'The airwaves have been silent for a year. They say the old radio tower past the woods still stands. Get a walkie-talkie, batteries and antenna parts — start the signal, and survivors will know we are here. Your cabin is nearby: bed, stash and workbench.',
 });
+// ===== milestone 4: field-kit UI, weather =====
+Object.assign(STR.ru, { sigLost: 'Сигнал потерян', scanning: 'Поиск сигнала…', sigFound: 'Сигнал пойман', wx_rain: 'Начинается дождь', wx_fog: 'Опускается туман', wx_clear: 'Небо проясняется', wx_storm: 'Гроза!' });
+Object.assign(STR.en, { sigLost: 'Signal lost', scanning: 'Scanning…', sigFound: 'Carrier locked', wx_rain: 'It starts to rain', wx_fog: 'Fog rolls in', wx_clear: 'The sky clears', wx_storm: 'Thunderstorm!' });
