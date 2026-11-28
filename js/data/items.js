@@ -52,6 +52,7 @@ const ITEMS = {
   goldrifle:  { r: 3, p: 600, ru: 'Автомат «Двойной урон»', en: 'Rifle "Double Damage"', dru: 'Урон 28 x3. Падает с босса.', den: 'Damage 28 x3. Boss drop.', w: { dmg: 28, gun: 1, ammo: 'ammoR', burst: 3, range: 230 } },
   spikebat:   { r: 3, p: 320, ru: 'Бита с гвоздями', en: 'Spiked bat', dru: 'Урон 30. Ближний бой.', den: 'Damage 30. Melee.', w: { dmg: 30, melee: 1, range: 36 } },
   heavyarmor: { r: 3, p: 520, ru: 'Улучшенная броня', en: 'Upgraded armor', dru: 'Защита 60%.', den: 'Defense 60%.', armor: 0.6 },
+  antenna:    { r: 3, p: 0, story: 1, ru: 'Деталь антенны', en: 'Antenna part', dru: 'Нужна для радиовышки. Три штуки — и сигнал вернётся.', den: 'Needed for the radio tower. Three of them bring the signal back.' },
   trophy:     { r: 3, p: 420, ru: 'Сердце Колосса', en: 'Colossus heart', dru: 'Трофей с босса. Дорого стоит.', den: 'Boss trophy. Very valuable.' },
   goldwatch:  { r: 3, p: 260, ru: 'Золотые часы', en: 'Gold watch', dru: 'Чья-то реликвия. Дорогая.', den: 'Someone\'s heirloom. Valuable.' },
 };

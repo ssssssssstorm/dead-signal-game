@@ -30,7 +30,7 @@ function newGame(seed) {
   const kt = G.killsTotal;
   Object.assign(G, { time: 8 * 60, day: 1, coins: 40, hp: 100, food: 100, hurtT: 9, quests: [], inv: new Array(INV_N).fill(null), sel: 0, armor: null, kills: 0, killsTotal: kt,
     shake: 0, flash: 0, fishing: null, cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, dead: false, invuln: 0, parts: [], floats: [], dialog: null });
-  G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; WG.spawn = pickSpawn(G.seed); resetChunks();
+  G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; WG.spawn = pickSpawn(G.seed); WG.tower = towerPos(G.seed, WG.spawn); resetChunks(); G.story = { step: 0 }; G.level = 1; G.xp = 0; G.maxHp = 100;
   G.inv[0] = { id: 'bat', n: 1 }; G.inv[1] = { id: 'food', n: 1 }; G.inv[2] = { id: 'water', n: 1 }; G.inv[3] = { id: 'bandage', n: 1 };
   G.scene = WORLD; G.worldEnts = null; G.ents = []; G.player = spawnEnt({ key: 'player', x: WG.spawn[0], y: WG.spawn[1], kind: 'player', dir: 'down', attackT: 0 });
   G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts(); UI.refresh(); saveNow();

@@ -36,3 +36,5 @@
 .fake-ad span{font-size:42px;color:#ffcf7a}
 body.short #obj{width:13em;font-size:.9em}
 body.short #obj li:nth-child(n+4){display:none}
+#stats .lvl{position:relative;color:#f0c860}#stats .lvl span{font-size:.95em;margin-right:.1em}#stats .lvl i{position:absolute;left:.2em;right:.2em;bottom:-.25em;height:3px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden}#stats .lvl em{display:block;height:100%;background:#f0c860;width:0}
+#obj li.story{color:#9fe0ff}#obj li.story .cb{filter:none}

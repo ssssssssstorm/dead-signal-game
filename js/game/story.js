@@ -1,0 +1,69 @@
+'use strict';
+// ===== Main storyline "Dead Signal" and the survivor rank =====
+// Story: restore the radio signal. 1) find a walkie-talkie  2) two batteries  3) three antenna parts (bandit camps, caves, bosses)
+// 4) reach the radio tower and switch it on  5) hold the tower through three waves  6) signal restored (endless play continues).
+// Rank: XP from kills and quests; each rank gives +10 max HP and +5% damage.
+const STORY = [
+  { k: 'radio', have: 'radio', n: 1 }, { k: 'batt', have: 'battery', n: 2 }, { k: 'ant', have: 'antenna', n: 3 },
+  { k: 'tower' }, { k: 'defend' }, { k: 'done' },
+];
+const xpNeed = (lv) => 60 + lv * 45;
+function storyInit() { if (!G.story) G.story = { step: 0 }; if (!G.level) { G.level = 1; G.xp = 0; } G.maxHp = 100 + (G.level - 1) * 10; }
+function storyStep() { return STORY[Math.min(G.story.step, STORY.length - 1)]; }
+// the tower: a clearing well off the roads, 2-3 road cells away from the start (pure function of the seed)
+function towerPos(seed, spawn) {
+  const r = R.make((seed ^ 0x5a17) >>> 0), i0 = Math.round(spawn[0] / RS), j0 = Math.round(spawn[1] / RS);
+  for (let k = 0; k < 200; k++) { const a = r() * TAU, d = r.range(1.4, 2.4), i = Math.round(i0 + Math.cos(a) * d), j = Math.round(j0 + Math.sin(a) * d);
+    const x = i * RS + RS / 2 + r.range(-200, 200), y = j * RS + RS / 2 + r.range(-200, 200);
+    if (roadDist(x, y) > 260 && !villageBlock(x, y, 300) && waterRaw(x, y) < -0.2 && waterRaw(x + 120, y) < -0.15 && waterRaw(x - 120, y) < -0.15) return { x: Math.round(x), y: Math.round(y) }; }
+  return { x: spawn[0] + 2400, y: spawn[1] + 900 };
+}
+function gainXP(n) {
+  G.xp = (G.xp || 0) + n; let up = false; while (G.xp >= xpNeed(G.level)) { G.xp -= xpNeed(G.level); G.level++; up = true; }
+  if (up) { G.maxHp = 100 + (G.level - 1) * 10; G.hp = Math.min(G.maxHp, G.hp + 30); ev('quest'); UI.toast('★ ' + T('rankUp') + ' ' + G.level + ' · +10 HP · +5% ' + T('dmgW'), 'gold'); G.flash = 0.2; }
+  UI.refresh(); saveSoon();
+}
+const dmgMul = () => 1 + ((G.level || 1) - 1) * 0.05;
+function storyTick() {
+  const S = G.story; if (!S) return; const st = storyStep();
+  if (!S.intro && G.t > 6) { S.intro = 1; setTimeout0(0.1, () => UI.dialog('📡 ' + T('st_title'), T('st_intro'), [{ t: T('st_go'), f: () => {} }], 'player')); return; }
+  if (st.have && invCount(st.have) >= st.n) { S.step++; ev('quest'); const nx = storyStep(); UI.toast('📡 ' + T('st_' + st.k + '_ok') + (nx.k !== 'done' ? ' → ' + T('st_' + nx.k) : ''), 'gold'); gainXP(40); UI.refresh(); saveSoon(); storyTick(); return; }
+  if (st.k === 'defend') defendTick();
+}
+// tower interaction
+function towerInteract() {
+  const S = G.story, st = storyStep();
+  if (st.k === 'done') { UI.toast(T('st_done_t'), 'gold'); return; }
+  if (st.k === 'defend') { UI.toast(T('st_defend'), 'red'); return; }
+  if (st.k !== 'tower') { const need = []; if (invCount('radio') < 1) need.push(NM(ITEMS.radio)); if (invCount('battery') < 2) need.push(NM(ITEMS.battery) + ' ×' + (2 - invCount('battery'))); if (invCount('antenna') < 3) need.push(NM(ITEMS.antenna) + ' ×' + (3 - invCount('antenna'))); UI.toast(T('st_need') + ': ' + need.join(', '), ''); ev('deny'); return; }
+  invTake('radio', 1); invTake('battery', 2); invTake('antenna', 3); S.step++; S.wave = 0; S.waveT = 2; S.waveIds = []; G.time = Math.max(G.time, 20 * 60); ev('quest'); G.shake = 0.4;
+  UI.toast('📡 ' + T('st_tower_ok'), 'gold'); UI.refresh(); saveSoon();
+}
+function defendTick() {
+  const S = G.story, p = G.player, t = WG.tower; if (G.scene !== WORLD || G.dead) return;
+  if (Math.hypot(p.x - t.x, p.y - t.y) > 900) { S.step = 3; for (const id of ['radio']) invAdd(id, 1); invAdd('battery', 2); invAdd('antenna', 3); UI.toast(T('st_fled'), 'red'); return; }
+  const alive = G.ents.filter(e => S.waveIds.includes(e.id) && !e.dead).length;
+  if (S.wave > 0 && alive > 0) return; S.waveT -= 0.5; if (S.waveT > 0) return;
+  if (S.wave >= 3) { S.step++; G.coins += 400; gainXP(300); ev('quest'); G.flash = 0.6; UI.toast('📡 ' + T('st_win'), 'gold'); setTimeout0(1.2, () => UI.dialog(T('st_win_title'), T('st_win_text'), [{ t: 'OK' }], 'player')); PLATFORM.submitScore('kills', G.killsTotal); saveNow(true); return; }
+  S.wave++; S.waveT = 4; S.waveIds = []; const comp = [['zombie', 'zombie', 'mutdog', 'mutdog'], ['zombie', 'mutant', 'mutdog', 'mutdog', 'zombie'], ['mutant', 'mutant', 'mutdog', 'mutdog', 'boss']][S.wave - 1];
+  comp.forEach((key, k) => { const a = k / comp.length * TAU + Math.random() * 0.5; let x = t.x + Math.cos(a) * 330, y = t.y + Math.sin(a) * 240; for (let s = 0; s < 10 && solidAt(x, y); s++) { x = (x + t.x) / 2; y = (y + t.y) / 2; }
+    const e = spawnEnt({ key, kind: 'enemy', x, y, id: 'wave' + S.wave + '_' + k, wave: 1 }); e.aggroed = true; e.state = 'chase'; S.waveIds.push(e.id); });
+  ev('roar', t.x, t.y, { key: 'boss' }); UI.toast('⚠ ' + T('st_wave') + ' ' + S.wave + '/3', 'red');
+}
+function storyTarget() {
+  const st = G.story && storyStep(); if (!st || st.k === 'done') return null;
+  if (st.k === 'tower' || st.k === 'defend') return { x: WG.tower.x, y: WG.tower.y, story: 1 };
+  if (st.k === 'ant') { const p = G.player; const s = sitesNear(p.x, p.y, 2600).filter(s => (s.type === 'camp' || (s.type === 'cave' && s.boss)) && !lootedRecently(s.id + (s.type === 'camp' ? 'cr' : 'ch'))).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (s) return { x: s.x, y: s.y, story: 1 }; }
+  return null;
+}
+// antenna parts: guaranteed from bosses, often in bandit-camp and cave chests while the story needs them
+function antennaChance(table) { const st = G.story && G.story.step; if (st === undefined || st > 2 || invCount('antenna') >= 3) return 0; return table === 'boss' ? 1 : table === 'camp' ? 0.7 : table === 'cave' ? 0.45 : table === 'human' ? 0.2 : 0; }
+// objectives list: the story line pinned on top
+function storyLi() { const S = G.story; if (!S || S.step >= 5) return ''; const st = storyStep();
+  const pr = st.have ? Math.min(invCount(st.have), st.n) + '/' + st.n : st.k === 'defend' ? (S.wave || 0) + '/3' : '';
+  return `<li class="story"><span class="cb">📡</span><span>${T('st_' + st.k)}</span><span class="pr">${pr}</span></li>`; }
+// journal: the whole story line with ticks
+function storyCard() { const S = G.story; if (!S) return ''; const rows = STORY.slice(0, 5).map((st, i) => { const done = S.step > i, cur = S.step === i;
+    const pr = st.have && !done ? ' ' + Math.min(invCount(st.have), st.n) + '/' + st.n : '';
+    return `<div style="opacity:${done ? 0.55 : cur ? 1 : 0.4}">${done ? '✔' : cur ? '▶' : '·'} ${T('st_' + st.k)}${pr}</div>`; }).join('');
+  return `<div class="q story"><div class="qi">📡</div><div class="qt"><b>${T('st_title')}${S.step >= 5 ? ' ✔' : ''}</b><small>${rows}</small></div><div class="rw">${T('rank')} ${G.level || 1}</div></div>`; }

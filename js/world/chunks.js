@@ -60,6 +60,11 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
   // ---- sites (this chunk + neighbours for collision)
   for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (s) buildSite(c, s, { prop, inter, sRect, sCirc, inC }); }
+  const TW = WG.tower; if (TW && Math.abs(TW.x - (X0 + CS / 2)) < CS / 2 + 120 && Math.abs(TW.y - (Y0 + CS / 2)) < CS / 2 + 120) {
+    c.paint.push({ k: 'clearing', x: TW.x, y: TW.y, rx: 120, ry: 80 }); prop(ENV.tower, TW.x, TW.y, { rect: [-40, -14, 80, 16], shadow: 60 });
+    if (inC(TW.x, TW.y)) { c.lights.push({ x: TW.x, y: TW.y - 220, rad: 90, col: [255, 60, 40], k: 0.7 }); c.lights.push({ x: TW.x - 24, y: TW.y - 10, rad: 70, col: [255, 200, 120], k: 0.4 }); }
+    inter({ k: 'tower', x: TW.x, y: TW.y + 14, lab: 'tower' });
+    prop(ENV.crate, TW.x + 60, TW.y + 10, { rect: [-6, -6, 12, 6] }); prop(ENV.barrel, TW.x - 58, TW.y + 14, { r: 5 }); }
   // ---- wild spawns
   wildSpawns(c, r, inC);
   // ---- ground
@@ -119,7 +124,7 @@ function buildSite(c, s, h) {
     const x = s.x, y = s.y; if (h.inC(x, y)) { c.paint.push({ k: 'clearing', x, y, rx: 90, ry: 60, burn: 1 }); c.fires.push({ x, y: y - 14, s: 0.55, barrel: 1 }); c.lights.push({ x, y: y - 14, rad: 150, col: [255, 130, 50], k: 0.85, fire: 1 }); }
     h.prop(ENV.barrelFire, x, y, { r: 6 }); h.prop(ENV.tent2, x - 50, y - 40, { rect: [-18, -12, 36, 12] }); h.prop(ENV.tent, x + 56, y - 30, { rect: [-18, -12, 36, 12] });
     h.prop(ENV.crate, x + 30, y + 20, { rect: [-6, -6, 12, 6] }); h.prop(ENV.barrelRed, x - 30, y + 18, { r: 5 }); h.prop(ENV.crate2, x + 44, y + 26, { rect: [-6, -6, 12, 6] });
-    h.inter({ k: 'loot', id: s.id + 'cr', table: 'human', x: x + 30, y: y + 26, lab: 'open', n: 3 });
+    h.inter({ k: 'loot', id: s.id + 'cr', table: 'human', camp: 1, x: x + 30, y: y + 26, lab: 'open', n: 3 });
     if (h.inC(x, y)) for (let k = 0; k < 3; k++) c.spawns.push({ key: 'bandit', x: x + (k - 1) * 40, y: y + 40 + (k % 2) * 16, kind: 'enemy', wander: 50, id: s.id + 'e' + k });
   }
 }
@@ -129,6 +134,7 @@ function wildSpawns(c, r, inC) {
   for (let k = 0; k < n; k++) {
     const x = c.x + r.range(40, CS - 40), y = c.y + r.range(40, CS - 40); if (blocked(x, y, 0) && !(roadDist(x, y) < 60 && waterV(x, y) < -0.03)) continue;
     if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 360) continue;
+    if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 420) continue;
     const b = biome(x, y), u = r(), nearRoad = roadDist(x, y) < 200; let pack = [];
     if (nearRoad && u < 0.35) pack = r() < 0.5 ? ['bandit', 'bandit'] : ['zombie', 'zombie', 'zombie'];
     else if (b.forest > 0.5) pack = u < 0.3 ? ['wolf', 'wolf', 'wolf'] : u < 0.48 ? ['bear'] : u < 0.62 ? ['boar'] : u < 0.8 ? ['zombie', 'zombie'] : ['tiger'];

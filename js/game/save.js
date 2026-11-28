@@ -4,7 +4,7 @@ const SAVE_KEY = 'ds_save_v1';
 function snapshot() {
   const p = G.player, inWorld = G.scene === WORLD, pos = inWorld ? [Math.round(p.x), Math.round(p.y)] : [Math.round(G.worldPos.x), Math.round(G.worldPos.y + 12)];
   return { v: 1, ts: Date.now(), seed: G.seed, pos, time: Math.round(G.time), day: G.day, coins: G.coins, hp: Math.round(G.hp), food: Math.round(G.food), inv: G.inv, sel: G.sel, armor: G.armor,
-    kills: G.kills, killsTotal: G.killsTotal, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted };
+    kills: G.kills, killsTotal: G.killsTotal, story: G.story ? { step: G.story.step, intro: G.story.intro } : undefined, level: G.level, xp: G.xp, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted };
 }
 function prune(o, days) { const r = {}; for (const k in o) if (G.day - o[k] < days) r[k] = o[k]; return r; }
 function pruneMin(o) { const r = {}, n = nowMin(); for (const k in o) if (n - o[k] < 2 * 1440) r[k] = o[k]; return r; }
@@ -17,9 +17,12 @@ async function loadSave() {
   const s = cloud && (!local || cloud.ts > local.ts) ? cloud : local; return s && s.v === 1 ? s : null;
 }
 function applySave(s) {
-  WG.seed = G.seed = s.seed; resetChunks(); WG.spawn = pickSpawn(G.seed); resetChunks();
+  WG.seed = G.seed = s.seed; resetChunks(); WG.spawn = pickSpawn(G.seed); WG.tower = towerPos(G.seed, WG.spawn); resetChunks();
   Object.assign(G, { time: s.time, day: s.day, coins: s.coins, hp: s.hp, food: s.food, inv: s.inv.concat(new Array(Math.max(0, INV_N - s.inv.length)).fill(null)).slice(0, INV_N), sel: s.sel || 0, armor: s.armor || null, kills: s.kills || 0, killsTotal: s.killsTotal || 0,
-    quests: s.quests || [], cleared: s.cleared || {}, looted: s.looted || {}, picked: s.picked || {}, gardens: s.gardens || {}, npcs: s.npcs || {}, deaths: s.deaths || {}, everStarted: !!s.everStarted, dead: false });
+    quests: s.quests || [], cleared: s.cleared || {}, looted: s.looted || {}, picked: s.picked || {}, gardens: s.gardens || {}, npcs: s.npcs || {}, deaths: s.deaths || {}, everStarted: !!s.everStarted, dead: false, story: s.story ? { step: s.story.step, intro: s.story.intro } : { step: 0 }, level: s.level || 1, xp: s.xp || 0 });
+  if (G.story.step === 4) G.story.step = 3; // a defence interrupted by reload restarts at the tower (items were spent: give them back)
+  if (s.story && s.story.step === 4) { invAdd('radio', 1); invAdd('battery', 2); invAdd('antenna', 3); }
+  G.maxHp = 100 + (G.level - 1) * 10;
   G.scene = WORLD; G.ents = []; G.player = spawnEnt({ key: 'player', x: s.pos[0], y: s.pos[1], kind: 'player', dir: 'down', attackT: 0 });
   if (s.dead || G.hp <= 0) { G.hp = 1; setTimeout0(0.5, () => { G.hp = 0; playerDie(); }); }
   G.camSnap = 1; G.camInit = undefined; preloadChunks(true);

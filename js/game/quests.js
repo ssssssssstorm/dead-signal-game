@@ -39,12 +39,13 @@ function questEvent(type, target, id, role) {
 }
 function completeQuest(q) {
   if (q.done) return; const Q = QBY[q.id]; q.done = true; G.coins += Q.reward; const s = G.npcs[q.giver]; if (s) s.done = true;
-  ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold'); G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward }); UI.refresh(); saveSoon();
+  gainXP(25 + Math.round(Q.reward / 3)); ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold'); G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward }); UI.refresh(); saveSoon();
 }
 // compass target for the HUD: where to go for the first active quest that has a place
 function questTarget() {
+  const st = storyTarget(); if (st && G.story.step >= 3) return st;
   for (const q of G.quests) { if (q.done) continue; const Q = QBY[q.id];
     if (Q.t === 'clear' && q.target) return { x: q.target.x, y: q.target.y, q };
     if (Q.t === 'bring' && bringItemId(Q)) return { x: q.gpos.x, y: q.gpos.y, q, giver: 1 }; }
-  return null;
+  return st;
 }

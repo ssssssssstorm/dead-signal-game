@@ -36,6 +36,7 @@ function waterV(x, y) {
   let v = waterRaw(x, y); if (v < -0.12) return v;
   const vb = villageBlock(x, y, 0); if (vb) v = Math.min(v, -0.05 - vb * 0.2);
   if (WG.spawn) { const d = Math.hypot(x - WG.spawn[0], y - WG.spawn[1]); if (d < 160) v = Math.min(v, -0.05); }
+  if (WG.tower) { const d = Math.hypot(x - WG.tower.x, y - WG.tower.y); if (d < 260) v = Math.min(v, -0.05 - (260 - d) * 0.0004); }
   return v;
 }
 const isWater = (x, y) => waterV(x, y) > 0 && roadDist(x, y) > ROAD_HW + 2;
@@ -104,7 +105,7 @@ const SCACHE = new Map();
 function site(cx, cy) {
   const key = cx + ',' + cy; if (SCACHE.has(key)) return SCACHE.get(key);
   let s = null; const h = hsh(cx, cy, 10), x = (cx + 0.5) * CS + (hsh(cx, cy, 13) - 0.5) * 200, y = (cy + 0.5) * CS + (hsh(cx, cy, 14) - 0.5) * 200;
-  if (h < 0.34 && !villageBlock(x, y, 260) && waterRaw(x, y) < -0.07 && waterRaw(x, y - 80) < -0.05 && roadDist(x, y) > 130 && !(WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 260)) {
+  if (h < 0.34 && !villageBlock(x, y, 260) && waterRaw(x, y) < -0.07 && waterRaw(x, y - 80) < -0.05 && roadDist(x, y) > 130 && !(WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 260) && !(WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 460)) {
     const b = biome(x, y);
     if (h < 0.11 + b.rocky * 0.08 && (b.rocky > 0.25 || b.forest > 0.4)) s = { type: 'cave', x, y, id: 'c' + cx + '_' + cy, boss: hsh(cx, cy, 15) < 0.3 };
     else if (h < 0.24) { const vi = (hsh(cx, cy, 16) * BVAR.length) | 0, bv = BVAR[vi]; const hr = hsh(cx, cy, 17); s = { type: 'cabin', x, y, id: 's' + cx + '_' + cy, b: { id: 's' + cx + '_' + cy, x: Math.round(x - bv.w / 2), y: Math.round(y - bv.h), w: bv.w, h: bv.h, door: bv.door, vi, role: hr < 0.3 ? 'bandit' : hr < 0.52 ? 'zombie' : hr < 0.78 ? 'civ' : hr < 0.86 ? 'trader' : 'empty', lit: hr > 0.52 } }; }
@@ -117,7 +118,7 @@ function sitesNear(x, y, rad) { const out = []; const n = Math.ceil(rad / CS); c
 
 // ---------- scatter grids (trees, rocks, bushes, decor) ----------
 // blocked: land that must stay clear (water + shore, roads, villages, sites)
-function blocked(x, y, pad = 0) { if (waterV(x, y) > -0.03 - pad * 0.002) return true; if (roadDist(x, y) < ROAD_HW + 10 + pad) return true; if (villageBlock(x, y, pad)) return true; if (siteBlock(x, y, pad)) return true; if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 40) return true; return false; }
+function blocked(x, y, pad = 0) { if (waterV(x, y) > -0.03 - pad * 0.002) return true; if (roadDist(x, y) < ROAD_HW + 10 + pad) return true; if (villageBlock(x, y, pad)) return true; if (siteBlock(x, y, pad)) return true; if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 40) return true; if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 170 + pad) return true; return false; }
 // enumerate jittered grid points in a rect: fn(x, y, h1, h2)
 function scatter(grid, k, x0, y0, x1, y1, fn) {
   for (let b = Math.floor(y0 / grid); b <= Math.floor(y1 / grid); b++) for (let a = Math.floor(x0 / grid); a <= Math.floor(x1 / grid); a++) {
