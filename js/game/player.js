@@ -43,7 +43,7 @@ function useConsumable(id) {
   ev(it.food ? 'pickup' : 'heal'); UI.toast(NM(it) + (it.food ? '  🍖+' + it.food : '') + (it.hp ? '  ❤+' + it.hp : ''), 'green'); UI.refresh(); saveSoon();
 }
 function playerAttack(aimX, aimY) {
-  const p = G.player; if (G.dead || p.attackT > 0 || G.dialog || G.uiOpen || G.fishing) return;
+  const p = G.player; if (G.fishing && !G.dead && !G.uiOpen) { fishStrike(); return; } if (G.dead || p.attackT > 0 || G.dialog || G.uiOpen) return;
   const id = heldId(), w = heldItem(), it = id && ITEMS[id];
   if (aimX !== undefined) faceTo(p, aimX - p.x, aimY - (p.y - 12));
   // consumables in hand: eat / heal

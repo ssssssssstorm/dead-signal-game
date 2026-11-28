@@ -79,10 +79,15 @@ function buildCave(s) {
   { const w = S.gw, h = S.gh, A = new Float32Array(w * h), T = new Float32Array(w * h), R0 = 3; for (let i = 0; i < w * h; i++) A[i] = id2.data[i * 4 + 3];
     for (let pass = 0; pass < 2; pass++) { for (let y = 0; y < h; y++) { let acc = 0; for (let x = -R0; x <= R0; x++) acc += A[y * w + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { T[y * w + x] = acc / (2 * R0 + 1); acc += A[y * w + Math.min(w - 1, x + R0 + 1)] - A[y * w + Math.max(0, x - R0)]; } }
       for (let x = 0; x < w; x++) { let acc = 0; for (let y = -R0; y <= R0; y++) acc += T[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { A[y * w + x] = acc / (2 * R0 + 1); acc += T[Math.min(h - 1, y + R0 + 1) * w + x] - T[Math.max(0, y - R0) * w + x]; } } }
-    for (let i = 0; i < w * h; i++) id2.data[i * 4 + 3] = A[i]; }
+    for (let i = 0; i < w * h; i++) id2.data[i * 4 + 3] = A[i];
+    // drawing mask at 2x the collision resolution, thresholded from the bilinear field -> smooth wall outlines
+    const W2 = w * 2, H2 = h * 2, [mc, mx] = mkCanvas(W2, H2), md = mx.createImageData(W2, H2);
+    for (let y = 0; y < H2; y++) { const fy = Math.min(h - 1.001, Math.max(0, y / 2 - 0.25)), iy = fy | 0, v = fy - iy; for (let x = 0; x < W2; x++) { const fx = Math.min(w - 1.001, Math.max(0, x / 2 - 0.25)), ix = fx | 0, u = fx - ix, i = iy * w + ix;
+      const a = (A[i] * (1 - u) + A[i + 1] * u) * (1 - v) + (A[i + w] * (1 - u) + A[i + w + 1] * u) * v, o = (y * W2 + x) * 4; md.data[o] = md.data[o + 1] = md.data[o + 2] = 255; md.data[o + 3] = a > 120 ? 255 : 0; } }
+    mx.putImageData(md, 0, 0); S._mask2 = mc; }
   for (let i = 0; i < S.gw * S.gh; i++) { const a = id2.data[i * 4 + 3] > 120 ? 255 : 0; id2.data[i * 4 + 3] = a; id2.data[i * 4] = id2.data[i * 4 + 1] = id2.data[i * 4 + 2] = 255; S.solid[i] = a ? 1 : 0; }
   x2.putImageData(id2, 0, 0);
-  S.ground = paintCave(W, H, m2, r, floor, U); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
+  S.ground = paintCave(W, H, S._mask2 || m2, r, floor, U); delete S._mask2; if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
   const P = (c) => [c[0] * U + U / 2, c[1] * U + U / 2];
   S.exit = { x: ex * U + U / 2, y: ey * U };
   S.inter.push({ k: 'exit', x: ex * U + U / 2, y: (CHc - 2) * U + 4, lab: 'exit' });

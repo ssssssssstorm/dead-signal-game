@@ -22,7 +22,7 @@ function nearestInteract() {
   return best;
 }
 function interact() {
-  if (G.dead) return; if (G.dialog) { UI.closeDialog(); return; }
+  if (G.dead) return; if (G.dialog) { UI.closeDialog(); return; } if (G.fishing) { fishStrike(); return; }
   const it = nearestInteract(); if (!it) return; const p = G.player; faceTo(p, it.x - p.x, it.y - p.y);
   switch (it.k) {
     case 'door': enterScene(buildHouse(it.b), { x: it.x, y: it.y }); break;
@@ -49,11 +49,21 @@ function interact() {
       setTimeout0(0.46, () => { G.fishing = { t: 0, bite: 2.4 + Math.random() * 2.2, bx: f.x, by: f.y }; }); break; }
   }
 }
+// fishing: wait for a bite, then a timing bar: a marker sweeps back and forth, strike (attack / E) while it is inside the green zone.
+// Hitting the zone centre lands a big catch (2 fish); missing or waiting too long loses the fish.
 function updateFishing(dt) {
   const f = G.fishing; f.t += dt;
-  if (!f.bit && f.t > f.bite) { f.bit = true; ev('splash', f.bx, f.by); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: f.bx, y: f.by, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6 }); }
-  if (f.bit && f.t > f.bite + 0.7) { G.fishing = null; const junk = Math.random() < 0.12; const id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish'; invAdd(id); ev('reel', f.bx, f.by); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : T('caught'), 'r' + ITEMS[id].r);
-    G.parts.push({ k: 'icon', id, x: G.player.x, y: G.player.y - 30, vy: -24, life: 1.4, max: 1.4 }); if (!junk) questEvent('fish', 'fish'); UI.refresh(); }
+  if (!f.bit && f.t > f.bite) { f.bit = true; f.rt = 0; const hard = Math.random(); f.sp = 0.9 + hard * 0.9; f.zw = 0.3 - hard * 0.12; f.z0 = 0.1 + Math.random() * (0.8 - f.zw); f.m = 0; f.dir = 1;
+    ev('splash', f.bx, f.by); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: f.bx, y: f.by, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6 }); if (!G.fishTip) { G.fishTip = 1; UI.toast(T('fishBite'), 'gold'); } }
+  if (f.bit) { f.rt += dt; f.m += f.dir * f.sp * dt; if (f.m > 1) { f.m = 2 - f.m; f.dir = -1; } if (f.m < 0) { f.m = -f.m; f.dir = 1; }
+    if (f.rt > 3.2) { G.fishing = null; ev('deny'); UI.toast(T('fishLost'), ''); } }
+}
+function fishStrike() {
+  const f = G.fishing; if (!f) return; if (!f.bit) { G.fishing = null; ev('reel', f.bx, f.by); UI.toast(T('fishMiss'), ''); return; }
+  G.fishing = null; const inZone = f.m >= f.z0 && f.m <= f.z0 + f.zw; if (!inZone) { ev('deny'); UI.toast(T('fishLost'), ''); return; }
+  const centre = Math.abs(f.m - (f.z0 + f.zw / 2)) < f.zw * 0.17, junk = !centre && Math.random() < 0.1, id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish', n = centre ? 2 : 1;
+  invAdd(id, n); ev('reel', f.bx, f.by); startAction('rod'); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : centre ? T('fishBig') : T('caught'), 'r' + ITEMS[id].r);
+  G.parts.push({ k: 'icon', id, x: G.player.x, y: G.player.y - 30, vy: -24, life: 1.4, max: 1.4 }); if (!junk) for (let k = 0; k < n; k++) questEvent('fish', 'fish'); UI.refresh(); saveSoon();
 }
 // ---------- traders: per-NPC stock and budget (budget refills every day) ----------
 function traderState(e) {

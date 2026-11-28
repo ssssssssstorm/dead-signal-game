@@ -131,7 +131,11 @@ function render() {
   { const k = z * PIX; SCX.setTransform(k, 0, 0, k, -Math.round(cx * z) * PIX, -Math.round(cy * z) * PIX); }
   { const ctx = SCX;
     for (const f of G.floats) { ctx.globalAlpha = clamp(f.life * 2, 0, 1); ctx.font = '9px ' + WFONT; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.strokeText(f.txt, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.txt, f.x, f.y); ctx.globalAlpha = 1; }
-    G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } } }
+    if (G.fishing && G.fishing.bit) { const f = G.fishing, bw = 54, bh = 6, bx = Math.round(p.x - bw / 2), by = Math.round(p.y - 62), a = clamp(1 - (f.rt - 2.6) / 0.6, 0.2, 1);
+      ctx.globalAlpha = a; D.rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 3, 'rgba(12,10,8,0.85)', null); D.rr(ctx, bx, by, bw, bh, 2, '#3a2c22', null);
+      ctx.fillStyle = '#4caf50'; ctx.fillRect(bx + f.z0 * bw, by, f.zw * bw, bh); ctx.fillStyle = '#9df07a'; ctx.fillRect(bx + (f.z0 + f.zw * 0.33) * bw, by, f.zw * 0.34 * bw, bh);
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx + f.m * bw - 1, by - 3, 2, bh + 6); ctx.fillStyle = '#ffcf7a'; ctx.font = 'bold 9px ' + WFONT; ctx.textAlign = 'center'; ctx.fillText('!', p.x, by - 5); ctx.globalAlpha = 1; }
+    G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } } }
 }
 function drawDrop(ctx, e) { const b = Math.sin(G.t * 3 + e.ph) * 1.5; D.ell(ctx, e.x, e.y, 5, 1.8, 'rgba(0,0,0,0.3)', null); ctx.drawImage(ICON[e.item], e.x - 7, e.y - 16 + b, 14, 14); }
 // silhouette-shaped dark copy of a frame (cached), used to darken corpses without touching the ground under them
