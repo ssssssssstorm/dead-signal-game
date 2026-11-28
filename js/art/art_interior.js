@@ -22,16 +22,16 @@ function bakeInterior() {
   ENV.ammoBox = bake(20, 14, 10, 12, (c) => { c.translate(10, 12); D.rr(c, -8, -10, 16, 10, 1, '#4a5a3a', OUT, 1); D.rr(c, -8, -10, 16, 3, 0.6, '#5a6a46', OUT, 0.6); D.rr(c, -3, -6, 6, 3, 0.4, '#d8c070', null); });
   ENV.gunrack = bake(36, 30, 18, 28, (c) => { c.translate(18, 28); D.rr(c, -16, -26, 32, 22, 1, '#5a4030', OUT, 1); for (let i = 0; i < 3; i++) { const x = -10 + i * 10; D.rr(c, x - 1.5, -24, 3, 18, 0.6, '#2a2a2e', OUT, 0.6); D.rr(c, x - 2, -10, 4, 5, 0.8, '#6a4a2e', OUT, 0.6); } });
   // radio tower (main story): steel lattice mast on a concrete pad, dish and red beacon
-  ENV.tower = bake(96, 232, 48, 222, (c) => { c.translate(48, 222);
+  ENV.tower = bake(96, 152, 48, 142, (c) => { c.translate(48, 142);
     D.rr(c, -40, -12, 80, 18, 3, '#7e7c76', OUT, 1.2); D.rr(c, -40, -12, 80, 5, 2, '#96948c', null);
-    const H = 196, L = (y) => -30 + (30 - 5) * (y / H), Rr = (y) => -L(y); const leg = '#8a3a2a', leg2 = '#c8c4bc';
-    for (let k = 0; k < 9; k++) { const y0 = -k * H / 9, y1 = -(k + 1) * H / 9, a = (-y0) , b = (-y1); const col = k % 2 ? leg2 : leg;
+    const H = 116, L = (y) => -30 + (30 - 5) * (y / H), Rr = (y) => -L(y); const leg = '#8a3a2a', leg2 = '#c8c4bc';
+    for (let k = 0; k < 6; k++) { const y0 = -k * H / 6, y1 = -(k + 1) * H / 6, a = (-y0) , b = (-y1); const col = k % 2 ? leg2 : leg;
       D.line(c, [[L(a), y0], [Rr(b), y1]], OUT, 2.2); D.line(c, [[Rr(a), y0], [L(b), y1]], OUT, 2.2); D.line(c, [[L(a), y0], [Rr(b), y1]], col, 1.1); D.line(c, [[Rr(a), y0], [L(b), y1]], col, 1.1);
       D.line(c, [[L(b), y1], [Rr(b), y1]], OUT, 2.4); D.line(c, [[L(b), y1], [Rr(b), y1]], col, 1.3);
       D.line(c, [[L(a), y0], [L(b), y1]], OUT, 3.4); D.line(c, [[Rr(a), y0], [Rr(b), y1]], OUT, 3.4); D.line(c, [[L(a), y0], [L(b), y1]], col, 2); D.line(c, [[Rr(a), y0], [Rr(b), y1]], col, 2); }
     D.rr(c, -12, -H - 4, 24, 5, 1, '#5a5c60', OUT, 1); D.line(c, [[0, -H], [0, -H - 22]], OUT, 2.6); D.line(c, [[0, -H], [0, -H - 22]], '#b8bcc0', 1.2);
-    c.save(); c.translate(-10, -150); c.rotate(-0.3); D.ell(c, 0, 0, 5, 11, '#d0d2d0', OUT, 1); D.ell(c, 1.5, 0, 2.6, 6.5, '#a8aaa8', null); c.restore();
-    D.rr(c, 6, -120, 10, 7, 1, '#5a6068', OUT, 0.8); D.rr(c, 8, -118, 3, 2, 0.4, '#8ac040', null);
+    c.save(); c.translate(-10, -86); c.rotate(-0.3); D.ell(c, 0, 0, 5, 11, '#d0d2d0', OUT, 1); D.ell(c, 1.5, 0, 2.6, 6.5, '#a8aaa8', null); c.restore();
+    D.rr(c, 6, -70, 10, 7, 1, '#5a6068', OUT, 0.8); D.rr(c, 8, -68, 3, 2, 0.4, '#8ac040', null);
     D.ell(c, 0, -H - 24, 3.2, 3.2, '#e83a2a', OUT, 1); D.ell(c, -0.8, -H - 25, 1.2, 1.2, '#ffb0a0', null);
     D.rr(c, -34, -26, 20, 16, 1, '#6a6e66', OUT, 1); D.rr(c, -34, -29, 20, 4, 0.8, '#4a4e48', OUT, 0.8); D.rr(c, -28, -21, 6, 11, 0.5, '#3a3c38', OUT, 0.6);
   });

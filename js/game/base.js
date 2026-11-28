@@ -4,15 +4,15 @@
 const HOME_VI = 3;
 function homePos(seed, spawn) {
   const bv = BVAR[HOME_VI], r = R.make((seed ^ 0x40e1) >>> 0);
-  for (let k = 0; k < 400; k++) { const a = r() * TAU, d = r.range(150, 240 + k * 2), x = Math.round(spawn[0] + Math.cos(a) * d - bv.w / 2), y = Math.round(spawn[1] + Math.sin(a) * d - bv.h);
-    let ok = true;
-    for (const [px, py] of [[x - 20, y - 40], [x + bv.w + 230, y - 40], [x - 20, y + bv.h + 50], [x + bv.w + 230, y + bv.h + 50], [x + bv.w / 2, y + bv.h / 2], [x + bv.w + 120, y + 50], [x + bv.w / 2, y + bv.h + 30]])
-      if (roadDist(px, py) < ROAD_HW + 24 || waterRaw(px, py) > -0.12 || villageBlock(px, py, 30) || siteBlock(px, py, 30) || (WG.tower && Math.hypot(px - WG.tower.x, py - WG.tower.y) < 300)) { ok = false; break; }
-    if (ok) return { b: { id: 'home', x, y, w: bv.w, h: bv.h, door: bv.door, vi: HOME_VI, role: 'home', lit: true }, garden: { x: x + bv.w + 44, y: y - 40, w: 180, h: 140 } };
+  let lax = 0; const bad = (px, py) => roadDist(px, py) < ROAD_HW + (lax ? 12 : 24) || waterRaw(px, py) > (lax ? -0.05 : -0.12) || villageBlock(px, py, lax ? 0 : 30) || siteBlock(px, py, lax ? 0 : 30) || (WG.tower && Math.hypot(px - WG.tower.x, py - WG.tower.y) < 300);
+  for (const [side, lx] of [[1, 0], [-1, 0], [1, 1], [-1, 1]]) for (let k = 0; k < 400; k++) { lax = lx; const a = r() * TAU, d = r.range(150, 240 + k * (lax ? 3 : 2)), x = Math.round(spawn[0] + Math.cos(a) * d - bv.w / 2), y = Math.round(spawn[1] + Math.sin(a) * d - bv.h);
+    const gx = side > 0 ? x + bv.w + 44 : x - 224, x0 = Math.min(x, gx) - 20, x1 = Math.max(x + bv.w, gx + 180) + 20;
+    if ([[x0, y - 40], [x1, y - 40], [x0, y + bv.h + 50], [x1, y + bv.h + 50], [x + bv.w / 2, y + bv.h / 2], [gx + 90, y + 50], [x + bv.w / 2, y + bv.h + 30]].some(([px, py]) => bad(px, py))) continue;
+    return { b: { id: 'home', x, y, w: bv.w, h: bv.h, door: bv.door, vi: HOME_VI, role: 'home', lit: true }, garden: { x: gx, y: y - 40, w: 180, h: 140 }, x0, x1 };
   }
   return null;
 }
-function inHomeArea(x, y, pad = 0) { const H = WG.home; if (!H) return false; const b = H.b; return x > b.x - 30 - pad && x < b.x + b.w + 250 + pad && y > b.y - 60 - pad && y < b.y + b.h + 60 + pad; }
+function inHomeArea(x, y, pad = 0) { const H = WG.home; if (!H) return false; const b = H.b; return x > H.x0 - 10 - pad && x < H.x1 + 10 + pad && y > b.y - 60 - pad && y < b.y + b.h + 60 + pad; }
 function baseInit() { if (!G.base) G.base = { stash: [], up: {}, slept: 0 }; if (!G.base.up) G.base.up = {}; if (!G.base.stash) G.base.stash = []; if (!G.traps) G.traps = []; }
 // yard outside the cabin: woodpile, barrel, and the garden once it is built
 function homeYard(c, H, h) {
@@ -32,7 +32,7 @@ function gardenPlot(c, h, G1, gid, P) {
   h.inter({ k: 'tomato', g: gid, x: G1.x + 90, y: G1.y + 70, lab: 'pick' });
 }
 // rebuild the chunks around the home (after an upgrade changes the yard)
-function refreshHomeChunks() { const H = WG.home; if (!H) return; for (const [k, c] of [...CH.map]) if (c.x < H.garden.x + 260 && c.x + CS > H.b.x - 80 && c.y < H.b.y + 220 && c.y + CS > H.b.y - 120) { CH.map.delete(k); } }
+function refreshHomeChunks() { const H = WG.home; if (!H) return; for (const [k, c] of [...CH.map]) if (c.x < H.x1 + 80 && c.x + CS > H.x0 - 80 && c.y < H.b.y + 220 && c.y + CS > H.b.y - 120) { CH.map.delete(k); } }
 
 // ---------- bed ----------
 function sleepBed() {
