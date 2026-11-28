@@ -29,7 +29,7 @@ function buildHouse(b) {
   const L = W - 30, M = W / 2, Y2 = H / 2 + 20;
   switch (theme) {
     case 'base': { const up = (G.base && G.base.up) || {}; decal(ENV.rugRound, M, H / 2 + 22); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); S.inter.push({ k: 'sleep', x: 34, y: BW + 70, lab: 'sleepA' });
-      put(ENV.workbench, W - 50, BW + 24, { fw: 42, fh: 12 }); S.inter.push({ k: 'craft', x: W - 50, y: BW + 40, lab: 'craftA' }); if (up.bench) wallProp(ENV.toolrack, W - 104, { fw: 30 });
+      put(ENV.workbench, W - 50, BW + 24, { fw: 42, fh: 12 }); S.inter.push({ k: 'craft', x: W - 50, y: BW + 40, lab: 'craftA' }); if (up.bench) wallProp(ENV.toolrack, 84, { fw: 30 });
       put(ENV.chest, 40, H - 40, { fw: 16, fh: 8 }); S.inter.push({ k: 'stash', x: 40, y: H - 32, lab: 'stashA' }); if (up.stash) { put(ENV.chest, 62, H - 40, { fw: 16, fh: 8 }); put(ENV.crate, 30, H - 66, { fw: 12, fh: 6 }); }
       stove(L, H - 30); put(ENV.table, M + 10, Y2 - 6, { fw: 30, fh: 14 }); put(ENV.chair, M - 14, Y2 - 4, { fw: 12, fh: 8 }); put(ENV.plant, W - 26, H / 2, { fw: 10, fh: 6 }); wallProp(ENV.shelf, M - 20); break; }
     case 'home': decal(r.pick([ENV.rug, ENV.rugRound]), M, H / 2 + 26); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); put(ENV.table, M, Y2, { fw: 30, fh: 14 }); put(ENV.chair, M - 22, Y2 + 2, { fw: 10, fh: 6 }); put(ENV.chair, M + 22, Y2 + 2, { fw: 10, fh: 6 });
