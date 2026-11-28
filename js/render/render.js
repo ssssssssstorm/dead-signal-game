@@ -59,6 +59,7 @@ function render() {
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);
+  drawHazards(ctx);
   // blood pools under dead bodies
   for (const e of G.ents) if (e.dead && e.deadT > 0.3 && e.alpha > 0 && vis(e.x, e.y)) { const k = clamp((e.deadT - 0.3) / 2.2, 0, 1), rr = charShadow(e.key) * (0.6 + k * 0.8) * (e.def && e.def.boss ? 1.4 : 1); ctx.globalAlpha = e.alpha * 0.8; D.ell(ctx, e.x + (e.fall || 0) * 6, e.y + 1, rr, rr * 0.38, e.blood || '#5a0e0a', null); ctx.globalAlpha = 1; }
   // ---------- shadows (one batched path) ----------

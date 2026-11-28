@@ -40,6 +40,7 @@ function updateEnemy(e, dt, def, p) {
     if (d0.ranged && !e.shot && e.atk < 0.35) { e.shot = true; ev('shot', e.x, e.y); const mx = e.x + (e.flip ? -14 : 14), my = e.y - 16; G.parts.push({ k: 'tracer', x: mx, y: my, x2: p.x + (Math.random() - 0.5) * 10, y2: p.y - 12, life: 0.08, max: 0.08 }); G.parts.push({ k: 'muzzle', x: mx, y: my, life: 0.06, max: 0.06 }); G.parts.push({ k: 'shell', x: e.x + (e.flip ? 3 : -3), y: e.y - 15, vx: (e.flip ? 1 : -1) * 24, vy: -55, gy: e.y + 3, life: 1.2, max: 1.2 }); }
     return; }
   if (e.charge > 0) { e.charge -= dt; const k = d0.sp * 2.3 * dt; const m = moveEnt(e, e.cvx * k, e.cvy * k); e.anim = 'walk'; e.run = true; e.at += dt * 16; if (target && d < 20 && !e.dealt) { e.dealt = true; hurtPlayer(Math.round(d0.dmg * 1.3 * e.dmgK), e); } if (m < k * 0.3) e.charge = 0; return; }
+  if (d0.boss && e.state === 'chase' && target && bossAI(e, dt, d, dx, dy)) return;
   switch (e.state) {
     case 'idle': {
       if (target && (d < sense || e.aggroed)) { e.state = 'alert'; e.alertT = 0.35 + Math.random() * 0.25; faceTo(e, dx, dy); ev(d0.group === 'animal' ? 'roar' : 'growl', e.x, e.y, { key: e.key }); break; }

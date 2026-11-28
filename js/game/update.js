@@ -25,7 +25,7 @@ function update(dt, inp) {
   G.syncT = (G.syncT || 0) - dt; if (G.syncT <= 0) { G.syncT = 0.5; syncWorldEnts(); }
   if (live) nightSpawner(dt);
   for (const e of G.ents) updateEnt(e, dt);
-  separate();
+  separate(); updateHazards(dt);
   for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.dead && e.alpha <= 0 && e !== G.player) G.ents.splice(i, 1); }
   updateParticles(dt);
   if (live) updateSurvival(dt);
