@@ -133,9 +133,9 @@ const UI = {
     $('#btn-act').classList.toggle('ready', !!G.prompt);
     // quest compass
     const cp = $('#compass'); const tq = G.scene === WORLD && G.started && !G.uiOpen ? questTarget() : null;
-    if (tq) { const p = G.player, dx = tq.x - p.x, dy = tq.y - p.y, d = Math.hypot(dx, dy); if (d > 90) { cp.style.display = 'flex'; cp.querySelector('i').style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; cp.querySelector('span').textContent = (tq.story ? '📡 ' : tq.giver ? '📦 ' : '⚔️ ') + Math.round(d / 10) + ' m'; } else cp.style.display = 'none'; } else cp.style.display = 'none';
+    if (tq) { const p = G.player, dx = tq.x - p.x, dy = tq.y - p.y, d = Math.hypot(dx, dy); if (d > 90) { cp.style.display = 'flex'; cp.querySelector('i').style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; cp.querySelector('span').textContent = (tq.story ? '📡 ' : tq.giver ? '📦 ' : '⚔️ ') + Math.round(d / 10) + T('mU'); } else cp.style.display = 'none'; } else cp.style.display = 'none';
     // ad button
-    const ab = $('#b-ad'); const lowHp = G.hp < G.maxHp * 0.5; const lab = (G.adCd > 0 ? Math.ceil(G.adCd) + 's' : lowHp ? '+' + NM(ITEMS.medkit) : T('adCoins')); if (ab._l !== lab) { ab._l = lab; ab.querySelector('span').textContent = lab; ab.classList.toggle('cd', G.adCd > 0); }
+    const ab = $('#b-ad'); const lowHp = G.hp < G.maxHp * 0.5; const lab = (G.adCd > 0 ? Math.ceil(G.adCd) + T('secU') : lowHp ? '+' + NM(ITEMS.medkit) : T('adCoins')); if (ab._l !== lab) { ab._l = lab; ab.querySelector('span').textContent = lab; ab.classList.toggle('cd', G.adCd > 0); }
     if (G.uiOpen === 'bestiary') UI.animBestiary();
     if (UI.dlgPortrait) UI.drawPortrait();
   },
@@ -166,7 +166,7 @@ const UI = {
   },
   // ---------- journal ----------
   renderJournal() { const b = UI.$('#journal .pbody'); UI.root.querySelectorAll('[data-jt]').forEach(t => t.classList.toggle('on', t.dataset.jt === UI.jtab));
-    if (UI.jtab === 'a') { b.innerHTML = storyCard() + (G.quests.length ? G.quests.map((q, i) => { const Q = QBY[q.id]; const who = q.gname ? NM({ ru: q.gname[0], en: q.gname[1] }) : ''; const st = q.done ? '✔ ' + T('doneq') : (Q.n ? `${q.prog || 0}/${Q.n} · ` : '') + (LANG === 'ru' ? 'Выдал: ' : 'From: ') + who + (Q.t === 'bring' ? ' · ' + (LANG === 'ru' ? 'отнеси ему' : 'bring it back') : '') + (Q.t === 'clear' && q.target ? ' · ' + Math.round(Math.hypot(q.target.x - G.player.x, q.target.y - G.player.y) / 10) + ' m' : '');
+    if (UI.jtab === 'a') { b.innerHTML = storyCard() + (G.quests.length ? G.quests.map((q, i) => { const Q = QBY[q.id]; const who = q.gname ? NM({ ru: q.gname[0], en: q.gname[1] }) : ''; const st = q.done ? '✔ ' + T('doneq') : (Q.n ? `${q.prog || 0}/${Q.n} · ` : '') + (LANG === 'ru' ? 'Выдал: ' : 'From: ') + who + (Q.t === 'bring' ? ' · ' + (LANG === 'ru' ? 'отнеси ему' : 'bring it back') : '') + (Q.t === 'clear' && q.target ? ' · ' + Math.round(Math.hypot(q.target.x - G.player.x, q.target.y - G.player.y) / 10) + T('mU') : '');
       return `<div class="q ${q.done ? 'done' : ''}"><div class="qi">${QICON[Q.t]}</div><div class="qt"><b>${NM(Q)}</b><small>${st}</small></div><div class="rw coinline">${SVG.coin}${Q.reward}</div><button class="ibtn del" data-del="${i}" title="${T('del')}">${SVG.trash}</button></div>`; }).join('') : `<div style="color:var(--dim);padding:1em">${T('empty')}</div>`);
       b.querySelectorAll('[data-del]').forEach(e => e.onclick = () => { const i = +e.dataset.del; if (UI._delArm !== i) { UI._delArm = i; e.classList.add('arm'); e.title = T('delQ'); UI.toast(T('delQ') + ' ⟶ 🗑', ''); return; } UI._delArm = null; G.quests.splice(i, 1); ev('trash'); UI.refresh(); UI.renderJournal(); saveSoon(); }); }
     else b.innerHTML = QUESTS.map(Q => `<div class="q"><span class="num">${Q.id}.</span><div class="qi">${QICON[Q.t]}</div><div class="qt"><b>${NM(Q)}</b><small>${Q.give ? '+ ' + NM(ITEMS[Q.give]) : '&nbsp;'}</small></div><div class="rw coinline">${SVG.coin}${Q.reward}</div></div>`).join(''); },

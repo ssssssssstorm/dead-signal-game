@@ -8,7 +8,7 @@ Object.assign(STR.en, {
 });
 
 Object.assign(STR.ru, {
-  rankUp: 'Новый ранг', dmgW: 'урона', rank: 'Ранг', tower: 'Радиовышка', towerGo: 'Запустить сигнал',
+  rankUp: 'Новый ранг', mU: ' м', secU: 'с', dmgW: 'урона', rank: 'Ранг', tower: 'Радиовышка', towerGo: 'Запустить сигнал',
   st_title: 'Мёртвый сигнал', st_go: 'В путь',
   st_intro: 'Эфир молчит уже год. Говорят, старая радиовышка за лесом ещё цела. Собери рацию, батарейки и детали антенны — запусти сигнал, и выжившие узнают, что мы здесь.',
   st_radio: 'Найди рацию', st_radio_ok: 'Рация есть',
@@ -22,7 +22,7 @@ Object.assign(STR.ru, {
   st_win_text: '«…приём, приём! Говорит лагерь «Рассвет». Мы слышим вас!» Выжившие знают, что ты жив. Мир всё ещё опасен — но теперь ты не один. Исследуй дальше, поднимай ранг и бей боссов.',
 });
 Object.assign(STR.en, {
-  rankUp: 'Rank up', dmgW: 'damage', rank: 'Rank', tower: 'Radio tower', towerGo: 'Start the signal',
+  rankUp: 'Rank up', mU: ' m', secU: 's', dmgW: 'damage', rank: 'Rank', tower: 'Radio tower', towerGo: 'Start the signal',
   st_title: 'Dead Signal', st_go: 'Let\'s go',
   st_intro: 'The airwaves have been silent for a year. They say the old radio tower past the woods still stands. Get a walkie-talkie, batteries and antenna parts — start the signal, and survivors will know we are here.',
   st_radio: 'Find a walkie-talkie', st_radio_ok: 'Walkie-talkie found',

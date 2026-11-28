@@ -20,7 +20,7 @@ async function reviveWithAd() {
 }
 async function restartWithAd() { UI.hideDeath(); await PLATFORM.showInterstitial(); newGame(); UI.welcome(); }
 async function adReward(kind) {
-  if (G.adCd > 0) { UI.toast((LANG === 'ru' ? 'Подожди ' : 'Wait ') + Math.ceil(G.adCd) + 's', ''); return; }
+  if (G.adCd > 0) { UI.toast((LANG === 'ru' ? 'Подожди ' : 'Wait ') + Math.ceil(G.adCd) + (LANG === 'ru' ? ' с' : 's'), ''); return; }
   const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return; }
   G.adCd = 45; if (kind === 'coins') { G.coins += 50; ev('coin'); UI.toast(T('adThanks') + ' +50 ¢', 'gold'); } else { invAdd('medkit', 1); ev('heal'); UI.toast(T('adThanks') + ' +' + NM(ITEMS.medkit), 'gold'); }
   UI.refresh(); saveSoon();
