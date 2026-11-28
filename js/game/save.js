@@ -1,0 +1,30 @@
+'use strict';
+// ===== Save / load: localStorage every few seconds + cloud (platform) less often; the newer one wins on load =====
+const SAVE_KEY = 'ds_save_v1';
+function snapshot() {
+  const p = G.player, inWorld = G.scene === WORLD, pos = inWorld ? [Math.round(p.x), Math.round(p.y)] : [Math.round(G.worldPos.x), Math.round(G.worldPos.y + 12)];
+  return { v: 1, ts: Date.now(), seed: G.seed, pos, time: Math.round(G.time), day: G.day, coins: G.coins, hp: Math.round(G.hp), food: Math.round(G.food), inv: G.inv, sel: G.sel, armor: G.armor,
+    kills: G.kills, killsTotal: G.killsTotal, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted };
+}
+function prune(o, days) { const r = {}; for (const k in o) if (G.day - o[k] < days) r[k] = o[k]; return r; }
+function pruneMin(o) { const r = {}, n = nowMin(); for (const k in o) if (n - o[k] < 2 * 1440) r[k] = o[k]; return r; }
+function saveNow(cloud) { if (!G.player || RECORD) return; try { const s = snapshot(); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); if (cloud !== false && (cloud || G.t - (G.cloudT || -99) > 30)) { G.cloudT = G.t; PLATFORM.saveCloud(s); } } catch (e) { console.warn('save failed', e); } G.saveT = 0; }
+function saveSoon() { G.saveDirty = true; }
+function saveTick(dt) { G.saveT += dt; if ((G.saveDirty && G.saveT > 2) || G.saveT > 15) { G.saveDirty = false; saveNow(); } }
+async function loadSave() {
+  let local = null; try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+  let cloud = null; try { cloud = await PLATFORM.loadCloud(); } catch (e) {}
+  const s = cloud && (!local || cloud.ts > local.ts) ? cloud : local; return s && s.v === 1 ? s : null;
+}
+function applySave(s) {
+  WG.seed = G.seed = s.seed; resetChunks(); WG.spawn = pickSpawn(G.seed); resetChunks();
+  Object.assign(G, { time: s.time, day: s.day, coins: s.coins, hp: s.hp, food: s.food, inv: s.inv.concat(new Array(Math.max(0, INV_N - s.inv.length)).fill(null)).slice(0, INV_N), sel: s.sel || 0, armor: s.armor || null, kills: s.kills || 0, killsTotal: s.killsTotal || 0,
+    quests: s.quests || [], cleared: s.cleared || {}, looted: s.looted || {}, picked: s.picked || {}, gardens: s.gardens || {}, npcs: s.npcs || {}, deaths: s.deaths || {}, everStarted: !!s.everStarted, dead: false });
+  G.scene = WORLD; G.ents = []; G.player = spawnEnt({ key: 'player', x: s.pos[0], y: s.pos[1], kind: 'player', dir: 'down', attackT: 0 });
+  if (s.dead || G.hp <= 0) { G.hp = 1; setTimeout0(0.5, () => { G.hp = 0; playerDie(); }); }
+  G.camSnap = 1; G.camInit = undefined; preloadChunks(true);
+  // never load inside a wall (the world generator could have changed between versions)
+  const p = G.player; for (let k = 0; k < 60 && !boxFree(p.x, p.y); k++) { p.x += (Math.random() - 0.5) * 30; p.y += (Math.random() - 0.5) * 30; }
+  syncWorldEnts();
+}
+function resetProgress() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} G.killsTotal = 0; G.everStarted = false; newGame(); saveNow(true); }

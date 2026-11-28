@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Dead Signal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0a">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/ui.css">
+<script>document.write('<link rel="stylesheet" href="css/' + (/[?&]style=pixel\b/.test(location.search) ? 'ui_pixel' : 'ui_smooth') + '.css">')</script>
+<link rel="stylesheet" href="css/game.css">
+<!-- Yandex Games SDK v2: exists only on Yandex hosting; elsewhere this 404s and the game uses the local stub (js/platform/platform.js) -->
+<script src="/sdk.js" onerror="window.__noSdk=1"></script>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="loading"><div class="ld-logo">DEAD SIGNAL</div><div class="ld-bar"><i></i></div></div>
+<div id="ui"></div>
+<!-- engine -->
+<script src="js/engine/util.js"></script>
+<!-- data -->
+<script src="js/data/items.js"></script>
+<script src="js/data/quests.js"></script>
+<script src="js/data/enemies.js"></script>
+<script src="js/data/strings.js"></script>
+<!-- art (everything is drawn in code at boot) -->
+<script src="js/art/art_chars.js"></script>
+<script src="js/art/art_beasts.js"></script>
+<script src="js/art/pixel_humans.js"></script>
+<script src="js/art/style.js"></script>
+<script src="js/art/pxlevels.js"></script>
+<script src="js/art/smooth_humans.js"></script>
+<script src="js/art/art_env.js"></script>
+<script src="js/art/art_camp.js"></script>
+<script src="js/art/art_items.js"></script>
+<script src="js/art/art_items2.js"></script>
+<script src="js/render/pixel.js"></script>
+<!-- platform SDK layer -->
+<script src="js/platform/platform.js"></script>
+<!-- game state + world -->
+<script src="js/game/state.js"></script>
+<script src="js/world/gen.js"></script>
+<script src="js/world/chunks.js"></script>
+<script src="js/world/ground.js"></script>
+<script src="js/world/interiors.js"></script>
+<script src="js/game/scene.js"></script>
+<script src="js/game/player.js"></script>
+<script src="js/game/ai.js"></script>
+<script src="js/game/interact.js"></script>
+<script src="js/game/quests.js"></script>
+<script src="js/game/survival.js"></script>
+<script src="js/game/save.js"></script>
+<script src="js/game/update.js"></script>
+<!-- render, audio, ui, boot -->
+<script src="js/render/render.js"></script>
+<script src="js/engine/audio.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

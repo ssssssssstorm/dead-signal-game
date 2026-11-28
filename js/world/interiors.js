@@ -1,0 +1,116 @@
+'use strict';
+// ===== Interiors: separate scenes for houses and caves, generated from the building/cave id (same layout on every visit). =====
+function mkScene(kind, id, w, h) { const gw = Math.ceil(w / CELL), gh = Math.ceil(h / CELL); return { kind, id, w, h, gw, gh, solid: new Uint8Array(gw * gh), objs: [], trees: [], inter: [], spawns: [], lights: [], fires: [], ents: [] }; }
+function scSolidRect(S, x, y, w, h, v = 1) { for (let b = Math.max(0, Math.floor(y / CELL)); b < Math.min(S.gh, Math.ceil((y + h) / CELL)); b++) for (let a = Math.max(0, Math.floor(x / CELL)); a < Math.min(S.gw, Math.ceil((x + w) / CELL)); a++) S.solid[b * S.gw + a] = v; }
+function sceneSolidAt(S, x, y) { if (x < 0 || y < 0 || x >= S.w || y >= S.h) return true; return S.solid[Math.floor(y / CELL) * S.gw + Math.floor(x / CELL)] !== 0; }
+function scProp(S, spr, x, y, o = {}) { const ob = Object.assign({ k: 'prop', spr, x, y, shadow: o.shadow !== undefined ? o.shadow : spr.w * 0.38 }, o); if (o.rect) scSolidRect(S, x + o.rect[0], y + o.rect[1], o.rect[2], o.rect[3]); if (o.r) scSolidRect(S, x - o.r, y - o.r * 0.6, o.r * 2, o.r * 1.2); S.objs.push(ob); return ob; }
+
+// ---------- house ----------
+const HOUSE_BW = 44; // back wall height
+function buildHouse(b) {
+  const r = R.make((hash2(b.x | 0, b.y | 0, 31) * 1e9) | 0);
+  const W = Math.max(250, Math.round(b.w * 1.55 / 10) * 10), H = Math.max(210, Math.round(b.h * 1.7 / 10) * 10);
+  const S = mkScene('house', b.id, W, H); S.b = b;
+  const T = 10, DG = 22; // wall thickness, half door gap
+  scSolidRect(S, 0, 0, W, HOUSE_BW); scSolidRect(S, 0, 0, T, H); scSolidRect(S, W - T, 0, T, H); scSolidRect(S, 0, H - T, W / 2 - DG, T); scSolidRect(S, W / 2 + DG, H - T, W / 2 - DG, T);
+  S.exit = { x: W / 2, y: H - 22 }; S.inter.push({ k: 'exit', x: W / 2, y: H - 12, lab: 'exit' });
+  S.ground = paintHouse(W, H, r, b); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
+  const role = b.role; const cleared = G.cleared[b.id] !== undefined && G.day - G.cleared[b.id] < 3;
+  // furniture
+  scProp(S, ENV.rug, W / 2, H / 2 + 26, { k: 'decal', shadow: 0 });
+  if (role !== 'trader') scProp(S, ENV.bed, 30, HOUSE_BW + 44, { rect: [-11, -32, 22, 32] });
+  scProp(S, ENV.table, W / 2 + (role === 'trader' ? 60 : 0), H / 2 + 20, { rect: [-15, -20, 30, 14] });
+  const shelf = scProp(S, ENV.shelf, W - 46, HOUSE_BW + 10, { rect: [-13, -6, 26, 6] });
+  S.inter.push({ k: 'loot', id: b.id + 'sh', table: 'house', x: W - 46, y: HOUSE_BW + 22, lab: 'open', n: 2 });
+  scProp(S, ENV.stove, W - 28, H - 30, { rect: [-9, -10, 18, 10] }); S.lights.push({ x: W - 28, y: H - 40, rad: 70, col: [255, 140, 60], k: 0.8, fire: 1 });
+  const ch = scProp(S, ENV.chest, 36, H - 26, { rect: [-8, -8, 16, 8] }); ch.chestId = b.id + 'ch'; S.inter.push({ k: 'loot', id: b.id + 'ch', table: role === 'bandit' ? 'human' : 'house', x: 36, y: H - 20, lab: 'open', n: role === 'bandit' ? 4 : 3, chest: ch });
+  for (let k = 0; k < r.int(1, 3); k++) { const x = r.range(60, W - 70), y = r.range(HOUSE_BW + 30, H - 40); if (Math.abs(x - W / 2) < 40 || sceneSolidAt(S, x, y)) continue; if (r() < 0.5) scProp(S, ENV.crate, x, y, { rect: [-6, -6, 12, 6] }); else scProp(S, ENV.barrel, x, y, { r: 5 }); }
+  S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: [255, 196, 120], k: 0.75, lamp: 1 });
+  // windows on the back wall
+  S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));
+  // people
+  const nm = npcName(b.id);
+  if (role === 'trader') { scProp(S, ENV.stall, W / 2, HOUSE_BW + 64, { rect: [-30, -14, 60, 14] }); S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', id: b.id + 'npc', name: nm, dir: 'down' }); }
+  else if (role === 'civ') S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: nm, wander: 20 });
+  else if ((role === 'bandit' || role === 'zombie') && !cleared) { const n = r.int(2, 3); for (let k = 0; k < n; k++) S.spawns.push({ key: role === 'bandit' ? 'bandit' : 'zombie', x: W * (0.3 + k * 0.2), y: H * 0.55 + (k % 2) * 20, kind: 'enemy', wander: 30, id: b.id + 'e' + k, guard: b.id }); }
+  S.amb = () => { const n = nightK(); return [lerp(0.66, 0.34, n), lerp(0.62, 0.31, n), lerp(0.57, 0.33, n)]; };
+  return S;
+}
+function npcName(id) { const h = hash2(id.length, [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7), 5); const f = h < 0.4; const L = f ? NAMES.f : NAMES.m; return L[(h * 1000 | 0) % L.length]; }
+function paintHouse(W, H, r, b) {
+  const [g, ctx] = mkCanvas(W * GS, H * GS); ctx.scale(GS, GS);
+  const base = r.pick(['#7a5a3c', '#6e5236', '#806040', '#5e4a36']);
+  ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+  for (let y = HOUSE_BW; y < H; y += 9) { const off = r() * 40; ctx.fillStyle = 'rgba(30,18,10,0.55)'; ctx.fillRect(0, y, W, 0.8); for (let x = -off; x < W; x += r.range(40, 70)) { ctx.fillRect(x, y, 0.8, 9); D.ell(ctx, x + 2.5, y + 2.2, 0.5, 0.5, 'rgba(20,14,10,0.6)', null); D.ell(ctx, x + 2.5, y + 6.8, 0.5, 0.5, 'rgba(20,14,10,0.6)', null); }
+    ctx.fillStyle = `rgba(${r() < 0.5 ? '255,230,190' : '20,10,4'},${r.range(0.03, 0.08)})`; ctx.fillRect(0, y + 1, W, 8); }
+  for (let i = 0; i < 14; i++) D.ell(ctx, r.range(20, W - 20), r.range(HOUSE_BW + 10, H - 20), r.range(4, 12), r.range(2, 6), 'rgba(30,20,10,0.12)', null);
+  // back wall: logs + windows
+  const logC = r.pick(['#6a4a30', '#5a4030', '#74543a']);
+  for (let y = 0; y < HOUSE_BW; y += 7.3) { ctx.fillStyle = D.lgrad(ctx, 0, y, 0, y + 7.3, [[0, shade(logC, 0.18)], [0.5, logC], [1, shade(logC, -0.4)]]); ctx.fillRect(0, y, W, 7.3); }
+  for (const x of [W * 0.28, W * 0.72]) { D.rr(ctx, x - 13, 8, 26, 20, 1.5, '#2a1e16', OUT, 1); ctx.fillStyle = D.lgrad(ctx, 0, 10, 0, 26, [[0, '#9ab8c8'], [1, '#4a6a80']]); ctx.fillRect(x - 11, 10, 22, 16); ctx.fillStyle = '#2a1e16'; ctx.fillRect(x - 0.7, 10, 1.4, 16); ctx.fillRect(x - 11, 17.3, 22, 1.4); D.rr(ctx, x - 15, 27, 30, 3, 0.8, '#5a3e28', OUT, 0.6); }
+  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, HOUSE_BW, W, 4); ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(0, HOUSE_BW + 4, W, 6);
+  // side + front walls (seen from above)
+  ctx.fillStyle = '#2a1e16'; ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H); ctx.fillRect(0, H - 10, W / 2 - 22, 10); ctx.fillRect(W / 2 + 22, H - 10, W / 2 - 22, 10);
+  ctx.fillStyle = shade(logC, 0.1); ctx.fillRect(2, 2, 6, H - 4); ctx.fillRect(W - 8, 2, 6, H - 4); ctx.fillRect(2, H - 8, W / 2 - 26, 6); ctx.fillRect(W / 2 + 24, H - 8, W / 2 - 26, 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(10, HOUSE_BW, 5, H - HOUSE_BW - 10); ctx.fillRect(W - 15, HOUSE_BW, 5, H - HOUSE_BW - 10);
+  D.rr(ctx, W / 2 - 16, H - 22, 32, 12, 2, '#6a3a2a', null); for (let x = W / 2 - 13; x < W / 2 + 13; x += 3) ctx.fillStyle = 'rgba(30,10,6,0.4)', ctx.fillRect(x, H - 21, 1, 10);
+  return g;
+}
+// ---------- cave ----------
+function buildCave(s) {
+  const r = R.make((hash2(s.x | 0, s.y | 0, 37) * 1e9) | 0);
+  const CWc = 64, CHc = 44, U = 16, W = CWc * U, H = CHc * U;
+  const S = mkScene('cave', s.id, W, H); S.site = s;
+  const g = new Uint8Array(CWc * CHc).fill(1), at = (x, y) => (x < 1 || y < 1 || x >= CWc - 1 || y >= CHc - 1) ? 1 : g[y * CWc + x];
+  // drunkard walk from the entrance, then cellular smoothing, then drop pockets that are not connected
+  const ex = CWc >> 1, ey = CHc - 3; let x = ex, y = ey, dx = 0, dy = -1;
+  const carve = (cx, cy, rad) => { for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) if (i * i + j * j <= rad * rad + 1) { const X = cx + i, Y = cy + j; if (X > 1 && Y > 1 && X < CWc - 2 && Y < CHc - 2) g[Y * CWc + X] = 0; } };
+  for (let k = 0; k < 6; k++) carve(ex, ey - k, 1);
+  for (let st = 0; st < 2600; st++) { if (r() < 0.22) { const d = r.pick([[1, 0], [-1, 0], [0, 1], [0, -1], [0, -1]]); dx = d[0]; dy = d[1]; } x = clamp(x + dx, 3, CWc - 4); y = clamp(y + dy, 3, CHc - 5); carve(x, y, r() < 0.15 ? 2 : 1); }
+  for (let it = 0; it < 2; it++) { const n = g.slice(); for (let yy = 1; yy < CHc - 1; yy++) for (let xx = 1; xx < CWc - 1; xx++) { let c = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) c += at(xx + i, yy + j); n[yy * CWc + xx] = c >= 5 ? 1 : c <= 2 ? 0 : g[yy * CWc + xx]; } g.set(n); }
+  for (let k = 0; k < 4; k++) carve(ex, ey - k, 1); g[(CHc - 2) * CWc + ex] = 0; g[(CHc - 1) * CWc + ex] = 1;
+  const seen = new Int16Array(CWc * CHc).fill(-1); const q = [[ex, ey]]; seen[ey * CWc + ex] = 0; let far = [ex, ey, 0]; const floor = [];
+  while (q.length) { const [a, b] = q.shift(), d = seen[b * CWc + a]; floor.push([a, b, d]); if (d > far[2]) far = [a, b, d]; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const A = a + i, Bb = b + j; if (at(A, Bb) || seen[Bb * CWc + A] >= 0) continue; seen[Bb * CWc + A] = d + 1; q.push([A, Bb]); } }
+  for (let i = 0; i < g.length; i++) if (seen[i] < 0) g[i] = 1;
+  // walls at 4 units/px with rounded edges: upscale the cell mask with smoothing and threshold it -> also the collision grid
+  const [m1, x1] = mkCanvas(CWc, CHc); const id1 = x1.createImageData(CWc, CHc); for (let i = 0; i < g.length; i++) { id1.data[i * 4 + 3] = g[i] ? 255 : 0; } x1.putImageData(id1, 0, 0);
+  const [m2, x2] = mkCanvas(S.gw, S.gh); x2.imageSmoothingEnabled = true; x2.drawImage(m1, 0, 0, S.gw, S.gh); const id2 = x2.getImageData(0, 0, S.gw, S.gh);
+  for (let i = 0; i < S.gw * S.gh; i++) { const a = id2.data[i * 4 + 3] > 120 ? 255 : 0; id2.data[i * 4 + 3] = a; id2.data[i * 4] = id2.data[i * 4 + 1] = id2.data[i * 4 + 2] = 255; S.solid[i] = a ? 1 : 0; }
+  x2.putImageData(id2, 0, 0);
+  S.ground = paintCave(W, H, m2, r, floor, U); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
+  const P = (c) => [c[0] * U + U / 2, c[1] * U + U / 2];
+  S.exit = { x: ex * U + U / 2, y: ey * U };
+  S.inter.push({ k: 'exit', x: ex * U + U / 2, y: (CHc - 2) * U + 4, lab: 'exit' });
+  S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 120, col: [170, 190, 220], k: 0.7 });
+  // chest at the far end
+  const [fx, fy] = P(far); const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: 3, chest: ch });
+  // decor: glowing mushrooms, rocks
+  const fl = floor.filter(c => c[2] > 6);
+  for (let k = 0; k < 16; k++) { const c = r.pick(fl), [px, py] = P(c); if (sceneSolidAt(S, px, py + 4)) continue; if (k < 9) { scProp(S, ENV.mush[k % 2], px + r.range(-4, 4), py, { shadow: 0, glow: 1 }); S.lights.push({ x: px, y: py - 3, rad: 46, col: [120, 255, 160], k: 0.55, shroom: 1 }); } else scProp(S, ENV.rocks[r.int(1, 3)], px, py, { r: 4 }); }
+  // enemies
+  const cleared = G.cleared[s.id] !== undefined && G.day - G.cleared[s.id] < 3;
+  if (!cleared) {
+    const pool = ['zombie', 'zombie', 'mutant', 'mutdog', 'wolf', 'bear', 'mutant'];
+    const n = r.int(4, 7); for (let k = 0; k < n; k++) { const c = r.pick(fl.filter(c => c[2] > 12)) || far; const [px, py] = P(c); S.spawns.push({ key: r.pick(pool), x: px, y: py, kind: 'enemy', wander: 40, id: s.id + 'e' + k, guard: s.id }); }
+    if (s.boss) S.spawns.push({ key: 'boss', x: fx, y: fy - 20, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id });
+  }
+  S.amb = () => [0.11, 0.12, 0.15]; S.dark = 1;
+  return S;
+}
+function paintCave(W, H, mask, r, floor, U) {
+  const K = 1.5, [g, ctx] = mkCanvas(W * K, H * K); ctx.scale(K, K);
+  ctx.fillStyle = '#4a4239'; ctx.fillRect(0, 0, W, H);
+  const BL = blotSprites(); for (let i = 0; i < 260; i++) { const [a, b] = r.pick(floor), rad = r.range(12, 40); ctx.globalAlpha = r.range(0.1, 0.22); ctx.drawImage(BL[r() < 0.6 ? 1 : 2], a * U + 8 - rad, b * U + 8 - rad, rad * 2, rad * 2); } ctx.globalAlpha = 1;
+  for (let i = 0; i < 900; i++) { const [a, b] = r.pick(floor); D.ell(ctx, a * U + r() * U, b * U + r() * U, r.range(0.6, 2.2), r.range(0.5, 1.4), r() < 0.5 ? '#6a6258' : '#3a3430', 'rgba(10,8,6,0.6)', 0.4); }
+  for (let i = 0; i < 6; i++) { const [a, b] = r.pick(floor); ctx.fillStyle = 'rgba(40,60,80,0.45)'; ctx.beginPath(); ctx.ellipse(a * U + 8, b * U + 8, r.range(8, 18), r.range(4, 8), 0, 0, TAU); ctx.fill(); }
+  const layer = (dy, fill) => { const [t, tx] = mkCanvas(W * K, H * K); tx.imageSmoothingEnabled = true; tx.drawImage(mask, 0, dy * K, W * K, H * K); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = fill; tx.fillRect(0, 0, W * K, H * K); return t; };
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(layer(6, 'rgba(0,0,0,0.55)'), 0, 0); // contact shadow on the floor
+  ctx.drawImage(layer(0, '#3c332c'), 0, 0); // cliff face
+  { const f = layer(0, '#000'), fx = f.getContext('2d'); fx.globalCompositeOperation = 'source-atop'; const rr = R.make(5); for (let i = 0; i < 1400; i++) { fx.fillStyle = rr() < 0.5 ? 'rgba(120,104,88,0.5)' : 'rgba(20,16,12,0.6)'; fx.fillRect(rr() * W * K, rr() * H * K, rr.range(1, 3) * K, rr.range(3, 9) * K); } ctx.globalAlpha = 0.5; ctx.drawImage(f, 0, 0); ctx.globalAlpha = 1; }
+  ctx.drawImage(layer(-12, '#7a6c5e'), 0, 0); // lit lip
+  const top = layer(-15, '#1b1715'); const tx = top.getContext('2d'); tx.globalCompositeOperation = 'source-atop'; const rr = R.make(9);
+  for (let i = 0; i < 700; i++) { tx.fillStyle = rr() < 0.5 ? 'rgba(80,70,62,0.35)' : 'rgba(0,0,0,0.35)'; tx.beginPath(); tx.ellipse(rr() * W * K, rr() * H * K, rr.range(3, 12) * K, rr.range(2, 7) * K, rr() * 3, 0, TAU); tx.fill(); }
+  ctx.drawImage(top, 0, 0); ctx.restore();
+  return g;
+}

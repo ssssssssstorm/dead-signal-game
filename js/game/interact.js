@@ -1,0 +1,71 @@
+'use strict';
+// ===== Interactions: doors, caves, loot, NPC talk, trade, animals, garden, mushrooms, fishing =====
+function sceneInter() { // interactables near the player in the current scene
+  if (G.scene !== WORLD) return G.scene.inter;
+  const p = G.player, out = [], cx = Math.floor(p.x / CS), cy = Math.floor(p.y / CS);
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const c = getChunk(i, j); if (c) for (const it of c.inter) if (!it.hidden && Math.abs(it.x - p.x) < 80 && Math.abs(it.y - p.y) < 80) out.push(it); }
+  return out;
+}
+function lootedRecently(id) { return G.looted[id] !== undefined && G.day - G.looted[id] < 3; }
+function mushPicked(id) { return G.picked[id] !== undefined && G.day - G.picked[id] < 2; }
+function garden(g) { let s = G.gardens[g]; if (!s) s = G.gardens[g] = { pday: G.day, picked: 0, wday: -1 }; if (s.pday !== G.day) { s.pday = G.day; s.picked = 0; } s.watered = s.wday === G.day; return s; }
+function fishSpot() { // water within reach in front of / around the player (world only)
+  if (G.scene !== WORLD) return null; const p = G.player; const fx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0, fy = p.dir === 'down' ? 1 : p.dir === 'up' ? -1 : 0;
+  const dirs = [[fx, fy], [0, -1], [1, 0], [-1, 0], [0, 1]]; for (const [dx, dy] of dirs) { if (!dx && !dy) continue; for (const r of [14, 22, 30]) { const x = p.x + dx * r, y = p.y - 4 + dy * r; if (worldWater(x, y)) return { x: p.x + dx * (r + 14), y: p.y - 4 + dy * (r + 14), dx, dy }; } } return null;
+}
+function nearestInteract() {
+  const p = G.player; if (G.dead) return null; let best = null, bd = 1e9;
+  const cand = sceneInter().filter(i => !(i.k === 'mush' && mushPicked(i.id)) && !(i.k === 'loot' && lootedRecently(i.id) && !i.chest));
+  for (const e of G.ents) if ((e.talk || e.kind === 'pet') && !e.dead) cand.push({ k: e.talk || 'pet', e, x: e.x, y: e.y, lab: e.talk ? (e.talk === 'trader' ? 'tradeA' : 'talk') : 'feed' });
+  for (const c of cand) { const d = Math.hypot(c.x - p.x, (c.y - p.y) * 1.2); const lim = c.k === 'cave' ? 46 : c.k === 'garden' || c.k === 'tomato' ? 62 : c.k === 'pet' && c.e.key === 'cow' ? 42 : c.k === 'trader' ? 66 : c.k === 'civ' ? 40 : c.k === 'door' || c.k === 'exit' ? 30 : 28; if (d < lim && d - lim < bd) { bd = d - lim; best = c; } }
+  if (!best && invHas('rod')) { const f = fishSpot(); if (f) best = { k: 'fish', x: f.x, y: f.y, lab: 'fish', f }; }
+  return best;
+}
+function interact() {
+  if (G.dead) return; if (G.dialog) { UI.closeDialog(); return; }
+  const it = nearestInteract(); if (!it) return; const p = G.player; faceTo(p, it.x - p.x, it.y - p.y);
+  switch (it.k) {
+    case 'door': enterScene(buildHouse(it.b), { x: it.x, y: it.y }); break;
+    case 'cave': enterScene(buildCave(it.s), { x: it.x, y: it.y }); break;
+    case 'exit': exitScene(); break;
+    case 'loot': {
+      if (lootedRecently(it.id)) { UI.toast(T('emptyC'), ''); ev('deny'); break; } G.looted[it.id] = G.day; ev(it.chest ? 'chest' : 'open', it.x, it.y);
+      const n = Math.max(1, Math.round((it.n || 2) * (0.6 + Math.random() * 0.7))); const got = []; for (let k = 0; k < n; k++) got.push(rollLoot(it.table));
+      if (Math.random() < 0.5) { const cn = 3 + Math.floor(Math.random() * 10); G.parts.push({ k: 'coin', x: it.x, y: it.y - 14, vy: -40, life: 1.4, max: 1.4, val: cn }); setTimeout0(0.5, () => { G.coins += cn; ev('coin'); UI.refresh(); }); }
+      got.forEach((l, i) => setTimeout0(i * 0.32, () => { invAdd(l.id, l.n); ev('pickup', it.x, it.y); UI.toast(T('looted') + ': ' + NM(ITEMS[l.id]) + (l.n > 1 ? ' ×' + l.n : ''), 'r' + ITEMS[l.id].r); G.parts.push({ k: 'icon', id: l.id, x: it.x + (i - 1) * 8, y: it.y - 20, vy: -26, life: 1.3, max: 1.3 }); UI.refresh(); }));
+      saveSoon(); break; }
+    case 'civ': talkCiv(it.e); break;
+    case 'trader': ev('talk'); UI.openTrader(it.e); break;
+    case 'pet': { const e = it.e; ev(e.key === 'cow' ? 'moo' : e.key === 'dog' ? 'bark' : 'meow', e.x, e.y);
+      for (let i = 0; i < 3; i++) G.parts.push({ k: 'heart', x: e.x + (Math.random() - 0.5) * 10, y: e.y - 16 - i * 4, vy: -14, life: 1.4, max: 1.4, d: i * 0.2 });
+      if (!invHas('feed')) { UI.toast(T('needFeed'), ''); break; }
+      selectItem('feed'); startAction('feed'); invTake('feed'); UI.toast(T('fed'), 'green'); questEvent('feed', e.key); UI.refresh(); break; }
+    case 'garden': { const s = garden(it.g); if (!invHas('wateringcan')) { UI.toast(T('needCan'), ''); ev('deny'); break; } selectItem('wateringcan'); startAction('wateringcan'); ev('water', it.x, it.y);
+      for (let i = 0; i < 26; i++) G.parts.push({ k: 'splash', x: it.x + (Math.random() - 0.5) * 140, y: it.y - 70 + (Math.random() - 0.5) * 60, vx: 0, vy: -20, life: 0.6 + Math.random() * 0.4, max: 1 });
+      if (!s.watered) { s.watered = true; s.wday = G.day; UI.toast(T('watered'), 'green'); questEvent('water', 'garden'); } else UI.toast(T('gardenWet'), ''); UI.refresh(); break; }
+    case 'tomato': { const s = garden(it.g); if (s.picked >= 27) { UI.toast(T('emptyC'), ''); break; } s.picked += 1; invAdd('tomato', 1); ev('pick', it.x, it.y); startAction('fist'); UI.toast('+1 ' + NM(ITEMS.tomato), 'green'); questEvent('harvest', 'tomato'); UI.refresh(); break; }
+    case 'mush': G.picked[it.id] = G.day; invAdd('mushrooms'); ev('pick', it.x, it.y); startAction('fist'); questEvent('gather', 'mushrooms'); UI.toast('+1 ' + NM(ITEMS.mushrooms), 'green'); UI.refresh(); break;
+    case 'fish': { if (!invHas('rod')) { UI.toast(T('fishNoRod'), 'red'); break; } selectItem('rod'); UI.refresh(); const f = it.f; p.dir = f.dy < 0 ? 'up' : f.dy > 0 ? 'down' : 'side'; if (f.dx) p.flip = f.dx < 0; startAction('rod'); ev('cast', p.x, p.y);
+      setTimeout0(0.46, () => { G.fishing = { t: 0, bite: 2.4 + Math.random() * 2.2, bx: f.x, by: f.y }; }); break; }
+  }
+}
+function updateFishing(dt) {
+  const f = G.fishing; f.t += dt;
+  if (!f.bit && f.t > f.bite) { f.bit = true; ev('splash', f.bx, f.by); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: f.bx, y: f.by, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6 }); }
+  if (f.bit && f.t > f.bite + 0.7) { G.fishing = null; const junk = Math.random() < 0.12; const id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish'; invAdd(id); ev('reel', f.bx, f.by); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : T('caught'), 'r' + ITEMS[id].r);
+    G.parts.push({ k: 'icon', id, x: G.player.x, y: G.player.y - 30, vy: -24, life: 1.4, max: 1.4 }); if (!junk) questEvent('fish', 'fish'); UI.refresh(); }
+}
+// ---------- traders: per-NPC stock and budget (budget refills every day) ----------
+function traderState(e) {
+  let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {};
+  if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; s.budget = Math.max(s.budget || 0, r.int(160, 320));
+    const extra = ['pistol', 'rifle', 'rod', 'armor', 'bat', 'feed', 'wateringcan', 'bandage', 'flashlight', 'clothes']; const stock = ['ammo', 'ammoR', 'medkit', 'food', 'water'];
+    for (const id of extra) if (r() < 0.55 || id === 'rod' || id === 'pistol') stock.push(id); s.stock = stock; }
+  return s;
+}
+const sellPrice = (id) => ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4));
+const buyPack = (id) => id === 'ammo' ? 10 : id === 'ammoR' ? 15 : 1; // ammo is sold in packs
+function tradeBuy(e, id) { const s = traderState(e), n = buyPack(id), price = ITEMS[id].p * n; if (G.coins < price) { UI.toast(T('noMoney'), 'red'); ev('deny'); return; }
+  if (!invAdd(id, n)) return; G.coins -= price; s.budget += price; const c = ITEMS[id].comes; if (c) invAdd(c[0], c[1]); ev('coin'); UI.toast(T('bought') + ': ' + NM(ITEMS[id]) + (n > 1 ? ' ×' + n : '') + (c ? ' + ' + c[1] + ' ' + NM(ITEMS[c[0]]) : ''), 'r' + ITEMS[id].r); UI.refresh(); saveSoon(); }
+function tradeSell(e, idx) { const s = traderState(e), sl = G.inv[idx]; if (!sl) return; const p = sellPrice(sl.id); if (s.budget < p) { UI.toast(T('noBudget'), 'red'); ev('deny'); return; }
+  const id = sl.id; invTake(id, 1); if (G.armor && !invHas(G.armor)) G.armor = null; G.coins += p; s.budget -= p; ev('coin'); UI.toast(T('sold') + ': ' + NM(ITEMS[id]) + ' +' + p, 'gold'); UI.refresh(); saveSoon(); }

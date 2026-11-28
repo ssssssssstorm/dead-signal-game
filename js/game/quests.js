@@ -1,0 +1,50 @@
+'use strict';
+// ===== Quests: each civilian offers one quest (picked from the 20 by their id); journal with manual delete =====
+function npcQuest(e) { let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {}; if (!s.q) { const h = hash2(e.id.length * 13, [...e.id].reduce((a, ch) => a * 33 + ch.charCodeAt(0) | 0, 5), 41); s.q = QUESTS[Math.floor(h * QUESTS.length)].id; } return s; }
+const bringMatch = (Q, id) => Q.target === 'weapon' ? ['bat', 'spikebat', 'pistol', 'rifle', 'goldrifle'].includes(id) : id === Q.target;
+function bringItemId(Q) { return Q.target === 'weapon' ? ['bat', 'pistol', 'rifle', 'spikebat', 'goldrifle'].find(id => invHas(id)) : (invHas(Q.target) ? Q.target : null); }
+function talkCiv(e) {
+  ev('talk'); const s = npcQuest(e), Q = QBY[s.q], nm = NM({ ru: e.name[0], en: e.name[1] }), L = LINES[LANG].civ, line = L[(e.id.length + e.id.charCodeAt(1)) % L.length];
+  const act = G.quests.find(q => q.giver === e.id && !q.done);
+  if (s.done) { UI.dialog(nm, T('alreadyQ'), [{ t: T('close'), f: () => {} }], e.key); return; }
+  if (act) {
+    if (Q.t === 'bring') { const id = bringItemId(Q); if (id) { UI.dialog(nm, (LANG === 'ru' ? 'Принёс? ' : 'Got it? ') + NM(ITEMS[id]) + '…', [{ t: T('giveItem') + ': ' + NM(ITEMS[id]), f: () => { invTake(id, 1); completeQuest(act); } }, { t: T('later'), f: () => {} }], e.key); return; } }
+    UI.dialog(nm, T('busyQ') + '\n\n' + questIcon(Q) + ' ' + NM(Q), [{ t: T('close'), f: () => {} }], e.key); return;
+  }
+  UI.dialog(nm, line + '\n\n' + questIcon(Q) + ' ' + NM(Q) + '  ·  ' + T('reward') + ': ' + Q.reward + ' ¢', [{ t: T('take'), f: () => takeQuest(e, Q) }, { t: T('later'), f: () => {} }], e.key);
+}
+function questIcon(Q) { return { kill: '🎯', fish: '🎣', water: '💧', feed: '🥣', bring: '📦', harvest: '🍅', gather: '🍄', clear: '⚔️' }[Q.t]; }
+function takeQuest(e, Q) {
+  const pos = G.scene === WORLD ? { x: e.x, y: e.y } : { x: G.worldPos.x, y: G.worldPos.y };
+  const q = { id: Q.id, giver: e.id, gname: e.name, gpos: pos, done: false, prog: 0, day: G.day };
+  if (Q.t === 'clear') { const tgt = findClearTarget(Q.target, pos); if (tgt) q.target = tgt; }
+  G.quests.unshift(q);
+  if (Q.give) { if (Q.give === 'feed') invAdd('feed', 2); else if (!invHas(Q.give)) invAdd(Q.give, 1); UI.toast('+ ' + NM(ITEMS[Q.give]), 'r' + ITEMS[Q.give].r); }
+  UI.toast(T('questTaken') + ': ' + NM(Q), 'gold'); ev('quest'); UI.refresh(); saveSoon();
+}
+function findClearTarget(kind, pos) {
+  let best = null, bd = 1e9;
+  if (kind === 'cave') { for (const s of sitesNear(pos.x, pos.y, 2600)) if (s.type === 'cave' && !(G.cleared[s.id] !== undefined && G.day - G.cleared[s.id] < 3)) { const d = Math.hypot(s.x - pos.x, s.y - pos.y); if (d < bd) { bd = d; best = { id: s.id, x: s.x, y: s.y + 10 }; } } }
+  else { const cands = []; for (const s of sitesNear(pos.x, pos.y, 2600)) if (s.type === 'cabin' && s.b.role === 'bandit') cands.push(s.b); for (const v of villagesNear(pos.x, pos.y, 2400)) for (const b of v.buildings) if (b.role === 'bandit') cands.push(b);
+    for (const b of cands) { if (G.cleared[b.id] !== undefined && G.day - G.cleared[b.id] < 3) continue; const x = b.x + b.door, y = b.y + b.h + 8, d = Math.hypot(x - pos.x, y - pos.y); if (d < bd) { bd = d; best = { id: b.id, x, y }; } } }
+  return best;
+}
+// progress hooks called by gameplay
+function questEvent(type, target, id, role) {
+  for (const q of G.quests) { if (q.done) continue; const Q = QBY[q.id]; if (Q.t !== type) continue;
+    if (type === 'kill' && Q.target !== target) continue; if (type === 'feed' && Q.target !== target) continue;
+    if (type === 'clear') { if (Q.target !== target) continue; if (q.target ? q.target.id !== id : (target === 'building' && role !== 'bandit')) continue; }
+    if (Q.n) { q.prog = (q.prog || 0) + 1; UI.refresh(); if (q.prog < Q.n) continue; }
+    completeQuest(q); }
+}
+function completeQuest(q) {
+  if (q.done) return; const Q = QBY[q.id]; q.done = true; G.coins += Q.reward; const s = G.npcs[q.giver]; if (s) s.done = true;
+  ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold'); G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward }); UI.refresh(); saveSoon();
+}
+// compass target for the HUD: where to go for the first active quest that has a place
+function questTarget() {
+  for (const q of G.quests) { if (q.done) continue; const Q = QBY[q.id];
+    if (Q.t === 'clear' && q.target) return { x: q.target.x, y: q.target.y, q };
+    if (Q.t === 'bring' && bringItemId(Q)) return { x: q.gpos.x, y: q.gpos.y, q, giver: 1 }; }
+  return null;
+}
