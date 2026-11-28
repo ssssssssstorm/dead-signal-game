@@ -102,8 +102,8 @@ function distSeg(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay; con
 function paintFeature(ctx, p, r) {
   if (p.k === 'garden') { const F = p.G; ctx.fillStyle = '#4a3624'; ctx.beginPath(); ctx.roundRect(F.x + 8, F.y + 14, F.w - 16, F.h - 22, 6); ctx.fill();
     for (let row = 0; row < 3; row++) { D.rr(ctx, F.x + 14, F.y + 30 + row * 32, F.w - 28, 14, 5, '#5e4430', null); D.line(ctx, [[F.x + 16, F.y + 40 + row * 32], [F.x + F.w - 16, F.y + 40 + row * 32]], 'rgba(30,20,12,0.6)', 1.2); }
-    const P = p.P; ctx.fillStyle = D.rgrad(ctx, P.x + P.w / 2, P.y + P.h / 2, 10, 100, [[0, 'rgba(90,70,44,0.85)'], [1, 'rgba(90,70,44,0)']]); ctx.fillRect(P.x - 20, P.y - 20, P.w + 40, P.h + 40);
-    for (let i = 0; i < 50; i++) D.ell(ctx, P.x + r() * P.w, P.y + r() * P.h, r.range(1, 3), 0.8, 'rgba(210,180,90,0.5)', null); }
+    const P = p.P; if (P) { ctx.fillStyle = D.rgrad(ctx, P.x + P.w / 2, P.y + P.h / 2, 10, 100, [[0, 'rgba(90,70,44,0.85)'], [1, 'rgba(90,70,44,0)']]); ctx.fillRect(P.x - 20, P.y - 20, P.w + 40, P.h + 40);
+    for (let i = 0; i < 50; i++) D.ell(ctx, P.x + r() * P.w, P.y + r() * P.h, r.range(1, 3), 0.8, 'rgba(210,180,90,0.5)', null); } }
   else if (p.k === 'clearing') { ctx.fillStyle = D.rgrad(ctx, p.x, p.y, 4, p.rx, [[0, 'rgba(104,88,64,0.95)'], [0.7, 'rgba(96,82,58,0.6)'], [1, 'rgba(90,80,56,0)']]); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, p.ry / p.rx); ctx.translate(-p.x, -p.y); ctx.fillRect(p.x - p.rx, p.y - p.rx, p.rx * 2, p.rx * 2); ctx.restore();
     for (let i = 0; i < 40; i++) { const a = r() * TAU, dd = Math.sqrt(r()) * p.rx * 0.9; D.ell(ctx, p.x + Math.cos(a) * dd, p.y + Math.sin(a) * dd * p.ry / p.rx, r.range(0.6, 1.6), r.range(0.5, 1), r() < 0.5 ? '#9a8a74' : '#4a3e30', null); }
     if (p.burn) { const rad = 34; ctx.fillStyle = D.rgrad(ctx, p.x, p.y, 2, rad, [[0, 'rgba(26,18,12,0.75)'], [0.6, 'rgba(50,36,24,0.35)'], [1, 'rgba(0,0,0,0)']]); ctx.fillRect(p.x - rad, p.y - rad, rad * 2, rad * 2); } }

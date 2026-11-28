@@ -61,7 +61,7 @@ function render() {
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);
-  drawHazards(ctx);
+  drawTraps(ctx); drawHazards(ctx);
   // blood pools under dead bodies
   for (const e of G.ents) if (e.dead && e.deadT > 0.3 && e.alpha > 0 && vis(e.x, e.y)) { const k = clamp((e.deadT - 0.3) / 2.2, 0, 1), rr = charShadow(e.key) * (0.6 + k * 0.8) * (e.def && e.def.boss ? 1.4 : 1); ctx.globalAlpha = e.alpha * 0.8; D.ell(ctx, e.x + (e.fall || 0) * 6, e.y + 1, rr, rr * 0.38, e.blood || '#5a0e0a', null); ctx.globalAlpha = 1; }
   // ---------- shadows (one batched path) ----------
@@ -127,7 +127,7 @@ function render() {
   if (G.invuln > 0) { ctx.fillStyle = `rgba(255,230,160,${0.08 * Math.sin(G.t * 12) + 0.08})`; ctx.fillRect(0, 0, LOW.width, LOW.height); }
   // ---------- world-space labels ----------
   ctx.setTransform(z, 0, 0, z, -cx * z, -cy * z);
-  for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && (e.hp < e.maxHp || e.state === 'chase') && vis(e.x, e.y)) { const big = e.def.boss ? 2 : 1, w = 22 * big, y = e.y - charTop(e.key) * (e.def.boss ? 1.25 : 1) - 4; ctx.fillStyle = 'rgba(10,8,8,0.8)'; ctx.fillRect(e.x - w / 2 - 0.5, y - 0.5, w + 1, 3.4); ctx.fillStyle = e.def.boss ? '#e84a2a' : '#d84a3a'; ctx.fillRect(e.x - w / 2, y, w * clamp(e.hp / e.maxHp, 0, 1), 2.4); }
+  for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && (e.hp < e.maxHp || e.state === 'chase') && vis(e.x, e.y)) { const big = e.def.boss ? 2 : 1, w = 22 * big, y = e.y - charTop(e.key) * (e.def.boss ? 1.25 : 1) - 4; ctx.fillStyle = 'rgba(10,8,8,0.8)'; ctx.fillRect(e.x - w / 2 - 0.5, y - 0.5, w + 1, 3.4); ctx.fillStyle = e.def.boss ? '#e84a2a' : e.elite ? '#f0b030' : '#d84a3a'; ctx.fillRect(e.x - w / 2, y, w * clamp(e.hp / e.maxHp, 0, 1), 2.4); }
   // ---------- upscale (pixel style), then crisp screen-space overlays ----------
   SCX.setTransform(1, 0, 0, 1, 0, 0); SCX.imageSmoothingEnabled = SMOOTH && PIX > 1; SCX.globalCompositeOperation = 'source-over'; SCX.globalAlpha = 1;
   if (STYLE_FRAME) STYLE_FRAME(LOW, CTX); if (LOW !== SCR) SCX.drawImage(LOW, 0, 0, LOW.width * PIX, LOW.height * PIX);

@@ -35,4 +35,7 @@ function bakeInterior() {
     D.ell(c, 0, -H - 24, 3.2, 3.2, '#e83a2a', OUT, 1); D.ell(c, -0.8, -H - 25, 1.2, 1.2, '#ffb0a0', null);
     D.rr(c, -34, -26, 20, 16, 1, '#6a6e66', OUT, 1); D.rr(c, -34, -29, 20, 4, 0.8, '#4a4e48', OUT, 0.8); D.rr(c, -28, -21, 6, 11, 0.5, '#3a3c38', OUT, 0.6);
   });
+  // bear trap (armed: open jaws; shut: closed)
+  ENV.trap = bake(30, 16, 15, 10, (c) => { c.translate(15, 10); D.ell(c, 0, 0, 11, 5, '#3a3a3e', OUT, 1); D.ell(c, 0, 0, 7.5, 3.2, '#5a4a3a', null); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = Math.cos(a) * 10, y = Math.sin(a) * 4.4; D.line(c, [[x, y], [x * 0.78, y * 0.6 - 1.6]], '#c8ccd0', 1); } D.ell(c, 0, 0, 2.2, 1.2, '#a89060', OUT, 0.6); D.line(c, [[10, 0], [14, 3]], '#5a5e64', 1.2); });
+  ENV.trapShut = bake(30, 16, 15, 10, (c) => { c.translate(15, 10); D.rr(c, -10, -5, 20, 7, 3, '#4a4a50', OUT, 1); for (let i = 0; i < 6; i++) D.line(c, [[-8 + i * 3.2, -5], [-6.5 + i * 3.2, -1]], '#c8ccd0', 1); D.line(c, [[10, 0], [14, 3]], '#5a5e64', 1.2); });
 }

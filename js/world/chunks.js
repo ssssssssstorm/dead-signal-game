@@ -60,6 +60,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
   // ---- sites (this chunk + neighbours for collision)
   for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (s) buildSite(c, s, { prop, inter, sRect, sCirc, inC }); }
+  const HM = WG.home; if (HM) { const b = HM.b; if (b.x < X0 + CS + 80 && HM.garden.x + 260 > X0 && b.y - 80 < Y0 + CS && b.y + b.h + 80 > Y0) { const hh = { prop, inter, sRect, sCirc, inC, r }; addBuilding(c, b, hh); homeYard(c, HM, hh); } }
   const TW = WG.tower; if (TW && Math.abs(TW.x - (X0 + CS / 2)) < CS / 2 + 120 && Math.abs(TW.y - (Y0 + CS / 2)) < CS / 2 + 120) {
     c.paint.push({ k: 'clearing', x: TW.x, y: TW.y, rx: 120, ry: 80 }); prop(ENV.tower, TW.x, TW.y, { rect: [-40, -14, 80, 16], shadow: 60, tall: 260 });
     if (inC(TW.x, TW.y)) { c.lights.push({ x: TW.x, y: TW.y - 220, rad: 90, col: [255, 60, 40], k: 0.7 }); c.lights.push({ x: TW.x - 24, y: TW.y - 10, rad: 70, col: [255, 200, 120], k: 0.4 }); }
@@ -86,15 +87,7 @@ function buildVillagePart(c, V, h) {
   c.paint.push({ k: 'vpaths', V });
   const F = V.farm; if (F && F.x < c.x + CS + 40 && F.x + F.w > c.x - 40 && F.y < c.y + CS + 40 && F.y + F.h > c.y - 40) {
     const G1 = { x: F.x, y: F.y, w: 180, h: F.h }, P = { x: F.x + 196, y: F.y, w: F.w - 196, h: F.h };
-    c.paint.push({ k: 'garden', G: G1, P });
-    for (let x = G1.x; x < G1.x + G1.w; x += 30) { if (Math.abs(x - (G1.x + 90)) < 20) continue; h.prop(ENV.fenceH, x, G1.y, { shadow: 0 }); h.prop(ENV.fenceH, x, G1.y + G1.h, { shadow: 0 }); }
-    for (let y = G1.y + 4; y < G1.y + G1.h - 10; y += 30) { h.prop(ENV.fenceV, G1.x, y + 26, { shadow: 0 }); h.prop(ENV.fenceV, G1.x + G1.w + 2, y + 26, { shadow: 0 }); }
-    h.sRect(G1.x, G1.y - 4, 74, 5); h.sRect(G1.x + 110, G1.y - 4, G1.w - 110, 5); h.sRect(G1.x, G1.y + G1.h - 4, G1.w + 4, 5); h.sRect(G1.x - 2, G1.y, 5, G1.h); h.sRect(G1.x + G1.w, G1.y, 5, G1.h);
-    const gid = V.id + 'g'; let idx = 0;
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const x = G1.x + 20 + i * 16 + (row % 2) * 4, y = G1.y + 40 + row * 32; h.prop(ENV.tomato[(i + row) % 3], x, y, { shadow: 5, sway: 1, tomato: { g: gid, i: idx++ } }); }
-    h.prop(ENV.scarecrow, G1.x + 150, G1.y + 120, { r: 4, sway: 0.5 });
-    h.inter({ k: 'garden', g: gid, x: G1.x + 90, y: G1.y + G1.h + 10, lab: 'waterG' });
-    h.inter({ k: 'tomato', g: gid, x: G1.x + 90, y: G1.y + 70, lab: 'pick' });
+    gardenPlot(c, h, G1, V.id + 'g', P);
     for (let x = P.x; x < P.x + P.w; x += 30) { h.prop(ENV.fenceH, x, P.y, { shadow: 0 }); h.prop(ENV.fenceH, x, P.y + P.h, { shadow: 0 }); }
     for (let y = P.y + 4; y < P.y + P.h - 10; y += 30) h.prop(ENV.fenceV, P.x + P.w + 2, y + 26, { shadow: 0 });
     h.sRect(P.x, P.y - 4, P.w + 4, 5); h.sRect(P.x, P.y + P.h - 4, P.w + 4, 5); h.sRect(P.x + P.w, P.y, 5, P.h); h.sRect(P.x - 6, P.y, 5, P.h);

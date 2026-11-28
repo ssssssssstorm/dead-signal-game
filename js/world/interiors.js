@@ -15,7 +15,7 @@ function buildHouse(b) {
   scSolidRect(S, 0, 0, W, HOUSE_BW); scSolidRect(S, 0, 0, T, H); scSolidRect(S, W - T, 0, T, H); scSolidRect(S, 0, H - T, W / 2 - DG, T); scSolidRect(S, W / 2 + DG, H - T, W / 2 - DG, T);
   S.exit = { x: W / 2, y: H - 22 }; S.inter.push({ k: 'exit', x: W / 2, y: H - 12, lab: 'exit' });
   const role = b.role; const cleared = G.cleared[b.id] !== undefined && G.day - G.cleared[b.id] < 3;
-  const theme = role === 'trader' ? ({ general: 'shop', gunsmith: 'armory', medic: 'clinic' })[b.ttype || 'general'] : role === 'bandit' ? 'den' : role === 'zombie' ? 'ruin'
+  const theme = role === 'home' ? 'base' : role === 'trader' ? ({ general: 'shop', gunsmith: 'armory', medic: 'clinic' })[b.ttype || 'general'] : role === 'bandit' ? 'den' : role === 'zombie' ? 'ruin'
     : role === 'empty' ? r.pick(['storage', 'ruin']) : r.pick(['home', 'kitchen', 'study']);
   S.theme = theme; S.ground = paintHouse(W, H, r, b, theme); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
   const BW = HOUSE_BW, used = [];
@@ -28,6 +28,10 @@ function buildHouse(b) {
   const stove = (x, y) => { if (put(ENV.stove, x, y, { fw: 18, fh: 10 })) S.lights.push({ x, y: y - 10, rad: 70, col: [255, 140, 60], k: 0.8, fire: 1 }); };
   const L = W - 30, M = W / 2, Y2 = H / 2 + 20;
   switch (theme) {
+    case 'base': { const up = (G.base && G.base.up) || {}; decal(ENV.rugRound, M, H / 2 + 22); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); S.inter.push({ k: 'sleep', x: 34, y: BW + 70, lab: 'sleepA' });
+      put(ENV.workbench, W - 50, BW + 24, { fw: 42, fh: 12 }); S.inter.push({ k: 'craft', x: W - 50, y: BW + 40, lab: 'craftA' }); if (up.bench) wallProp(ENV.toolrack, W - 104, { fw: 30 });
+      put(ENV.chest, 40, H - 40, { fw: 16, fh: 8 }); S.inter.push({ k: 'stash', x: 40, y: H - 32, lab: 'stashA' }); if (up.stash) { put(ENV.chest, 62, H - 40, { fw: 16, fh: 8 }); put(ENV.crate, 30, H - 66, { fw: 12, fh: 6 }); }
+      stove(L, H - 30); put(ENV.table, M + 10, Y2 - 6, { fw: 30, fh: 14 }); put(ENV.chair, M - 14, Y2 - 4, { fw: 12, fh: 8 }); put(ENV.plant, W - 26, H / 2, { fw: 10, fh: 6 }); wallProp(ENV.shelf, M - 20); break; }
     case 'home': decal(r.pick([ENV.rug, ENV.rugRound]), M, H / 2 + 26); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); put(ENV.table, M, Y2, { fw: 30, fh: 14 }); put(ENV.chair, M - 22, Y2 + 2, { fw: 10, fh: 6 }); put(ENV.chair, M + 22, Y2 + 2, { fw: 10, fh: 6 });
       lootShelf(W - 46); wallProp(ENV.wardrobe, 70, { fw: 24 }); stove(L, H - 30); chestAt(36, H - 26, 'house', 3); put(ENV.plant, W - 26, BW + 60, { fw: 10, fh: 6 }); break;
     case 'kitchen': decal(ENV.rugLong, M + 50, H / 2 + 20); wallProp(ENV.counter, 54, { fw: 58 }); stove(116, BW + 26); lootShelf(W - 46); put(ENV.table, M - 20, Y2 + 6, { fw: 30, fh: 14 }); for (const dx of [-42, 2]) put(ENV.chair, M + dx, Y2 + 8, { fw: 10, fh: 6 });
@@ -42,7 +46,7 @@ function buildHouse(b) {
       put(ENV.ammoBox, W - 30, H - 50, { fw: 16, fh: 8 }); put(ENV.debris, M - 50, H / 2 + 20, { fw: 26, fh: 6 }); chestAt(36, H - 26, 'human', 4); break;
     case 'ruin': default: decal(ENV.stain, M - 30, H / 2 + 10); decal(ENV.stain, W - 70, H - 50); decal(ENV.cobweb, 10, BW); put(ENV.tableBroken, M + 20, Y2, { fw: 28, fh: 10 }); put(ENV.debris, 50, H / 2, { fw: 26, fh: 6 }); put(ENV.debris, W - 50, H / 2 + 30, { fw: 26, fh: 6 }); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); lootShelf(W - 46, 'house', 1); chestAt(36, H - 26, 'house', 2); break;
   }
-  for (let k = 0; k < r.int(0, 2); k++) { const x = r.range(60, W - 70), y = r.range(BW + 30, H - 40); if (sceneSolidAt(S, x, y)) continue; r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : put(ENV.barrel, x, y, { fw: 10, fh: 6 }); }
+  if (theme !== 'base') for (let k = 0; k < r.int(0, 2); k++) { const x = r.range(60, W - 70), y = r.range(BW + 30, H - 40); if (sceneSolidAt(S, x, y)) continue; r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : put(ENV.barrel, x, y, { fw: 10, fh: 6 }); }
   S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: theme === 'clinic' ? [235, 235, 225] : [255, 196, 120], k: theme === 'ruin' ? 0.4 : 0.75, lamp: 1 });
   S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));
   // people

@@ -15,7 +15,7 @@ function deadRecent(id) { return G.deaths[id] !== undefined && nowMin() - G.deat
 function syncWorldEnts() {
   if (G.scene !== WORLD) return; const p = G.player, pcx = Math.floor(p.x / CS), pcy = Math.floor(p.y / CS);
   for (let j = pcy - 1; j <= pcy + 1; j++) for (let i = pcx - 1; i <= pcx + 1; i++) { const c = getChunk(i, j); if (!c || c.spawned) continue; c.spawned = true;
-    for (const d of c.spawns) { if (d.kind === 'enemy' && deadRecent(d.id)) continue; if (G.ents.some(e => e.id === d.id)) continue; spawnEnt(Object.assign({ cid: ckey(i, j) }, d)); } }
+    for (const d of c.spawns) { if (d.kind === 'enemy' && deadRecent(d.id)) continue; if (G.ents.some(e => e.id === d.id)) continue; const e = spawnEnt(Object.assign({ cid: ckey(i, j) }, d)); if (d.kind === 'enemy') threatSpawn(e, Object.assign({ cid: ckey(i, j) }, d)); } }
   for (let k = G.ents.length - 1; k >= 0; k--) { const e = G.ents[k]; if (!e.cid && !e.roamer) continue; const cx = Math.floor((e.cid ? e.hx : e.x) / CS), cy = Math.floor((e.cid ? e.hy : e.y) / CS);
     if (Math.abs(cx - pcx) > 2 || Math.abs(cy - pcy) > 2) { if (e.state === 'chase' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 300) continue; G.ents.splice(k, 1); const c = e.cid && CH.map.get(e.cid); if (c) c.spawned = false; } }
   for (const [k, c] of CH.map) if (c.spawned && (Math.abs(c.cx - pcx) > 2 || Math.abs(c.cy - pcy) > 2)) c.spawned = false;
@@ -24,7 +24,7 @@ function syncWorldEnts() {
 function nightSpawner(dt) {
   if (G.scene !== WORLD || G.dead) return; G.roamT = (G.roamT || 0) - dt; if (G.roamT > 0) return; G.roamT = 6;
   const nk = nightK(); if (nk < 0.6) return; const p = G.player; if (villageBlock(p.x, p.y, 0)) return;
-  if (G.ents.filter(e => e.roamer && !e.dead).length >= 4) return; if (Math.random() > 0.5) return;
+  if (G.ents.filter(e => e.roamer && !e.dead).length >= roamCap()) return; if (Math.random() > 0.5 + threat() * 0.3) return; if (inHomeArea(p.x, p.y, 120)) return;
   for (let k = 0; k < 8; k++) { const a = Math.random() * TAU, d = 320 + Math.random() * 120, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d * 0.7; if (solidAt(x, y) || villageBlock(x, y, 100)) continue;
     spawnEnt({ key: Math.random() < 0.85 ? 'zombie' : 'mutdog', x, y, kind: 'enemy', wander: 0, roamer: 1, id: 'r' + (G.frame) + k }).aggroed = true; return; }
 }
@@ -32,7 +32,7 @@ function enterScene(S, door) {
   G.worldEnts = G.ents; G.worldPos = door; G.scene = S; G.ents = [G.player]; G.parts.length = 0; G.fishing = null;
   for (const d of S.spawns) { const e = spawnEnt(d); if (S.kind === 'cave' && e.kind === 'enemy') e.state = 'idle'; }
   const p = G.player; p.x = S.exit.x; p.y = S.exit.y - 6; p.dir = 'up'; G.camSnap = 1; G.camInit = undefined; ev(S.kind === 'cave' ? 'cavewind' : 'open', p.x, p.y);
-  UI.toast(S.kind === 'cave' ? '⛰ ' + T('caveName') : '🏠 ' + (S.b && S.b.village ? NM({ ru: S.b.village.name[0], en: S.b.village.name[1] }) : T('house')), 'gold');
+  UI.toast(S.b && S.b.role === 'home' ? '🏠 ' + T('homeName') : S.kind === 'cave' ? '⛰ ' + T('caveName') : '🏠 ' + (S.b && S.b.village ? NM({ ru: S.b.village.name[0], en: S.b.village.name[1] }) : T('house')), 'gold');
   UI.refresh(); saveSoon();
 }
 function exitScene() {

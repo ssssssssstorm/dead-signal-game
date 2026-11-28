@@ -48,6 +48,7 @@ function playerAttack(aimX, aimY) {
   if (aimX !== undefined) faceTo(p, aimX - p.x, aimY - (p.y - 12));
   // consumables in hand: eat / heal
   if (it && !it.w && (it.food || (it.hp && id !== 'medkit'))) { useConsumable(id); return; }
+  if (id === 'trap') { placeTrap(); return; }
   // tools used on their target go through the interaction (fishing spot / garden / animals)
   const ni = nearestInteract();
   if (ni && ((w === 'rod' && ni.k === 'fish') || (w === 'wateringcan' && ni.k === 'garden') || (w === 'feed' && ni.k === 'pet'))) { interact(); return; }
@@ -81,11 +82,12 @@ function hurtEnemy(e, dmg, src) {
 function killEnemy(e, dirx, green) {
   e.dead = true; e.deadT = 0; e.fall = dirx >= 0 ? 1 : -1; e.blood = green ? '#3e5a1c' : '#5a0e0a'; G.kills++; G.killsTotal++; ev('die', e.x, e.y, { key: e.key });
   if (e.id && !e.wave && G.scene === WORLD) G.deaths[e.id] = nowMin();
-  gainXP(e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
+  if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += e.def.coin; }
+  gainXP(e.elite ? 2 * Math.round(e.def.hp / 9) : e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
   if (e.def.boss && Math.random() < antennaChance('boss')) dropItem('antenna', 1, e.x, e.y + 14);
   PLATFORM.submitScore('kills', G.killsTotal);
   const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
-  if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
+  if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
   questEvent('kill', e.def.group);
   checkCleared(); saveSoon();
 }

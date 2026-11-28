@@ -24,7 +24,8 @@ function update(dt, inp) {
   preloadChunks(false);
   G.syncT = (G.syncT || 0) - dt; if (G.syncT <= 0) { G.syncT = 0.5; syncWorldEnts(); }
   if (live) nightSpawner(dt);
-  if (live) { G.storyT = (G.storyT || 0) - dt; if (G.storyT <= 0) { G.storyT = 0.5; storyTick(); } }
+  if (live) { G.storyT = (G.storyT || 0) - dt; if (G.storyT <= 0) { G.storyT = 0.5; storyTick(); if (G.frame % 4 === 0) achTick(); } }
+  if (live) updateTraps(dt);
   for (const e of G.ents) updateEnt(e, dt);
   separate(); updateHazards(dt);
   for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.dead && e.alpha <= 0 && e !== G.player) G.ents.splice(i, 1); }

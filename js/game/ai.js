@@ -33,6 +33,7 @@ function updateEnemy(e, dt, def, p) {
   const d0 = e.def, dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), homeD = Math.hypot(e.x - e.hx, e.y - e.hy);
   const indoor = G.scene !== WORLD, nk = nightK(), sense = d0.aggro * (1 + nk * 0.25) * (G.food <= 0 ? 1.1 : 1);
   const target = !G.dead && G.invuln <= 0;
+  if (e.stun > 0) { e.stun -= dt; e.anim = 'idle'; e.at += dt * 2; e.atk = 0; return; }
   e.cd -= dt;
   // mid-attack: play the swing, deal damage once at the hit frame
   if (e.atk > 0) { e.atk -= dt; e.anim = 'attack'; e.at = (1 - e.atk / 0.6) * 4; e.atkP = 1 - e.atk / 0.6;

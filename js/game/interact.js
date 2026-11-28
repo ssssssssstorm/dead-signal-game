@@ -29,9 +29,12 @@ function interact() {
     case 'cave': enterScene(buildCave(it.s), { x: it.x, y: it.y }); break;
     case 'exit': exitScene(); break;
     case 'tower': towerInteract(); break;
+    case 'sleep': sleepBed(); break;
+    case 'craft': UI.openModal('craft'); ev('open'); break;
+    case 'stash': UI.openModal('stash'); ev('chest'); break;
     case 'loot': {
       if (lootedRecently(it.id)) { UI.toast(T('emptyC'), ''); ev('deny'); break; } G.looted[it.id] = G.day; ev(it.chest ? 'chest' : 'open', it.x, it.y);
-      const n = Math.max(1, Math.round((it.n || 2) * (0.6 + Math.random() * 0.7))); const got = []; for (let k = 0; k < n; k++) got.push(rollLoot(it.table));
+      const n = Math.max(1, Math.round((it.n || 2) * (0.6 + Math.random() * 0.7))); const got = []; const dep = lootDepth(it.x, it.y); for (let k = 0; k < n; k++) got.push(rollLoot(it.table, Math.random, dep)); statAdd('opened');
       if (Math.random() < antennaChance(it.camp ? 'camp' : it.table)) got.push({ id: 'antenna', n: 1 });
       if (Math.random() < 0.5) { const cn = 3 + Math.floor(Math.random() * 10); G.parts.push({ k: 'coin', x: it.x, y: it.y - 14, vy: -40, life: 1.4, max: 1.4, val: cn }); setTimeout0(0.5, () => { G.coins += cn; ev('coin'); UI.refresh(); }); }
       got.forEach((l, i) => setTimeout0(i * 0.32, () => { invAdd(l.id, l.n); ev('pickup', it.x, it.y); UI.toast(T('looted') + ': ' + NM(ITEMS[l.id]) + (l.n > 1 ? ' ×' + l.n : ''), 'r' + ITEMS[l.id].r); G.parts.push({ k: 'icon', id: l.id, x: it.x + (i - 1) * 8, y: it.y - 20, vy: -26, life: 1.3, max: 1.3 }); UI.refresh(); }));
@@ -64,7 +67,7 @@ function fishStrike() {
   const f = G.fishing; if (!f) return; if (!f.bit) { G.fishing = null; ev('reel', f.bx, f.by); UI.toast(T('fishMiss'), ''); return; }
   G.fishing = null; const inZone = f.m >= f.z0 && f.m <= f.z0 + f.zw; if (!inZone) { ev('deny'); UI.toast(T('fishLost'), ''); return; }
   const centre = Math.abs(f.m - (f.z0 + f.zw / 2)) < f.zw * 0.17, junk = !centre && Math.random() < 0.1, id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish', n = centre ? 2 : 1;
-  invAdd(id, n); ev('reel', f.bx, f.by); startAction('rod'); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : centre ? T('fishBig') : T('caught'), 'r' + ITEMS[id].r);
+  invAdd(id, n); if (id === 'fish') statAdd('fish', n); ev('reel', f.bx, f.by); startAction('rod'); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : centre ? T('fishBig') : T('caught'), 'r' + ITEMS[id].r);
   G.parts.push({ k: 'icon', id, x: G.player.x, y: G.player.y - 30, vy: -24, life: 1.4, max: 1.4 }); if (!junk) for (let k = 0; k < n; k++) questEvent('fish', 'fish'); UI.refresh(); saveSoon();
 }
 // ---------- traders: per-NPC stock and budget (budget refills every day) ----------

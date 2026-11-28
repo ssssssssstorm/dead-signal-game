@@ -52,12 +52,14 @@ const ITEMS = {
   goldrifle:  { r: 3, p: 600, ru: 'Автомат «Двойной урон»', en: 'Rifle "Double Damage"', dru: 'Урон 28 x3. Падает с босса.', den: 'Damage 28 x3. Boss drop.', w: { dmg: 28, gun: 1, ammo: 'ammoR', burst: 3, range: 230 } },
   spikebat:   { r: 3, p: 320, ru: 'Бита с гвоздями', en: 'Spiked bat', dru: 'Урон 30. Ближний бой.', den: 'Damage 30. Melee.', w: { dmg: 30, melee: 1, range: 36 } },
   heavyarmor: { r: 3, p: 520, ru: 'Улучшенная броня', en: 'Upgraded armor', dru: 'Защита 60%.', den: 'Defense 60%.', armor: 0.6 },
+  trap:       { r: 1, p: 20, ru: 'Капкан', en: 'Bear trap', dru: 'Поставь на землю: 45 урона и обездвиживает врага.', den: 'Place it on the ground: 45 damage and roots the enemy.', q: 1 },
+  stew:       { r: 1, p: 18, ru: 'Уха с томатами', en: 'Fish & tomato stew', dru: 'Сварено в хижине. Голод -60, +15 HP.', den: 'Cooked at the cabin. Hunger -60, +15 HP.', q: 1, food: 60, hp: 15 },
   antenna:    { r: 3, p: 0, story: 1, ru: 'Деталь антенны', en: 'Antenna part', dru: 'Нужна для радиовышки. Три штуки — и сигнал вернётся.', den: 'Needed for the radio tower. Three of them bring the signal back.' },
   trophy:     { r: 3, p: 420, ru: 'Сердце Колосса', en: 'Colossus heart', dru: 'Трофей с босса. Дорого стоит.', den: 'Boss trophy. Very valuable.' },
   goldwatch:  { r: 3, p: 260, ru: 'Золотые часы', en: 'Gold watch', dru: 'Чья-то реликвия. Дорогая.', den: 'Someone\'s heirloom. Valuable.' },
 };
 const WEAPONS = ['fist', 'bat', 'spikebat', 'pistol', 'rifle', 'goldrifle'];
-const HELD = ['bat', 'spikebat', 'pistol', 'rifle', 'goldrifle', 'rod', 'wateringcan', 'feed', 'medkit']; // can be held in hand (quick bar)
+const HELD = ['trap', 'bat', 'spikebat', 'pistol', 'rifle', 'goldrifle', 'rod', 'wateringcan', 'feed', 'medkit']; // can be held in hand (quick bar)
 // loot tables by place; weights per rarity tier, then a random item of that tier from the pool
 const LOOT = {
   house:  { w: [55, 32, 12, 1], pool: ['can', 'scrap', 'boot', 'phone', 'bottle', 'tape', 'rag', 'keys', 'toy', 'newspaper', 'battery', 'book', 'matches', 'water', 'food', 'clothes', 'flashlight', 'radio', 'watch', 'bandage', 'medkit', 'ammo', 'cash', 'rod', 'goldwatch'] },
@@ -66,6 +68,6 @@ const LOOT = {
   human:  { w: [40, 40, 20, 0], pool: ['can', 'scrap', 'phone', 'tape', 'keys', 'battery', 'matches', 'water', 'food', 'bandage', 'ammo', 'ammoR', 'medkit', 'cash'] },
   boss:   { w: [0, 0, 30, 70], pool: ['medkit', 'cash', 'goldrifle', 'spikebat', 'heavyarmor', 'trophy', 'goldwatch'] },
 };
-function rollLoot(table, rnd = Math.random) { const T = LOOT[table], tot = T.w.reduce((a, b) => a + b, 0); let v = rnd() * tot, tier = 0; for (; tier < 3; tier++) { v -= T.w[tier]; if (v < 0) break; }
+function rollLoot(table, rnd = Math.random, depth = 0) { const T0 = LOOT[table], T = depth > 0 ? { pool: T0.pool, w: [T0.w[0] * (1 - 0.6 * depth), T0.w[1], T0.w[2] * (1 + 1.2 * depth), T0.w[3] ? T0.w[3] * (1 + 3 * depth) : depth * 2] } : T0, tot = T.w.reduce((a, b) => a + b, 0); let v = rnd() * tot, tier = 0; for (; tier < 3; tier++) { v -= T.w[tier]; if (v < 0) break; }
   const pool = T.pool.filter(id => ITEMS[id].r === tier); const list = pool.length ? pool : T.pool; const id = list[Math.floor(rnd() * list.length)];
   const n = id === 'ammo' ? 6 + Math.floor(rnd() * 8) : id === 'ammoR' ? 10 + Math.floor(rnd() * 12) : 1; return { id, n }; }
