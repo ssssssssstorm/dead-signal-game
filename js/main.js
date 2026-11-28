@@ -47,7 +47,7 @@ async function boot() {
   if (RECORD) { setupRecord(); window.__ready = true; return; }
   setupInput();
   let last = performance.now(), lastAmb = 0;
-  const loop = (now) => { const raw = (now - last) / 1000; const dt = Math.min(0.05, raw); last = now; const w0 = performance.now(); if (raw < 0.25) resTick(raw);
+  const loop = (now) => { const raw = (now - last) / 1000; const dt = clamp(raw, 0, 0.05); last = now; const w0 = performance.now(); if (raw < 0.25) resTick(raw);
     if (G.uiOpen === 'menu') G.camOverride = [G.player.x + Math.sin(G.t * 0.06) * 120, G.player.y - 20 + Math.sin(G.t * 0.045) * 30];
     if (!G.hidden) { step(dt); render(); UI.frame(); }
     if (FPS) FPS.tick(raw, performance.now() - w0);

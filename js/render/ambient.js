@@ -51,7 +51,7 @@ function wxTarget() { const f = /[?&]wx=(rain|fog|storm|clear)/.exec(location.se
   for (const e of wxPlan(G.day)) { const k = e.k * clamp((tm - e.s) / 35, 0, 1) * clamp((e.s + e.d - tm) / 35, 0, 1); if (e.kind === 'fog') o.fog = Math.max(o.fog, k); else { o.rain = Math.max(o.rain, k); if (e.kind === 'storm') o.storm = Math.max(o.storm, k); } }
   return o; }
 function wxTick(dt) { const w = AMB.wx, tg = wxTarget(), sp = Math.min(1, dt * 0.35);
-  w.rain += (tg.rain - w.rain) * sp; w.fog += (tg.fog - w.fog) * sp; w.storm += (tg.storm - w.storm) * sp;
+  w.rain = clamp(w.rain + (tg.rain - w.rain) * sp, 0, 1); w.fog = clamp(w.fog + (tg.fog - w.fog) * sp, 0, 1); w.storm = clamp(w.storm + (tg.storm - w.storm) * sp, 0, 1);
   const now = w.storm > 0.3 ? 'storm' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '';
   if (now !== w.was) { if (G.started && !RECORD && UI.toast) { if (now) UI.toast((now === 'fog' ? '🌫 ' : now === 'storm' ? '⚡ ' : '🌧 ') + T('wx_' + now), ''); else if (w.was) UI.toast('☀ ' + T('wx_clear'), ''); } w.was = now; }
   // lightning
@@ -63,7 +63,7 @@ function ambTint(a) { const w = AMB.wx, inside = G.scene !== WORLD; if (inside) 
   const f = AMB.flash > 0 ? (AMB.flash > 0.75 || (AMB.flash > 0.35 && AMB.flash < 0.5) ? AMB.flash * 0.9 : AMB.flash * 0.3) : 0;
   return [Math.min(1.3, a[0] * k * (1 - w.rain * 0.06) + f), Math.min(1.3, a[1] * k * (1 - w.rain * 0.02) + f), Math.min(1.3, a[2] * k * (1 + w.rain * 0.04) + f * 1.05)]; }
 // ---------- per-frame simulation ----------
-function ambTick(dt) {
+function ambTick(dt) { dt = clamp(dt || 0, 0, 0.1);
   AMB.q = ambQ(); const B = AMB_B[AMB.q], c = G.cam, p = G.player, W = G.scene === WORLD; windTick(); wxTick(dt);
   if (!p || !c || c.w < 10) return; const nk = nightK(), day = nk < 0.45, wet = AMB.wx.rain, cx = c.x + c.w / 2, cy = c.y + c.h / 2, R0 = Math.hypot(c.w, c.h) / 2;
   // --- crows
@@ -103,7 +103,7 @@ function ambTick(dt) {
   if (W && !AMB.jump && Math.random() < dt * 0.16) { const chs = visibleChunks(0); const ch = chs[(Math.random() * chs.length) | 0]; if (ch && ch.ripples.length) { const r = ch.ripples[(Math.random() * ch.ripples.length) | 0]; if (r.x > c.x + 10 && r.x < c.x + c.w - 10 && r.y > c.y + 10 && r.y < c.y + c.h - 10 && worldWater(r.x, r.y)) { AMB.jump = { x: r.x + rnd(-10, 10), y: r.y, t: G.t, d: Math.random() < 0.5 ? -1 : 1, s: rnd(0.8, 1.2) }; jumpFx(AMB.jump.x, AMB.jump.y, 0); } } }
   if (AMB.jump && G.t - AMB.jump.t > 0.62) { const j = AMB.jump; jumpFx(j.x + j.d * 16 * j.s, j.y, 1); AMB.jump = null; }
   // --- rain drops (world space, around the camera)
-  const nd = W ? Math.round(B.drops * wet) : 0; while (AMB.drops.length > nd) AMB.drops.pop();
+  const nd = W ? Math.max(0, Math.round(B.drops * wet)) : 0; while (AMB.drops.length > nd) AMB.drops.pop();
   while (AMB.drops.length < nd) AMB.drops.push(newDrop(c, rnd(0, 240)));
   const wx = AMB.wind.s * 60;
   for (let i = 0; i < AMB.drops.length; i++) { const d = AMB.drops[i]; d.z -= d.v * dt; d.x += wx * dt;
