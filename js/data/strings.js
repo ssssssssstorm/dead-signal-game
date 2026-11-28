@@ -2,7 +2,7 @@
 // ===== RU/EN strings. Language: Yandex SDK environment (ysdk.environment.i18n.lang) > saved choice > browser language. =====
 const STR = {
   ru: {
-    title: 'DEAD SIGNAL', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',
+    title: 'PG WORLD', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',
     settings: 'Настройки', sound: 'Звук', on: 'Вкл', off: 'Выкл', reset: 'Сбросить прогресс', resetQ: 'Начать заново? Весь прогресс будет удалён.', yes: 'Да', no: 'Нет', lang: 'Язык', close: 'Закрыть',
     welcomeTitle: 'Добро пожаловать', welcome: 'Добро пожаловать в мир, где неизвестный вирус уничтожил мировую систему, где многие люди превратились в монстров. Теперь каждый сам за себя! Пришло время отправиться в путешествие, чтобы выжить! Удачи тебе!', go: 'В путь',
     objectives: 'Задания', inventory: 'Инвентарь', journal: 'Журнал заданий', active: 'Активные', allq: 'Все задания (20)', doneq: 'Выполнено', trader: 'Торговец', buy: 'Купить', sell: 'Продать', budget: 'Бюджет торговца', yourItems: 'Ваши предметы', goods: 'Товары',
@@ -19,7 +19,7 @@ const STR = {
     gardenWet: 'Огород уже полит', ripe: 'Помидоры', cleared: 'Зачищено!', caveName: 'Пещера', locked: 'Заперто',
   },
   en: {
-    title: 'DEAD SIGNAL', tagline: 'Survive in a world without signal', start: 'Start game', cont: 'Continue', author: 'Ideas by: Dmitry Starodymov',
+    title: 'PG WORLD', tagline: 'Survive in a world without signal', start: 'Start game', cont: 'Continue', author: 'Ideas by: Dmitry Starodymov',
     settings: 'Settings', sound: 'Sound', on: 'On', off: 'Off', reset: 'Reset progress', resetQ: 'Start over? All progress will be lost.', yes: 'Yes', no: 'No', lang: 'Language', close: 'Close',
     welcomeTitle: 'Welcome', welcome: 'Welcome to a world where an unknown virus has destroyed the world order and many people have turned into monsters. Now it is every man for himself! It is time to set out on a journey to survive! Good luck!', go: 'Let\'s go',
     objectives: 'Objectives', inventory: 'Inventory', journal: 'Quest journal', active: 'Active', allq: 'All quests (20)', doneq: 'Completed', trader: 'Trader', buy: 'Buy', sell: 'Sell', budget: 'Trader budget', yourItems: 'Your items', goods: 'Goods',

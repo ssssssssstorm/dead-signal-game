@@ -1,5 +1,5 @@
 /* =====================================================================================================
-   DEAD SIGNAL — "FIELD KIT" UI (milestone 4). One art direction for every screen:
+   PG WORLD — "FIELD KIT" UI (milestone 4). One art direction for every screen:
    olive canvas webbing + scratched gunmetal frames, masking-tape labels with stamped stencil type (Oswald),
    a handwritten field notebook (Caveat), and an amber radio-receiver HUD. See docs/UI_STYLE.md.
    Perf rules: textures are tiles drawn once at boot (js/ui/kit.js); no CSS filters, no backdrop-filter, no animated
@@ -376,10 +376,11 @@ body.touch.narrow #bottom{bottom:9.8em}
 #menu::before{content:'';position:absolute;inset:-128px;background:var(--tx-noise);opacity:.06;animation:static .5s steps(5) infinite;pointer-events:none}
 #menu::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);pointer-events:none}
 #menu .center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:.9em;text-align:center;z-index:1}
-.logo{display:flex;flex-direction:column;align-items:center;line-height:.86}
-.logo .l1,.logo .l2{font-family:var(--stamp);font-weight:700;text-transform:uppercase;letter-spacing:.12em;-webkit-mask-image:var(--tx-grunge);mask-image:var(--tx-grunge);-webkit-mask-size:12em 6em;mask-size:12em 6em}
-.logo .l1{font-size:2.3em;color:#d8cfb8;letter-spacing:.62em;margin-right:-.62em}
-.logo .l2{font-size:4.6em;color:var(--amber);text-shadow:0 0 .4em rgba(255,150,40,.35),0 .05em 0 #4a2004;animation:flick 6s infinite}
+.logo{display:flex;flex-direction:column;align-items:center;line-height:.8}
+.logo .l1,.logo .l2{font-family:var(--stamp);font-weight:700;text-transform:uppercase;-webkit-mask-image:var(--tx-grunge);mask-image:var(--tx-grunge);-webkit-mask-size:14em 7em;mask-size:14em 7em}
+.logo .l1{font-size:5.4em;color:var(--amber);letter-spacing:.06em;margin-right:-.06em;text-shadow:0 0 .4em rgba(255,150,40,.35),0 .05em 0 #4a2004;animation:flick 6s infinite}
+.logo .lbar{display:block;width:7.4em;height:.16em;margin:.18em 0 .28em;background:var(--tx-tape),var(--tape);box-shadow:0 1px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25);transform:rotate(-0.6deg);clip-path:polygon(0 20%,3% 0,100% 15%,97% 100%,0 85%)}
+.logo .l2{font-size:1.85em;color:#d8cfb8;letter-spacing:.46em;margin-right:-.46em}
 @keyframes flick{0%,91%,100%{opacity:1}92%{opacity:.55}93%{opacity:1}96%{opacity:.75}97%{opacity:1}}
 .tune{display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.4em .55em .45em;border-radius:.3em;background:var(--tx-metal),linear-gradient(180deg,#3e4447,#22272a);border:1px solid #0e1011;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 .4em 1em rgba(0,0,0,.5)}
 .tune canvas{width:16em;height:3.2em;border-radius:.15em;border:1px solid #000;box-shadow:inset 0 0 .6em rgba(0,0,0,.9);display:block}
@@ -411,7 +412,7 @@ body.rec *{animation:none!important;transition:none!important}
 body.rec #loading{display:none}
 
 /* ---------------- small screens ---------------- */
-@media (max-height:500px){ #obj{width:13.5em} #obj li:nth-child(n+4){display:none} .logo .l2{font-size:3.4em} .logo .l1{font-size:1.7em} .tune canvas{height:2.4em} #menu .center{gap:.55em} #menu .mb{gap:.4em} #menu .mb .btn{padding:.5em 1em .45em} }
+@media (max-height:500px){ #obj{width:13.5em} #obj li:nth-child(n+4){display:none} .logo .l1{font-size:3.6em} .logo .l2{font-size:1.35em} .logo .lbar{width:5.4em;margin:.12em 0 .18em} .tune canvas{height:2.4em} #menu .center{gap:.55em} #menu .mb{gap:.4em} #menu .mb .btn{padding:.5em 1em .45em} }
 @media (max-height:380px){ .tune{display:none} }
 body.short #obj{width:13em;font-size:.9em}
 body.short #obj li:nth-child(n+4){display:none}
@@ -424,7 +425,7 @@ body.narrow:not(.touch) #compass{bottom:8em}
 body.narrow #toasts{top:auto;bottom:calc(9.8em + 7.3em)}
 body.narrow:not(.touch) #toasts{bottom:7.8em}
 @media (max-width:700px) and (orientation:portrait){
-  .logo .l2{font-size:3.3em} .logo .l1{font-size:1.65em} .tune canvas,.tune .freq,.tune .fl{width:13em}
+  .logo .l1{font-size:3.8em} .logo .l2{font-size:1.4em} .logo .lbar{width:5.6em} .tune canvas,.tune .freq,.tune .fl{width:13em}
   .hp .bar{width:6.2em} .hp.food .bar{width:4.2em} #stats{gap:.4em;padding:.3em .55em}
   #inv .pbody,#stashp .pbody,#trade .pbody{flex-direction:column} .tcol,.det{width:100%} .det{transform:none}
   .grid{grid-template-columns:repeat(5,3.3em)} .grid .slot{width:3.3em;height:3.3em}

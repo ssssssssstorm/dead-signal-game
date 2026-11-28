@@ -1,6 +1,6 @@
-# DEAD SIGNAL
+# PG WORLD
 
-Top-down post-apocalyptic survival game for the browser (Yandex Games first, other portals through a small adapter layer).
+Top-down post-apocalyptic survival game (**PG WORLD**) for the browser (Yandex Games first, other portals through a small adapter layer). The GitHub repo and Render URLs still use the earlier project name `dead-signal-game`.
 Plain HTML5 Canvas + vanilla JS, no build step, no external assets: every sprite, tile and sound is generated in code at boot.
 Fonts: Rubik, Tiny5, Oswald and Caveat (all SIL OFL, no Reserved Font Names; see `fonts/`).
 
@@ -54,7 +54,7 @@ js/main.js   boot, loop, input
 In the Yandex console create a leaderboard with the technical name **`kills`**.
 
 ## Milestone 2 additions
-- Main story "Мёртвый сигнал / Dead Signal" (`js/game/story.js`): walkie-talkie → 2 batteries → 3 antenna parts (bandit camps, caves, bosses) → start the radio tower (fixed per world seed) → hold it through 3 waves → epilogue; endless play continues.
+- Main story quest "Мёртвый сигнал / Dead Signal" (plot title, not the game name; `js/game/story.js`): walkie-talkie → 2 batteries → 3 antenna parts (bandit camps, caves, bosses) → start the radio tower (fixed per world seed) → hold it through 3 waves → epilogue; endless play continues.
 - Survivor rank: XP from kills, quests and story steps; each rank gives +10 max HP and +5% damage.
 - Boss phases and telegraphed attacks (`js/game/boss.js`), fishing timing mini-game, 3 trader types, 9 interior themes.
 - Video recorder for the milestone: `SHOTS=dir node tools/rec_m2.js out.mp4`.

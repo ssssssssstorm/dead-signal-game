@@ -1,5 +1,5 @@
 'use strict';
-// ===== Main storyline "Dead Signal" and the survivor rank =====
+// ===== Main storyline quest "Dead Signal" / "Мёртвый сигнал" (plot title, not the game name) and the survivor rank =====
 // Story: restore the radio signal. 1) find a walkie-talkie  2) two batteries  3) three antenna parts (bandit camps, caves, bosses)
 // 4) reach the radio tower and switch it on  5) hold the tower through three waves  6) signal restored (endless play continues).
 // Rank: XP from kills and quests; each rank gives +10 max HP and +5% damage.

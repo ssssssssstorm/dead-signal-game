@@ -1,4 +1,4 @@
-# DEAD SIGNAL — UI style guide: "Field kit"
+# PG WORLD — UI style guide: "Field kit"
 
 **Idea.** The whole interface is the survivor's own gear, laid over the world: olive canvas webbing and scratched
 gunmetal frames, masking-tape labels stamped in stencil type, a pencil-and-ink field notebook, and an amber
