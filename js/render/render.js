@@ -37,6 +37,8 @@ function render() {
   const c = G.cam, ctx = CTX, z = c.z, p = G.player, S = G.scene, inWorld = S === WORLD;
   // ---------- camera ----------
   let tx = p.x - c.w / 2, ty = p.y - 16 - c.h / 2;
+  // radio tower: lift the camera so the whole mast fits while the player is near it (player stays on screen)
+  if (inWorld && WG.tower) { const T = WG.tower, d = Math.hypot(p.x - T.x, p.y - T.y); if (d < 460) { const top = T.y - 250, need = ty - top; if (need > 0) { const k = smoothstep(460, 260, d); ty -= Math.min(need, Math.max(0, c.h - 90 - (p.y - ty))) * k; } } }
   if (G.camOverride) { tx = G.camOverride[0] - c.w / 2; ty = G.camOverride[1] - c.h / 2; }
   if (!inWorld) { tx = S.w < c.w ? (S.w - c.w) / 2 : clamp(tx, -20, S.w - c.w + 20); ty = S.h < c.h ? (S.h - c.h) / 2 : clamp(ty, -40, S.h - c.h + 20); }
   if (G.camInit === undefined || G.camSnap) { c.x = tx; c.y = ty; G.camInit = 1; G.camSnap = 0; }

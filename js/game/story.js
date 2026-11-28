@@ -12,10 +12,9 @@ function storyInit() { if (!G.story) G.story = { step: 0 }; if (!G.level) { G.le
 function storyStep() { return STORY[Math.min(G.story.step, STORY.length - 1)]; }
 // the tower: a clearing well off the roads, 2-3 road cells away from the start (pure function of the seed)
 function towerPos(seed, spawn) {
-  const r = R.make((seed ^ 0x5a17) >>> 0), i0 = Math.round(spawn[0] / RS), j0 = Math.round(spawn[1] / RS);
-  for (let k = 0; k < 200; k++) { const a = r() * TAU, d = r.range(1.4, 2.4), i = Math.round(i0 + Math.cos(a) * d), j = Math.round(j0 + Math.sin(a) * d);
-    const x = i * RS + RS / 2 + r.range(-200, 200), y = j * RS + RS / 2 + r.range(-200, 200);
-    if (roadDist(x, y) > 260 && !villageBlock(x, y, 300) && waterRaw(x, y) < -0.2 && waterRaw(x + 120, y) < -0.15 && waterRaw(x - 120, y) < -0.15) return { x: Math.round(x), y: Math.round(y) }; }
+  const r = R.make((seed ^ 0x5a17) >>> 0);
+  for (let k = 0; k < 400; k++) { const a = r() * TAU, d = r.range(1200, 1900 + k * 6), x = spawn[0] + Math.cos(a) * d, y = spawn[1] + Math.sin(a) * d;
+    if (roadDist(x, y) > 230 && !villageBlock(x, y, 300) && waterRaw(x, y) < -0.2 && waterRaw(x + 120, y) < -0.15 && waterRaw(x - 120, y) < -0.15 && waterRaw(x, y - 150) < -0.15) return { x: Math.round(x), y: Math.round(y) }; }
   return { x: spawn[0] + 2400, y: spawn[1] + 900 };
 }
 function gainXP(n) {
@@ -43,9 +42,9 @@ function defendTick() {
   const S = G.story, p = G.player, t = WG.tower; if (G.scene !== WORLD || G.dead) return;
   if (Math.hypot(p.x - t.x, p.y - t.y) > 900) { S.step = 3; for (const id of ['radio']) invAdd(id, 1); invAdd('battery', 2); invAdd('antenna', 3); UI.toast(T('st_fled'), 'red'); return; }
   const wv = G.ents.filter(e => S.waveIds.includes(e.id) && !e.dead), alive = wv.length; for (const e of wv) { e.aggroed = true; if (e.state === 'idle' || e.state === 'return') e.state = 'chase';
-    // unstick: a wave monster that makes no progress for 3 s (tower base, trees) steps out to a free spot near the player
+    // unstick: a wave monster that makes no progress for 3 s (tower base, trees) re-enters from a free spot just off-screen
     const d = Math.hypot(e.x - p.x, e.y - p.y); e._st = d > 110 && d >= (e._wd || 1e9) - 6 ? (e._st || 0) + 1 : 0; e._wd = d;
-    if (e._st >= 6) { e._st = 0; for (let k = 0; k < 16; k++) { const a = Math.random() * TAU, x = p.x + Math.cos(a) * 190, y = p.y + Math.sin(a) * 150; if (boxFree(x, y)) { e.x = e.hx = x; e.y = e.hy = y; e._wd = 1e9; G.parts.push({ k: 'dust', x, y, life: 0.5, max: 0.5 }); break; } } } }
+    if (e._st >= 6) { e._st = 0; const c = G.cam, R0 = Math.hypot(c.w, c.h) / 2 + 30; for (let k = 0; k < 24; k++) { const a = Math.random() * TAU, x = p.x + Math.cos(a) * R0, y = p.y + Math.sin(a) * R0; const off = x < c.x - 20 || x > c.x + c.w + 20 || y < c.y - 40 || y > c.y + c.h + 20; if (off && boxFree(x, y)) { e.x = e.hx = x; e.y = e.hy = y; e._wd = 1e9; break; } } } }
   if (S.wave > 0 && alive > 0) return; S.waveT -= 0.5; if (S.waveT > 0) return;
   if (S.wave >= 3) { S.step++; G.coins += 400; gainXP(300); ev('quest'); G.flash = 0.6; UI.toast('📡 ' + T('st_win'), 'gold'); setTimeout0(1.2, () => UI.dialog(T('st_win_title'), T('st_win_text'), [{ t: T('close'), f: () => {} }], 'player')); PLATFORM.submitScore('kills', G.killsTotal); saveNow(true); return; }
   S.wave++; S.waveT = 6; if (S.wave > 1) { G.hp = Math.min(G.maxHp, G.hp + 25); dropItem('ammo', 12, t.x + 30, t.y + 24); } S.waveIds = []; const comp = [['zombie', 'zombie', 'zombie'], ['zombie', 'mutdog', 'zombie', 'mutdog'], ['zombie', 'boss', 'zombie']][S.wave - 1];

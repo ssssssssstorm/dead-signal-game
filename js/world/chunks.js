@@ -64,7 +64,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     c.paint.push({ k: 'clearing', x: TW.x, y: TW.y, rx: 120, ry: 80 }); prop(ENV.tower, TW.x, TW.y, { rect: [-40, -14, 80, 16], shadow: 60, tall: 260 });
     if (inC(TW.x, TW.y)) { c.lights.push({ x: TW.x, y: TW.y - 220, rad: 90, col: [255, 60, 40], k: 0.7 }); c.lights.push({ x: TW.x - 24, y: TW.y - 10, rad: 70, col: [255, 200, 120], k: 0.4 }); }
     inter({ k: 'tower', x: TW.x, y: TW.y + 14, lab: 'tower' });
-    prop(ENV.crate, TW.x + 60, TW.y + 10, { rect: [-6, -6, 12, 6] }); prop(ENV.barrel, TW.x - 58, TW.y + 14, { r: 5 }); }
+    prop(ENV.crate, TW.x + 60, TW.y + 10, { rect: [-6, -6, 12, 6] }); const tch = prop(ENV.chest, TW.x + 62, TW.y + 40, { rect: [-8, -8, 16, 8], chestId: 'towercache' }); inter({ k: 'loot', id: 'towercache', table: 'cave', camp: 1, x: TW.x + 62, y: TW.y + 48, lab: 'open', n: 4, chest: tch || 1 }); prop(ENV.barrel, TW.x - 58, TW.y + 14, { r: 5 }); }
   // ---- wild spawns
   wildSpawns(c, r, inC);
   // ---- ground
