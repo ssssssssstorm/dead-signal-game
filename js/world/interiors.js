@@ -14,36 +14,57 @@ function buildHouse(b) {
   const T = 10, DG = 22; // wall thickness, half door gap
   scSolidRect(S, 0, 0, W, HOUSE_BW); scSolidRect(S, 0, 0, T, H); scSolidRect(S, W - T, 0, T, H); scSolidRect(S, 0, H - T, W / 2 - DG, T); scSolidRect(S, W / 2 + DG, H - T, W / 2 - DG, T);
   S.exit = { x: W / 2, y: H - 22 }; S.inter.push({ k: 'exit', x: W / 2, y: H - 12, lab: 'exit' });
-  S.ground = paintHouse(W, H, r, b); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
   const role = b.role; const cleared = G.cleared[b.id] !== undefined && G.day - G.cleared[b.id] < 3;
-  // furniture
-  scProp(S, ENV.rug, W / 2, H / 2 + 26, { k: 'decal', shadow: 0 });
-  if (role !== 'trader') scProp(S, ENV.bed, 30, HOUSE_BW + 44, { rect: [-11, -32, 22, 32] });
-  scProp(S, ENV.table, W / 2 + (role === 'trader' ? 60 : 0), H / 2 + 20, { rect: [-15, -20, 30, 14] });
-  const shelf = scProp(S, ENV.shelf, W - 46, HOUSE_BW + 10, { rect: [-13, -6, 26, 6] });
-  S.inter.push({ k: 'loot', id: b.id + 'sh', table: 'house', x: W - 46, y: HOUSE_BW + 22, lab: 'open', n: 2 });
-  scProp(S, ENV.stove, W - 28, H - 30, { rect: [-9, -10, 18, 10] }); S.lights.push({ x: W - 28, y: H - 40, rad: 70, col: [255, 140, 60], k: 0.8, fire: 1 });
-  const ch = scProp(S, ENV.chest, 36, H - 26, { rect: [-8, -8, 16, 8] }); ch.chestId = b.id + 'ch'; S.inter.push({ k: 'loot', id: b.id + 'ch', table: role === 'bandit' ? 'human' : 'house', x: 36, y: H - 20, lab: 'open', n: role === 'bandit' ? 4 : 3, chest: ch });
-  for (let k = 0; k < r.int(1, 3); k++) { const x = r.range(60, W - 70), y = r.range(HOUSE_BW + 30, H - 40); if (Math.abs(x - W / 2) < 40 || sceneSolidAt(S, x, y)) continue; if (r() < 0.5) scProp(S, ENV.crate, x, y, { rect: [-6, -6, 12, 6] }); else scProp(S, ENV.barrel, x, y, { r: 5 }); }
-  S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: [255, 196, 120], k: 0.75, lamp: 1 });
-  // windows on the back wall
+  const theme = role === 'trader' ? ({ general: 'shop', gunsmith: 'armory', medic: 'clinic' })[b.ttype || 'general'] : role === 'bandit' ? 'den' : role === 'zombie' ? 'ruin'
+    : role === 'empty' ? r.pick(['storage', 'ruin']) : r.pick(['home', 'kitchen', 'study']);
+  S.theme = theme; S.ground = paintHouse(W, H, r, b, theme); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
+  const BW = HOUSE_BW, used = [];
+  // place a prop if its footprint is free (keeps the door lane and the other furniture clear)
+  const put = (spr, x, y, o = {}) => { const fw = o.fw || spr.w * 0.8, fh = o.fh || 14; if (Math.abs(x - W / 2) < 26 + fw / 2 && y > H - 60) return null; if (used.some(u => Math.abs(u.x - x) < (u.w + fw) / 2 + 4 && Math.abs(u.y - y) < (u.h + fh) / 2 + 4)) return null; used.push({ x, y, w: fw, h: fh }); return scProp(S, spr, x, y, Object.assign({ rect: [-fw / 2, -fh, fw, fh] }, o)); };
+  const wallProp = (spr, x, o = {}) => put(spr, x, BW + 8, Object.assign({ fh: 8 }, o));
+  const decal = (spr, x, y) => scProp(S, spr, x, y, { k: 'decal', shadow: 0 });
+  const lootShelf = (x, table = 'house', n = 2, spr = ENV.shelf) => { if (wallProp(spr, x)) S.inter.push({ k: 'loot', id: b.id + 'sh' + Math.round(x), table, x, y: BW + 22, lab: 'open', n }); };
+  const chestAt = (x, y, table, n) => { const ch = put(ENV.chest, x, y, { fw: 16, fh: 8 }); if (!ch) return; ch.chestId = b.id + 'ch'; S.inter.push({ k: 'loot', id: b.id + 'ch', table, x, y: y + 6, lab: 'open', n, chest: ch }); };
+  const stove = (x, y) => { if (put(ENV.stove, x, y, { fw: 18, fh: 10 })) S.lights.push({ x, y: y - 10, rad: 70, col: [255, 140, 60], k: 0.8, fire: 1 }); };
+  const L = W - 30, M = W / 2, Y2 = H / 2 + 20;
+  switch (theme) {
+    case 'home': decal(r.pick([ENV.rug, ENV.rugRound]), M, H / 2 + 26); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); put(ENV.table, M, Y2, { fw: 30, fh: 14 }); put(ENV.chair, M - 22, Y2 + 2, { fw: 10, fh: 6 }); put(ENV.chair, M + 22, Y2 + 2, { fw: 10, fh: 6 });
+      lootShelf(W - 46); wallProp(ENV.wardrobe, 70, { fw: 24 }); stove(L, H - 30); chestAt(36, H - 26, 'house', 3); put(ENV.plant, W - 26, BW + 60, { fw: 10, fh: 6 }); break;
+    case 'kitchen': decal(ENV.rugLong, M + 50, H / 2 + 20); wallProp(ENV.counter, 54, { fw: 58 }); stove(116, BW + 26); lootShelf(W - 46); put(ENV.table, M - 20, Y2 + 6, { fw: 30, fh: 14 }); for (const dx of [-42, 2]) put(ENV.chair, M + dx, Y2 + 8, { fw: 10, fh: 6 });
+      put(ENV.barrel, W - 30, H - 40, { r: 5, rect: undefined }); put(ENV.crate, W - 50, H - 30, { fw: 12, fh: 6 }); chestAt(36, H - 26, 'house', 2); put(ENV.plant, 26, H / 2, { fw: 10, fh: 6 }); break;
+    case 'study': decal(ENV.rugRound, M, H / 2 + 10); wallProp(ENV.bookcase, 40); wallProp(ENV.bookcase, 72); lootShelf(W - 46); put(ENV.sofa, M, Y2 + 30, { fw: 40, fh: 12 }); put(ENV.table, M, Y2 - 10, { fw: 30, fh: 14 });
+      put(ENV.bed, W - 30, H - 50, { fw: 22, fh: 32 }); stove(26, H - 60); chestAt(36, H - 26, 'house', 3); put(ENV.plant, W - 70, BW + 30, { fw: 10, fh: 6 }); break;
+    case 'shop': decal(ENV.rug, M, H / 2 + 36); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); lootShelf(W - 46); wallProp(ENV.shelf, 46); put(ENV.crate, 30, H - 60, { fw: 12, fh: 6 }); put(ENV.crate2 || ENV.crate, 44, H - 52, { fw: 12, fh: 6 }); put(ENV.barrel, W - 30, H - 50, { fw: 10, fh: 6 }); stove(W - 28, H - 30); chestAt(36, H - 26, 'house', 2); break;
+    case 'armory': decal(ENV.rugLong, M, H / 2 + 30); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); wallProp(ENV.gunrack, 44); wallProp(ENV.toolrack, W - 50); put(ENV.workbench, W - 50, H - 50, { fw: 40, fh: 10 }); put(ENV.ammoBox, 30, H - 60, { fw: 16, fh: 8 }); put(ENV.ammoBox, 48, H - 48, { fw: 16, fh: 8 }); chestAt(36, H - 26, 'human', 2); break;
+    case 'clinic': decal(ENV.rugLong, M - 60, H / 2 + 30); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); wallProp(ENV.cabinet, 40); wallProp(ENV.cabinet, W - 40); put(ENV.cot, 30, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.cot, W - 28, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.plant, W - 60, H - 30, { fw: 10, fh: 6 }); chestAt(36, H - 26, 'house', 2); break;
+    case 'storage': for (let k = 0; k < 9; k++) { const x = r.range(30, W - 30), y = r.range(BW + 26, H - 34); r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : r() < 0.7 ? put(ENV.barrel, x, y, { fw: 10, fh: 6 }) : put(ENV.hay, x, y, { fw: 18, fh: 8 }); } lootShelf(W - 46, 'house', 3); wallProp(ENV.toolrack, 50); chestAt(36, H - 26, 'house', 3); break;
+    case 'den': decal(ENV.stain, M + 30, H / 2 + 30); put(ENV.cot, 30, BW + 44, { fw: 18, fh: 30 }); put(ENV.cot, 56, BW + 44, { fw: 18, fh: 30 }); wallProp(ENV.gunrack, W - 50); put(ENV.barrelFire, M + 40, H / 2, { fw: 10, fh: 6 }); S.lights.push({ x: M + 40, y: H / 2 - 16, rad: 90, col: [255, 120, 40], k: 0.9, fire: 1 }); S.fires.push({ x: M + 40, y: H / 2 - 14, s: 0.5, barrel: 1 });
+      put(ENV.ammoBox, W - 30, H - 50, { fw: 16, fh: 8 }); put(ENV.debris, M - 50, H / 2 + 20, { fw: 26, fh: 6 }); chestAt(36, H - 26, 'human', 4); break;
+    case 'ruin': default: decal(ENV.stain, M - 30, H / 2 + 10); decal(ENV.stain, W - 70, H - 50); decal(ENV.cobweb, 10, BW); put(ENV.tableBroken, M + 20, Y2, { fw: 28, fh: 10 }); put(ENV.debris, 50, H / 2, { fw: 26, fh: 6 }); put(ENV.debris, W - 50, H / 2 + 30, { fw: 26, fh: 6 }); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); lootShelf(W - 46, 'house', 1); chestAt(36, H - 26, 'house', 2); break;
+  }
+  for (let k = 0; k < r.int(0, 2); k++) { const x = r.range(60, W - 70), y = r.range(BW + 30, H - 40); if (sceneSolidAt(S, x, y)) continue; r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : put(ENV.barrel, x, y, { fw: 10, fh: 6 }); }
+  S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: theme === 'clinic' ? [235, 235, 225] : [255, 196, 120], k: theme === 'ruin' ? 0.4 : 0.75, lamp: 1 });
   S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));
   // people
   const nm = npcName(b.id);
-  if (role === 'trader') { scProp(S, ENV.stall, W / 2, HOUSE_BW + 64, { rect: [-30, -14, 60, 14] }); S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', id: b.id + 'npc', name: nm, dir: 'down' }); }
-  else if (role === 'civ') S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: nm, wander: 20 });
+  if (role === 'trader') S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: nm, dir: 'down' });
+  else if (role === 'civ') { S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: nm, wander: 20 });
+    if (r() < 0.3) { const id2 = b.id + 'n2'; S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: npcName(id2), wander: 16 }); } }
   else if ((role === 'bandit' || role === 'zombie') && !cleared) { const n = r.int(2, 3); for (let k = 0; k < n; k++) S.spawns.push({ key: role === 'bandit' ? 'bandit' : 'zombie', x: W * (0.3 + k * 0.2), y: H * 0.55 + (k % 2) * 20, kind: 'enemy', wander: 30, id: b.id + 'e' + k, guard: b.id }); }
   S.amb = () => { const n = nightK(); return [lerp(0.66, 0.34, n), lerp(0.62, 0.31, n), lerp(0.57, 0.33, n)]; };
   return S;
 }
 function npcName(id) { const h = hash2(id.length, [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7), 5); const f = h < 0.4; const L = f ? NAMES.f : NAMES.m; return L[(h * 1000 | 0) % L.length]; }
-function paintHouse(W, H, r, b) {
+function paintHouse(W, H, r, b, theme) {
   const [g, ctx] = mkCanvas(W * GS, H * GS); ctx.scale(GS, GS);
-  const base = r.pick(['#7a5a3c', '#6e5236', '#806040', '#5e4a36']);
+  const base = theme === 'ruin' || theme === 'den' ? r.pick(['#5a4632', '#4e3e2e']) : r.pick(['#7a5a3c', '#6e5236', '#806040', '#5e4a36']);
   ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
   for (let y = HOUSE_BW; y < H; y += 9) { const off = r() * 40; ctx.fillStyle = 'rgba(30,18,10,0.55)'; ctx.fillRect(0, y, W, 0.8); for (let x = -off; x < W; x += r.range(40, 70)) { ctx.fillRect(x, y, 0.8, 9); D.ell(ctx, x + 2.5, y + 2.2, 0.5, 0.5, 'rgba(20,14,10,0.6)', null); D.ell(ctx, x + 2.5, y + 6.8, 0.5, 0.5, 'rgba(20,14,10,0.6)', null); }
     ctx.fillStyle = `rgba(${r() < 0.5 ? '255,230,190' : '20,10,4'},${r.range(0.03, 0.08)})`; ctx.fillRect(0, y + 1, W, 8); }
   for (let i = 0; i < 14; i++) D.ell(ctx, r.range(20, W - 20), r.range(HOUSE_BW + 10, H - 20), r.range(4, 12), r.range(2, 6), 'rgba(30,20,10,0.12)', null);
+  if (theme === 'clinic') { for (let y = HOUSE_BW; y < H; y += 12) for (let x = 0; x < W; x += 12) { ctx.fillStyle = ((x + y) / 12) % 2 ? '#a4a89e' : '#92968c'; ctx.fillRect(x, y, 12, 12); } ctx.fillStyle = 'rgba(60,60,60,0.25)'; for (let y = HOUSE_BW; y < H; y += 12) ctx.fillRect(0, y, W, 0.6); for (let x = 0; x < W; x += 12) ctx.fillRect(x, HOUSE_BW, 0.6, H); }
+  if (theme === 'armory' || theme === 'storage') { ctx.fillStyle = '#6a6862'; ctx.fillRect(0, HOUSE_BW, W, H - HOUSE_BW); for (let i = 0; i < 60; i++) D.ell(ctx, r.range(0, W), r.range(HOUSE_BW, H), r.range(3, 14), r.range(2, 8), `rgba(${r() < 0.5 ? '30,28,26' : '140,136,128'},0.12)`, null); D.line(ctx, [[W * 0.3, HOUSE_BW], [W * 0.36, H * 0.7], [W * 0.31, H]], 'rgba(20,20,20,0.35)', 0.6); }
+  if (theme === 'ruin' || theme === 'den') { for (let i = 0; i < 26; i++) D.ell(ctx, r.range(10, W - 10), r.range(HOUSE_BW + 6, H - 10), r.range(6, 20), r.range(3, 10), `rgba(${r() < 0.6 ? '40,30,20' : '90,80,60'},${r.range(0.12, 0.25)})`, null); for (let i = 0; i < 4; i++) { const x = r.range(30, W - 30), y = r.range(HOUSE_BW + 20, H - 30); D.rr(ctx, x - 9, y - 4, 18, 8, 0.5, '#1a120c', null); } }
   // back wall: logs + windows
   const logC = r.pick(['#6a4a30', '#5a4030', '#74543a']);
   for (let y = 0; y < HOUSE_BW; y += 7.3) { ctx.fillStyle = D.lgrad(ctx, 0, y, 0, y + 7.3, [[0, shade(logC, 0.18)], [0.5, logC], [1, shade(logC, -0.4)]]); ctx.fillRect(0, y, W, 7.3); }

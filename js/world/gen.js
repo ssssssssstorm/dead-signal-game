@@ -80,11 +80,15 @@ function makeVillage(i, j) {
   { const [sx, sy] = quads[1]; for (let d = 170; d < 460 && !V.camp; d += 25) { const x = cx + sx * d, y = cy + sy * d * 0.8; if (roadDist(x, y) > 140 && roadDist(x + 110, y) > 70 && roadDist(x - 100, y) > 70) V.camp = { x, y }; }
     if (!V.camp) V.camp = { x: cx + sx * 460, y: cy + sy * 370 }; addB(sx, sy, 120); }
   // houses
-  for (const q of [quads[2], quads[3]]) { addB(q[0], q[1], 80); if (r() < 0.6) addB(q[0], q[1], 260); }
+  for (const q of [quads[2], quads[3]]) { addB(q[0], q[1], 80); if (r() < 0.85) addB(q[0], q[1], 260); }
+  if (r() < 0.5) addB(quads[1][0], quads[1][1], 380);
   if (V.buildings.length < 3) addB(quads[0][0], quads[0][1], 420);
   // roles: one trader, civilians, sometimes a bandit or zombie house
-  const roles = ['trader', 'civ', 'civ']; if (r() < 0.45) roles.push(r() < 0.6 ? 'bandit' : 'zombie'); while (roles.length < V.buildings.length) roles.push(r() < 0.5 ? 'civ' : 'empty');
-  V.buildings.forEach((b, k) => b.role = roles[k]);
+  const roles = ['trader', 'civ']; if (r() < 0.5) roles.push(r() < 0.6 ? 'bandit' : 'zombie'); roles.push('civ'); if (V.buildings.length >= 4 && r() < 0.75) roles.push('trader'); while (roles.length < V.buildings.length) roles.push(r() < 0.65 ? 'civ' : 'empty');
+  const second = r() < 0.5 ? 'gunsmith' : 'medic'; let nt = 0;
+  V.buildings.forEach((b, k) => { b.role = roles[k]; if (b.role === 'trader') b.ttype = nt++ ? second : 'general'; });
+  // villagers outside: 1-2 people around the camp / farm who also hand out quests
+  V.folk = []; const nf = 1 + (r() < 0.6 ? 1 : 0); for (let k = 0; k < nf; k++) { const base = k === 0 && V.camp ? V.camp : V.farm ? { x: V.farm.x + V.farm.w / 2, y: V.farm.y + V.farm.h + 40 } : { x: cx + 120, y: cy + 120 }; V.folk.push({ x: base.x + (k ? -40 : 50), y: base.y + 60, id: V.id + 'f' + k, key: r.pick(['civilian', 'survivorA', 'survivorB']) }); }
   if (V.farm) { const F = V.farm; V.pets.push({ key: 'cow', x: F.x + F.w - 60, y: F.y + F.h / 2 + 10, wander: 30 }); }
   if (V.camp) { V.pets.push({ key: 'dog', x: V.camp.x + 34, y: V.camp.y + 30, sit: 1 }); }
   const cb = V.buildings[V.buildings.length - 1]; if (cb) V.pets.push({ key: 'cat', x: cb.x + cb.door + 26, y: cb.y + cb.h + 14, sit: 1 });

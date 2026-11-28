@@ -68,9 +68,13 @@ function fishStrike() {
 // ---------- traders: per-NPC stock and budget (budget refills every day) ----------
 function traderState(e) {
   let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {};
-  if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; s.budget = Math.max(s.budget || 0, r.int(160, 320));
-    const extra = ['pistol', 'rifle', 'rod', 'armor', 'bat', 'feed', 'wateringcan', 'bandage', 'flashlight', 'clothes']; const stock = ['ammo', 'ammoR', 'medkit', 'food', 'water'];
-    for (const id of extra) if (r() < 0.55 || id === 'rod' || id === 'pistol') stock.push(id); s.stock = stock; }
+  if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; const tt = e.ttype || 'general';
+    // three kinds of traders with their own goods; the stock rotates every day
+    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'rod', 'feed', 'wateringcan'], extra: ['pistol', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches'], b: [160, 320] },
+      gunsmith: { base: ['ammo', 'ammoR', 'pistol', 'bat'], extra: ['rifle', 'armor', 'spikebat', 'heavyarmor', 'flashlight', 'ammo', 'ammoR'], b: [260, 480] },
+      medic: { base: ['medkit', 'bandage', 'food', 'water'], extra: ['medkit', 'tomato', 'fish', 'berries', 'clothes', 'armor', 'mushrooms'], b: [180, 340] } }[tt];
+    s.budget = Math.max(s.budget || 0, r.int(T0.b[0], T0.b[1])); const stock = T0.base.slice();
+    for (const id of T0.extra) if (ITEMS[id] && !stock.includes(id) && r() < (ITEMS[id].r >= 3 ? 0.3 : 0.55)) stock.push(id); s.stock = stock; }
   return s;
 }
 const sellPrice = (id) => ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4));
