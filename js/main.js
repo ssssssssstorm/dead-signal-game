@@ -27,7 +27,7 @@ async function boot() {
   if (!LANG_FORCED) { let saved = null; try { saved = localStorage.getItem('ds_lang'); } catch (e) {} const pl = PLATFORM.lang(); if (pl && !saved) LANG = pl; }
   setLoad(0.15); await nextFrame();
   bakeAllChars(); setLoad(0.4); await nextFrame();
-  bakeAllEnv(); bakeInterior(); bakeIcons(); bakeBuildings(); setLoad(0.6); await nextFrame();
+  bakeAllEnv(); bakeProps(); bakeAmbient(); bakeInterior(); bakeIcons(); bakeBuildings(); setLoad(0.6); await nextFrame();
   pixelizeWorld(); setLoad(0.7); await nextFrame();
   setupRender(document.getElementById('screen'));
   const v = computeView(); resizeRender(v.pw, v.ph, v.z);

@@ -20,6 +20,9 @@ class SoundEngine {
     const wf = ac.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 600; wf.Q.value = 0.8; this.waterG = ac.createGain(); this.waterG.gain.value = 0; this.waterP = ac.createStereoPanner(); const wmod = ac.createGain(); wmod.gain.value = 1;
     loop().connect(wf); wf.connect(wmod); wmod.connect(this.waterG); this.waterG.connect(this.waterP); this.waterP.connect(this.master);
     const lfo = ac.createOscillator(); lfo.frequency.value = 0.3; const lfoG = ac.createGain(); lfoG.gain.value = 0.6; lfo.connect(lfoG); lfoG.connect(wmod.gain); lfo.start(0);
+    // rain hiss (high band) + roof/leaf patter body (low band), driven by weather
+    const rf = ac.createBiquadFilter(); rf.type = 'highpass'; rf.frequency.value = 2200; const rl = ac.createBiquadFilter(); rl.type = 'lowpass'; rl.frequency.value = 700; this.rainG = ac.createGain(); this.rainG.gain.value = 0;
+    const rs = loop(); rs.connect(rf); rf.connect(this.rainG); const rs2 = loop(); const rlg = ac.createGain(); rlg.gain.value = 0.7; rs2.connect(rl); rl.connect(rlg); rlg.connect(this.rainG); this.rainG.connect(this.master);
     // music bus
     this.mus = ac.createGain(); this.mus.gain.value = 0.11; const mlp = ac.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 1400; this.mus.connect(mlp); mlp.connect(this.master); const ms = ac.createGain(); ms.gain.value = 0.6; this.mus.connect(ms); ms.connect(this.rev);
     this.amb = { fire: 0, water: 0, night: 0.5, inside: 0, barrel: 0, firePan: 0, waterPan: 0 };
@@ -27,7 +30,7 @@ class SoundEngine {
   now(t) { return this.offline ? t : this.ac.currentTime + 0.02; }
   resume() { if (this.ac.state === 'suspended') this.ac.resume(); }
   ambience(a, t) { const w = this.offline ? t : this.ac.currentTime; this.amb = a;
-    this.windG.gain.setTargetAtTime((0.05 + 0.04 * a.night) * (a.inside ? 0.4 : 1), w, 0.4);
+    this.windG.gain.setTargetAtTime((0.04 + 0.04 * a.night + 0.05 * (a.wind || 0.4)) * (a.inside ? 0.4 : 1), w, 0.4); if (this.rainG) this.rainG.gain.setTargetAtTime(0.1 * (a.rain || 0) * (a.inside ? 0.45 : 1), w, 0.8);
     this.fireG.gain.setTargetAtTime(0.16 * Math.max(a.fire, a.barrel * 0.6) * (a.inside ? 0.4 : 1), w, 0.3); this.fireP.pan.setTargetAtTime(a.fire > a.barrel ? -a.firePan * 0.7 : 0, w, 0.3);
     this.waterG.gain.setTargetAtTime(0.14 * a.water, w, 0.4); this.waterP.pan.setTargetAtTime(-a.waterPan * 0.7, w, 0.4);
     if (!this.offline) this.scheduleAmbient(this.ac.currentTime, this.ac.currentTime + 1.2, () => this.amb); }
@@ -77,7 +80,10 @@ class SoundEngine {
       case 'pickup': { const b = this.bus(w, 0.4, pan, 0.2); this.tone('triangle', w, 0.12, 880, 1320, b, 0.4); this.tone('sine', w + 0.06, 0.2, 1760, 1760, b, 0.15); break; }
       case 'chest': { const b = this.bus(w, 0.6, pan, 0.2); const c = this.ac.createOscillator(); c.type = 'sawtooth'; c.frequency.setValueAtTime(130, w); c.frequency.linearRampToValueAtTime(95, w + 0.4); const f = this.ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 6; const g = this.ac.createGain(); this.env(g.gain, w, 0.05, 0.4, 0.2); c.connect(f); f.connect(g); g.connect(b); c.start(w); c.stop(w + 0.5); this.tone('sine', w + 0.42, 0.1, 160, 90, b, 0.5); break; }
       case 'cast': { const b = this.bus(w, 0.5, pan, 0.2); const f = this.burst(w, 0.3, 'bandpass', 2000, 2, b, 0.3, 0.05); f.frequency.exponentialRampToValueAtTime(500, w + 0.3); this.burst(w + 0.5, 0.15, 'lowpass', 900, 0.8, b, 0.4); break; }
-      case 'splash': case 'water': { const b = this.bus(w, 0.6 * Math.max(0.4, vol), pan, 0.3); for (let i = 0; i < (e.name === 'water' ? 14 : 5); i++) this.burst(w + i * 0.04 + r() * 0.03, 0.06, 'bandpass', 900 + r() * 1800, 1.5, b, 0.3); this.tone('sine', w, 0.1, 500, 1100, b, 0.2); break; }
+      case 'splash': case 'water': { const b = this.bus(w, (o.soft ? 0.22 : 0.6) * Math.max(0.4, vol), pan, 0.3); for (let i = 0; i < (e.name === 'water' ? 14 : o.soft ? 2 : 5); i++) this.burst(w + i * 0.04 + r() * 0.03, 0.06, 'bandpass', 900 + r() * 1800, 1.5, b, 0.3); this.tone('sine', w, 0.1, 500, 1100, b, 0.2); break; }
+      case 'flap': { const b = this.bus(w, 0.45 * Math.max(0.35, vol), pan, 0.15); for (let i = 0; i < 9; i++) this.burst(w + i * 0.055 + r() * 0.02, 0.05, 'bandpass', 500 + r() * 500, 1.2, b, 0.5 - i * 0.04, 0.01); break; }
+      case 'caw': { const b = this.bus(w, 0.3 * Math.max(0.3, vol), pan, 0.4); for (let i = 0; i < 2 + (r() * 2 | 0); i++) { const d = i * 0.3; this.voice(w + d, 520, 430, 0.2, [[1100, 4, 1], [2200, 5, 0.5], [3300, 6, 0.2]], b, 0.35, 'sawtooth'); this.burst(w + d, 0.16, 'bandpass', 1500, 2, b, 0.15); } break; }
+      case 'thunder': { const b = this.bus(w, 0.9, (r() - 0.5) * 0.6, 0.9); this.burst(w, 0.25, 'lowpass', 1800, 0.6, b, 0.5, 0.005); const f = this.burst(w + 0.05, 3.2, 'lowpass', 260, 0.7, b, 1, 0.08); f.frequency.linearRampToValueAtTime(90, w + 3); this.tone('sine', w + 0.1, 2.2, 55, 30, b, 0.6, 0.1); for (let i = 0; i < 5; i++) this.burst(w + 0.4 + i * 0.35 + r() * 0.2, 0.5, 'lowpass', 180, 0.8, b, 0.5 - i * 0.07, 0.05); break; }
       case 'reel': { const b = this.bus(w, 0.4, pan, 0.1); for (let i = 0; i < 10; i++) this.burst(w + i * 0.03, 0.015, 'highpass', 3000, 1, b, 0.4); this.tone('triangle', w + 0.3, 0.3, 660, 990, b, 0.3); break; }
       case 'moo': { const b = this.bus(w, 0.7 * Math.max(0.4, vol), pan, 0.3); this.voice(w, 120, 105, 1.1, [[400, 3, 1], [800, 4, 0.5], [2400, 6, 0.1]], b, 0.5); break; }
       case 'bark': { const b = this.bus(w, 0.6 * Math.max(0.4, vol), pan, 0.25); for (let i = 0; i < 2; i++) { this.voice(w + i * 0.22, 420, 300, 0.12, [[900, 3, 1], [1800, 4, 0.5]], b, 0.5); this.burst(w + i * 0.22, 0.08, 'bandpass', 1200, 1, b, 0.2); } break; }

@@ -156,6 +156,9 @@ function car(kind, col) {
     D.blob(ctx, [[cab0, top + 3], [cab1, top + 3], [cab1 + 4, top + Wd / 2], [cab1, top + Wd - 3], [cab0, top + Wd - 3], [cab0 - 4, top + Wd / 2]], glass, OUT, 1);
     part(ctx, rrP(ctx, cab0 + 4, top + 5, cab1 - cab0 - 8, Wd - 10, 3), shade(body, 0.08), cab0, top, cab1 - cab0, Wd, 1, 0.3, 0.2);
     if (!burnt) { D.line(ctx, [[cab1 + 0.5, top + 5], [cab1 + 3, top + Wd / 2 - 1]], 'rgba(200,230,255,0.35)', 0.8); D.line(ctx, [[cab1 + 1, top + 8], [cab1 + 2.8, top + 13], [cab1 + 1.2, top + 18]], 'rgba(220,240,255,0.55)', 0.4); }
+    if (!burnt) { const wx = cab1 + 2, wy = top + Wd / 2 + rr.range(-4, 4); ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + rr.range(-0.3, 0.3); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * rr.range(2, 4), wy + Math.sin(a) * rr.range(3, 6)); } ctx.strokeStyle = 'rgba(220,235,245,0.55)'; ctx.lineWidth = 0.35; ctx.stroke(); }
+    for (let k = 0; k < 3; k++) { const dx = rr.range(x0 + 6, x1 - 6), dy = rr.range(top + 2, top + Wd - 2); D.ell(ctx, dx, dy, rr.range(2, 3.5), rr.range(1, 2), 'rgba(0,0,0,0.12)', null); D.ell(ctx, dx - 0.6, dy - 0.5, 1.2, 0.6, 'rgba(255,255,255,0.12)', null); }
+    { ctx.save(); ctx.beginPath(); ctx.roundRect(x0, -Hs - 4, L, Hs + 3, 4); ctx.clip(); ctx.fillStyle = D.lgrad(ctx, 0, -Hs - 4, 0, -1, [[0, 'rgba(70,50,30,0)'], [1, 'rgba(70,50,30,0.5)']]); ctx.fillRect(x0, -Hs - 4, L, Hs + 3); ctx.restore(); }
     if (kind === 'pickup') { D.rr(ctx, x0 + 40, top + 3, x1 - x0 - 43, Wd - 6, 2, shade(body, -0.35), OUT, 0.8); D.rr(ctx, x0 + 44, top + 6, 8, 6, 0.6, '#7a5a3a', OUT, 0.6); D.ell(ctx, x0 + 56, top + 14, 3, 3, '#3a4a5a', OUT, 0.6); }
     if (kind === 'van') { for (let i = 0; i < 3; i++) D.line(ctx, [[cab0 + 10 + i * 12, top + 5], [cab0 + 10 + i * 12, top + Wd - 5]], 'rgba(0,0,0,0.3)', 0.6); }
     // side windows on near face (doors)
@@ -215,6 +218,13 @@ function buildingSprites(sp) {
     for (const cx of [1.5, w - 1.5]) for (let y = fy + 1; y < -1; y += logH) D.ell(ctx, cx, y + logH / 2, 2.3, 2, '#b08a5a', OUT, 0.7);
     // foundation stones
     for (let x = 2; x < w - 2; x += 7) D.rr(ctx, x, -3, 6.4, 3, 1, mix('#6a6660', '#8a8680', r()), OUT, 0.6);
+    // M4 wear: rain-splash dirt line, water stains under the eave, a few replaced logs, moss and weeds at the foundation
+    { const q = R.make((sp.seed || 5) * 31 + (sp.lit === false ? 7 : 0));
+      ctx.fillStyle = D.lgrad(ctx, 0, -9, 0, 0, [[0, 'rgba(60,44,28,0)'], [1, 'rgba(60,44,28,0.45)']]); ctx.fillRect(0.5, -9, w - 1, 9);
+      for (let i = 0; i < w / 14; i++) { const x = q.range(3, w - 3), y0 = fy + 3, L = q.range(6, fh - 6); ctx.fillStyle = D.lgrad(ctx, 0, y0, 0, y0 + L, [[0, 'rgba(24,16,10,0.28)'], [1, 'rgba(24,16,10,0)']]); ctx.fillRect(x, y0, q.range(1.4, 3.6), L); }
+      for (let i = 0; i < 2; i++) { const x = q.range(6, w - 30), y = fy + 1 + ((q() * (fh / 4.2 - 1)) | 0) * 4.2; ctx.fillStyle = 'rgba(200,160,110,0.14)'; ctx.fillRect(x, y + 0.8, q.range(14, 28), 3.4); }
+      for (let i = 0; i < w / 9; i++) D.ell(ctx, q.range(1, w - 1), q.range(-4, -0.5), q.range(1.5, 3.4), q.range(0.8, 1.6), rgba(q() < 0.6 ? PAL.moss : '#3e5a2a', 0.7), null);
+      ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i < w / 3; i++) { const x = q.range(0, w); ctx.moveTo(x, 0.5); ctx.lineTo(x + q.range(-1.4, 1.4), -q.range(1.5, 4.5)); } ctx.strokeStyle = 'rgba(86,118,52,0.85)'; ctx.lineWidth = 0.7; ctx.stroke(); }
     // windows
     for (const wx of sp.windows || []) {
       D.rr(ctx, wx - 6.5, fy + 8, 13, 11, 1, '#3a2a1c', OUT, 1);
@@ -225,6 +235,9 @@ function buildingSprites(sp) {
       D.rr(ctx, wx - 8, fy + 19, 16, 2, 0.5, PAL.woodL, OUT, 0.7);
       // shutters
       D.rr(ctx, wx - 10, fy + 8, 3.4, 11, 0.5, sp.shutter || '#4a5a3a', OUT, 0.7); D.rr(ctx, wx + 6.6, fy + 8, 3.4, 11, 0.5, sp.shutter || '#4a5a3a', OUT, 0.7);
+      if (!lit) { // abandoned: cracked glass, boarded up with nailed planks
+        D.blob(ctx, [[wx - 5, fy + 9.5], [wx - 1.5, fy + 9.5], [wx - 3.5, fy + 12.5]], 'rgba(150,180,200,0.35)', null); D.line(ctx, [[wx + 1, fy + 10], [wx + 3, fy + 12.5], [wx + 4.6, fy + 12]], 'rgba(200,220,230,0.5)', 0.4);
+        for (const [a, b] of [[[wx - 8, fy + 10], [wx + 8, fy + 16]], [[wx - 8, fy + 16.5], [wx + 8, fy + 12]]]) { const an = Math.atan2(b[1] - a[1], b[0] - a[0]); ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(an); D.rr(ctx, 0, -1.4, Math.hypot(b[0] - a[0], b[1] - a[1]), 2.8, 0.4, '#8a6a48', OUT, 0.6); D.ell(ctx, 1.4, 0, 0.4, 0.4, '#2a2a2a', null); D.ell(ctx, Math.hypot(b[0] - a[0], b[1] - a[1]) - 1.4, 0, 0.4, 0.4, '#2a2a2a', null); ctx.restore(); } }
     }
     // door
     if (sp.door !== undefined) { const dx = sp.door; D.rr(ctx, dx - 7.5, fy + 5, 15, fh - 5, 1, '#3a2618', OUT, 1); if (sp.doorOpen) { ctx.fillStyle = D.lgrad(ctx, 0, fy + 6, 0, 0, [[0, '#2a1a10'], [1, '#e8a050']]); ctx.fillRect(dx - 6, fy + 6.5, 12, fh - 6.5); D.blob(ctx, [[dx - 6, fy + 6.5], [dx - 2, fy + 8], [dx - 2, 0], [dx - 6, 0]], '#5a3a24', OUT, 0.7); } else { D.rr(ctx, dx - 6, fy + 6.5, 12, fh - 6.5, 0.6, '#6a4a2e', null); for (let i = 1; i < 4; i++) D.line(ctx, [[dx - 6 + i * 3, fy + 7], [dx - 6 + i * 3, -0.5]], 'rgba(0,0,0,0.3)', 0.5); D.ell(ctx, dx + 4, fy + fh / 2 + 3, 0.8, 0.8, '#d8b060', null); } D.rr(ctx, dx - 9, -1.5, 18, 2.6, 0.5, '#8a8680', OUT, 0.6); }

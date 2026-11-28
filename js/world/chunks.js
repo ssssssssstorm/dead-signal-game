@@ -5,7 +5,7 @@ const ckey = (cx, cy) => cx + ',' + cy;
 function getChunk(cx, cy) { return CH.map.get(ckey(cx, cy)); }
 function chunkAt(x, y) { return CH.map.get(ckey(Math.floor(x / CS), Math.floor(y / CS))); }
 function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); CH.map.set(k, c); } c.used = performance.now(); return c; }
-function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); }
+function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof ambReset === "function") ambReset(); }
 // world collision: unknown (not generated) chunks are solid so nothing walks off the generated area
 function worldSolid(x, y) { const c = chunkAt(x, y); if (!c) return true; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] !== 0; }
 function worldWater(x, y) { const c = chunkAt(x, y); if (!c) return false; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] === 2; }
@@ -56,6 +56,35 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   if (r() < 0.55) { for (let k = 0; k < 6; k++) { const x = X0 + r.range(50, CS - 50), y = Y0 + r.range(50, CS - 50); const d = roadDist(x, y); if (d > 30 || villageBlock(x, y, 100) || waterRaw(x, y) > -0.05) continue;
       const kind = r.pick(['sedan', 'pickup', 'van', 'burnt', 'hatch']); const o = prop(ENV.cars[kind], x, y, { rot: r.range(-0.25, 0.25), flip: r() < 0.5, shadow: 34, car: 1 }); sRect(x - 30, y - 22, 60, 22);
       if (o) c.inter.push({ k: 'loot', id: 'car' + Math.round(x) + '_' + Math.round(y), table: 'car', x: x + (o.flip ? -34 : 34), y: y - 4, lab: 'open', n: 2 }); break; } }
+  // ---- utility poles with sagging wires, road signs, kilometre posts, roadside junk (M4)
+  c.wires = []; c.puddles = []; c.chimneys = [];
+  { const hq = (k, j, s) => { const v = Math.sin(k * 127.1 + j * 311.7 + s * 74.7 + (WG.seed % 1000) * 0.37) * 43758.5453; return v - Math.floor(v); }, PS = 132, vClear = (x, y) => { const v = village(Math.round(x / RS), Math.round(y / RS)); if (!v || Math.hypot(x - v.x, y - v.y) > v.r + 80) return true; if (Math.hypot(x - v.x, y - v.y) < 90) return false;
+      for (const b of v.buildings) if (x > b.x - 14 && x < b.x + b.w + 14 && y > b.y - 24 && y < b.y + b.h + 34) return false; const F = v.farm; if (F && x > F.x - 26 && x < F.x + F.w + 26 && y > F.y - 26 && y < F.y + F.h + 34) return false; return !(v.camp && Math.hypot(x - v.camp.x, y - v.camp.y) < 120); },
+      ok = (x, y) => waterV(x, y) < -0.05 && roadDist(x, y) > ROAD_HW + 8 && vClear(x, y) && !siteBlock(x, y, 10);
+    const st = (k, j, x, y, s) => (!ok(x, y) ? 1 : hq(k, j, s) < 0.05 ? 1 : hq(k, j, s) < 0.09 ? 2 : 0); // 0 standing, 1 gone, 2 leaning/broken
+    const run = (horiz, j, k0, k1) => { for (let k = k0; k <= k1; k++) {
+        const P = (kk) => { if (horiz) { const x = kk * PS; return hRoadAt(j, x) ? [x, hRoadY(j, x) - ROAD_HW - 16] : null; } const y = kk * PS; return vRoadAt(j, y) ? [vRoadX(j, y) + ROAD_HW + 16, y] : null; };
+        const a = P(k); if (!a) continue; if (a[0] < X0 - PS - 20 || a[0] > X0 + CS + 130 || a[1] < Y0 - PS - 20 || a[1] > Y0 + CS + 100) continue; const sa = st(k, j, a[0], a[1], horiz ? 301 : 302); const b = P(k + 1), sb = b ? st(k + 1, j, b[0], b[1], horiz ? 301 : 302) : 1;
+        if (sa !== 1) { const lean = sa === 2 ? (hq(k, j, 303) < 0.5 ? -1 : 1) * (0.2 + hq(k, j, 304) * 0.25) : 0; prop(ENV.poles[k & 1], a[0], a[1], { r: 3, tall: 80, rot: lean, shadow: 8 }); }
+        // a sign or km post every few spans on the opposite shoulder
+        const hs = hq(k, j, 310); if (hs < 0.26) { const q = horiz ? [a[0] + 50, a[1] + ROAD_HW * 2 + 40] : [a[0] - ROAD_HW * 2 - 36, a[1] + 50]; if (ok(q[0], q[1])) { const sg = hs < 0.06 ? ENV.km[(k >> 1) % 3] : ENV.roadSigns[Math.min(5, ((hs - 0.06) * 30) | 0)]; prop(sg, q[0], q[1], { r: 2, tall: 40, shadow: 6, rot: hq(k, j, 311) < 0.25 ? 0.18 : 0 }); } }
+        if (!inC(a[0], a[1])) continue;
+        const top = (q) => [[q[0] - 9.5, q[1] - 62.5], [q[0] + 9.5, q[1] - 62.5]], ph = hq(k, j, 305) * TAU;
+        if (sa === 0 && sb === 0) { const A = top(a), B = top(b); for (let i = 0; i < 2; i++) c.wires.push({ a: A[i], b: B[i], s: 5 + hq(k, j, 306 + i) * 5, ph: ph + i }); }
+        else if (sa === 0 && b && sb !== 0 && hq(k, j, 308) < 0.7) { const A = top(a)[1]; const dx = (b[0] - a[0]) * 0.32, dy = (b[1] - a[1]) * 0.32; c.wires.push({ a: A, b: [A[0] + dx + 6, a[1] + dy + 4], s: 14, ph, hang: 1 }); }
+        else if (sa !== 0 && b && sb === 0 && hq(k, j, 309) < 0.7) { const B = top(b)[0]; const dx = (a[0] - b[0]) * 0.3, dy = (a[1] - b[1]) * 0.3; c.wires.push({ a: B, b: [B[0] + dx - 4, b[1] + dy + 4], s: 14, ph, hang: 1 }); }
+      } };
+    for (let j = Math.round((Y0 - 400) / RS); j <= Math.round((Y0 + CS + 400) / RS); j++) run(true, j, Math.floor((X0 - PS) / PS), Math.ceil((X0 + CS) / PS));
+    for (let i = Math.round((X0 - 400) / RS); i <= Math.round((X0 + CS + 400) / RS); i++) run(false, i, Math.floor((Y0 - PS) / PS), Math.ceil((Y0 + CS) / PS));
+    // junk on the shoulders, more of it around wrecks and near villages
+    const J = ENV.junk, JK = ['tire', 'tire', 'cone', 'drum', 'planks', 'suitcase', 'bucket', 'block', 'scrap', 'tires', 'mattress', 'chair'];
+    scatter(70, 320, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const d = roadDist(x, y); if (d < ROAD_HW + 6 || d > ROAD_HW + 34 || h1 > 0.16) return; if (waterV(x, y) > -0.04 || siteBlock(x, y, 0) || villageBlock(x, y, 10)) return;
+      const k = JK[(h2 * JK.length) | 0], s = J[k], big = k === 'scrap' || k === 'block' || k === 'mattress' || k === 'tires'; prop(s, x, y, big ? { r: 6, shadow: s.w * 0.4 } : { shadow: s.w * 0.3, flip: h1 < 0.08 }); });
+    // puddles: potholes on the asphalt and muddy hollows in open ground
+    scatter(120, 330, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.3 || roadDist(x, y) > ROAD_HW - 8 || waterRaw(x, y) > -0.05) return; c.puddles.push({ x, y, rx: 5 + h2 * 9, ry: 2.6 + h2 * 4, road: 1, ph: h1 * 40 }); });
+    scatter(170, 340, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.12 || blocked(x, y, 4)) return; const b = biome(x, y); if (b.forest > 0.6) return; c.puddles.push({ x, y, rx: 9 + h2 * 10, ry: 4.5 + h2 * 4, ph: h1 * 40 }); });
+    // extra wildflowers in meadows
+    scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8)) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
   for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
   // ---- sites (this chunk + neighbours for collision)
@@ -77,6 +106,7 @@ function addBuilding(c, b, h) {
   const bv = BVAR[b.vi]; h.sRect(b.x, b.y, b.w, b.h);
   if (h.inC(b.x + b.w / 2, b.y + b.h)) { c.blds.push(b); c.objs.push({ k: 'bld', b, spr: b.lit ? bv.lit.ext : bv.spr.ext, x: b.x + b.w / 2, y: b.y + b.h, shadow: 0 }); }
   h.inter({ k: 'door', b, x: b.x + b.door, y: b.y + b.h + 8, lab: 'enter' });
+  if (b.lit && bv.chimney && h.inC(b.x + b.w / 2, b.y + b.h)) { const ridge = lerp(-b.h - 6 + 2, -bv.fh + 5, 0.36); c.chimneys.push({ x: b.x + bv.chimney, y: b.y + b.h + ridge - 16 }); }
   if (b.lit) for (const wx of bv.windows) { const x = b.x + wx, y = b.y + b.h - bv.fh + 13.5; if (h.inC(x, b.y + b.h)) c.lights.push({ x, y: b.y + b.h + 16, rad: 46, col: [255, 190, 110], k: 0.55, win: { x, y } }); }
   // lantern by the door of lit houses
   if (b.lit) { const lx = b.x + b.door - 24, ly = b.y + b.h + 8; const o = h.prop(ENV.lantern, lx, ly, { r: 3 }); if (o) c.lights.push({ x: lx, y: ly - 8, rad: 105, col: [255, 200, 120], k: 0.7, lamp: 1 }); }

@@ -29,7 +29,7 @@ function update(dt, inp) {
   for (const e of G.ents) updateEnt(e, dt);
   separate(); updateHazards(dt);
   for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.dead && e.alpha <= 0 && e !== G.player) G.ents.splice(i, 1); }
-  updateParticles(dt);
+  updateParticles(dt); ambTick(dt);
   if (live) updateSurvival(dt);
   if (G.started) saveTick(dt);
   if (G.shake > 0) G.shake -= dt; if (G.flash > 0) G.flash -= dt; if (G.redT > 0) G.redT -= dt;
@@ -38,7 +38,7 @@ function update(dt, inp) {
   for (const f of sceneFires()) { const d = Math.hypot(p.x - f.x, p.y - f.y), k = clamp(1 - d / 340, 0, 1) * (f.barrel ? 0.6 : 1); if (k > fire) { fire = k; fpan = clamp((f.x - p.x) / 300, -1, 1); } }
   if (G.scene === WORLD && G.frame % 15 === 0) { let wd = 1e9, wx = 0; for (let a = 0; a < 8; a++) for (const r of [60, 140, 240]) { const x = p.x + Math.cos(a / 8 * TAU) * r, y = p.y + Math.sin(a / 8 * TAU) * r; if (worldWater(x, y) && r < wd) { wd = r; wx = x; } } G._wat = wd < 1e9 ? [clamp(1 - wd / 260, 0, 1), clamp((wx - p.x) / 300, -1, 1)] : [0, 0]; }
   if (G.scene === WORLD && G._wat) { water = G._wat[0]; wpan = G._wat[1]; }
-  G.amb = { fire, firePan: fpan, water, waterPan: wpan, night: G.scene.kind === 'cave' ? 1 : nightK(), inside: G.scene !== WORLD ? 1 : 0, barrel: 0 };
+  G.amb = { fire, firePan: fpan, water, waterPan: wpan, night: G.scene.kind === 'cave' ? 1 : nightK(), inside: G.scene !== WORLD ? 1 : 0, barrel: 0, rain: AMB.wx.rain, wind: AMB.wind.s };
   if (Math.random() < dt / 14 && G.scene === WORLD) ev(Math.random() < 0.5 ? 'owl' : 'howl', p.x + (Math.random() - 0.5) * 900, p.y - 300);
   if (G.scene.kind === 'cave' && Math.random() < dt / 9) ev('cavewind', p.x, p.y);
 }
@@ -59,8 +59,8 @@ function updateParticles(dt) {
   for (let i = G.parts.length - 1; i >= 0; i--) {
     const p = G.parts[i]; p.life -= dt; if (p.life <= 0) { G.parts.splice(i, 1); continue; }
     if (p.k === 'ember') { p.x += (p.vx + Math.sin(G.t * 3 + p.ph) * 8) * dt; p.y += p.vy * dt; p.vy *= 0.99; }
-    else if (p.k === 'smoke') { p.x += p.vx * dt; p.y += p.vy * dt; p.s += dt * 4; }
-    else if (p.k === 'leaf') { if (p.y < p.gy) { p.x += (p.vx + Math.sin(G.t * 1.7 + p.ph) * 12) * dt; p.y += p.vy * dt; } else { p.landed = true; if (p.life > 3) p.life = 3; } }
+    else if (p.k === 'smoke') { p.x += (p.vx + AMB.wind.s * 8) * dt; p.y += p.vy * dt; p.vy *= 1 - dt * 0.15; p.s += dt * (p.chim ? 2.6 : 4); }
+    else if (p.k === 'leaf') { if (p.y < p.gy) { p.x += (p.vx + Math.sin(G.t * 1.7 + p.ph) * 12 + AMB.wind.s * 14) * dt; p.y += p.vy * dt + Math.sin(G.t * 2.3 + p.ph) * 6 * dt; } else { p.landed = true; if (p.life > 3) p.life = 3; } }
     else if (p.k === 'blood' || p.k === 'splash' || p.k === 'dust') { p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; p.vy = (p.vy || 0) + (p.k === 'dust' ? 0 : 160) * dt; }
     else if (p.k === 'shell') { if (p.y < p.gy || p.vy < 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; } else { p.y = p.gy; p.vx = 0; } }
     else if (p.k === 'heart' || p.k === 'icon' || p.k === 'coin') { p.y += (p.vy || 0) * dt; if (p.k === 'coin') p.vy += 50 * dt; }

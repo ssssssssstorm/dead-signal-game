@@ -50,11 +50,13 @@ const ICO = {
   boot: 'M5 2.5h7v9.6l6.6 2.6c2 .8 3 2 3 4v2.8H3.5V2.5zM3.5 17.5v1.8h18v-1.8z',
   blood: 'M12 2s7.5 7.8 7.5 13A7.5 7.5 0 0 1 4.5 15C4.5 9.8 12 2 12 2z',
   bolt: 'M13.5 1.5L4 13.5h6.5L9 22.5l10-12.5h-6.6z',
+  fog: 'M3 7h13a1.5 1.5 0 010 3H3a1.5 1.5 0 010-3zM6 12h15a1.5 1.5 0 010 3H6a1.5 1.5 0 010-3zM2 17h12a1.5 1.5 0 010 3H2a1.5 1.5 0 010-3zM9 2h8a1.5 1.5 0 010 3H9a1.5 1.5 0 010-3z',
+  rain: 'M12 2c4 0 6.5 2.6 7 5.5 2.4.4 4 2.2 4 4.5 0 2.5-2 4.5-4.6 4.5H5.2C2.4 16.5 1 14.6 1 12.5 1 10.3 2.7 8.6 5 8.4 5.6 4.7 8.4 2 12 2zM6 18.5l1.6 1-1.4 3-1.6-1zM11 18.5l1.6 1-1.4 3-1.6-1zM16 18.5l1.6 1-1.4 3-1.6-1z',
   arrow: 'M12 2l7.5 19L12 16.5 4.5 21z',
   radio: 'M17 2.5l1.4.8-3.9 4.2H20a2 2 0 0 1 2 2V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2h8.4zM4.5 10v8.5h8V10zm13 1a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2zM6 11.5h5V13H6zm0 2.6h5v1.5H6z',
   flag: 'M4 2.5h2v19H4zm3 1h13l-3 4.5 3 4.5H7z',
 };
-const EMO = { '🎯': 'target', '🎣': 'fish', '💧': 'drop', '🥣': 'bowl', '📦': 'box', '🍅': 'tomato', '🍄': 'mushroom', '⚔': 'swords', '🩸': 'blood', '💀': 'skull', '👹': 'boss', '👑': 'crown', '🔨': 'hammer', '⚙': 'gear', '🪤': 'trap', '💰': 'money', '🌙': 'moon', '🌕': 'fullmoon', '★': 'star', '✪': 'rank', '🧭': 'compass', '🗺': 'map', '🏠': 'home', '🛏': 'bed', '📡': 'signal', '✔': 'check', '🔒': 'lock', '☀': 'sun', '🍖': 'meat', '❤': 'heart', '🛡': 'shield', '🥾': 'boot', '▶': 'play', '🗑': 'trash', '⟶': 'arrow' };
+const EMO = { '⚡': 'bolt', '🌫': 'fog', '🌧': 'rain', '☀': 'sun', '🎯': 'target', '🎣': 'fish', '💧': 'drop', '🥣': 'bowl', '📦': 'box', '🍅': 'tomato', '🍄': 'mushroom', '⚔': 'swords', '🩸': 'blood', '💀': 'skull', '👹': 'boss', '👑': 'crown', '🔨': 'hammer', '⚙': 'gear', '🪤': 'trap', '💰': 'money', '🌙': 'moon', '🌕': 'fullmoon', '★': 'star', '✪': 'rank', '🧭': 'compass', '🗺': 'map', '🏠': 'home', '🛏': 'bed', '📡': 'signal', '✔': 'check', '🔒': 'lock', '☀': 'sun', '🍖': 'meat', '❤': 'heart', '🛡': 'shield', '🥾': 'boot', '▶': 'play', '🗑': 'trash', '⟶': 'arrow' };
 const ico = (k, cls = '') => ICO[k] ? `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${ICO[k]}"/></svg>` : '';
 const EMO_RE = new RegExp('(' + Object.keys(EMO).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 const escHTML = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

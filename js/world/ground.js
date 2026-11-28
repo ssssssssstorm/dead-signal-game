@@ -42,10 +42,11 @@ function paintChunk(c) {
   paintRoads(ctx, c, r);
   for (const p of c.paint) if (p.k === 'vpaths') paintVillagePaths(ctx, p.V, r, c);
   for (const p of c.paint) if (p.k === 'apron') { const b = p.b; ctx.fillStyle = 'rgba(10,14,8,0.35)'; ctx.beginPath(); ctx.roundRect(b.x - 6, b.y - 4, b.w + 12, b.h + 10, 8); ctx.fill(); }
+  paintPuddles(ctx, c, r); paintLitter(ctx, c, r);
   // 5) grass blades, batched by colour
   const blades = [['rgba(110,140,64,0.55)', []], ['rgba(28,44,22,0.5)', []], ['rgba(140,150,80,0.45)', []], ['rgba(60,90,40,0.6)', []]];
   const nearRoad = roadDist(X0 + CS / 2, Y0 + CS / 2) < CS;
-  for (let i = 0; i < 4200; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS; if (!land(x, y, -0.02)) continue; if (nearRoad && roadDist(x, y) < ROAD_HW + 4) continue; if (c.noGrass && c.noGrass(x, y)) continue;
+  for (let i = 0; i < 4200; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS; if (!land(x, y, -0.02)) continue; if (nearRoad && roadDist(x, y) < ROAD_HW + 4) continue; if (c.noGrass && c.noGrass(x, y)) continue; if (c.puddles && c.puddles.length && c.puddles.some(q => Math.abs(x - q.x) < q.rx + 2 && Math.abs(y - q.y) < q.ry + 2)) continue;
     const n = vnoise(x / 30, y / 30, 9); if (r() > 0.35 + n * 0.8) continue; const b = blades[r() < 0.5 ? (n > 0.5 ? 0 : 3) : (r() < 0.6 ? 1 : 2)][1]; const h = r.range(1.5, 3.5), lean = r.range(-1.2, 1.2); b.push(x, y, x + lean, y - h); }
   ctx.lineCap = 'round'; ctx.lineWidth = 0.7; for (const [cl, arr] of blades) { ctx.beginPath(); for (let i = 0; i < arr.length; i += 4) { ctx.moveTo(arr[i], arr[i + 1]); ctx.lineTo(arr[i + 2], arr[i + 3]); } ctx.strokeStyle = cl; ctx.stroke(); }
   // 6) flower clusters
@@ -81,7 +82,35 @@ function paintRoads(ctx, c, r) {
     for (const sd of [-1, 1]) if (r() < 0.9) { const o = sd * r.range(ROAD_HW - 2, ROAD_HW + 6); D.ell(ctx, x + nx * o, y + ny * o, r.range(1, 3.5), r.range(0.8, 2), r() < 0.5 ? 'rgba(50,50,52,0.9)' : 'rgba(70,90,40,0.8)', null); }
     if (r() < 0.15) for (let k = 0; k < 4; k++) { const o = r.range(-ROAD_HW, ROAD_HW); D.line(ctx, [[x + nx * o + k, y + ny * o], [x + nx * o + k + r.range(-1, 1), y + ny * o - r.range(2, 4)]], 'rgba(80,110,50,0.8)', 0.6); }
   }
+  // M4 wear: tyre tracks, oil stains, potholes, crumbling edges, gravel shoulders and grass creeping over the asphalt
+  ctx.save(); ctx.lineCap = 'round';
+  for (const o of [-24, -15, 15, 24]) { ctx.beginPath(); for (const l of lines) { let on = false; for (let i = 0; i < l.length - 1; i++) { const [x, y] = l[i], [x2, y2] = l[i + 1]; if (waterRaw(x, y) > 0) { on = false; continue; } const a = Math.atan2(y2 - y, x2 - x), nx = -Math.sin(a), ny = Math.cos(a), w = Math.sin(i * 0.37 + o) * 1.6;
+    if (!on) { ctx.moveTo(x + nx * (o + w), y + ny * (o + w)); on = true; } else ctx.lineTo(x + nx * (o + w), y + ny * (o + w)); } } ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(16,16,18,0.16)'; ctx.stroke(); }
+  for (const l of lines) for (let i = 0; i < l.length - 1; i++) { const [x, y] = l[i], [x2, y2] = l[i + 1]; if (waterRaw(x, y) > 0) continue; const a = Math.atan2(y2 - y, x2 - x), nx = -Math.sin(a), ny = Math.cos(a);
+    if (r() < 0.05) { const o = r.range(-20, 20), cx = x + nx * o, cy = y + ny * o, rr = r.range(4, 9); ctx.fillStyle = 'rgba(8,8,12,0.28)'; ctx.beginPath(); ctx.ellipse(cx, cy, rr, rr * 0.55, a, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(70,50,110,0.12)'; ctx.beginPath(); ctx.ellipse(cx - 1, cy - 0.6, rr * 0.5, rr * 0.25, a, 0, TAU); ctx.fill(); }
+    if (r() < 0.035) { const o = r.range(-ROAD_HW + 8, ROAD_HW - 8), cx = x + nx * o, cy = y + ny * o, rr = r.range(3, 6); D.ell(ctx, cx, cy + 0.6, rr + 1.2, rr * 0.6 + 0.8, 'rgba(120,112,96,0.5)', null); D.ell(ctx, cx, cy, rr, rr * 0.6, '#26241f', 'rgba(10,10,10,0.6)', 0.5); for (let k = 0; k < 4; k++) D.ell(ctx, cx + r.range(-rr, rr), cy + r.range(-1, 1), 0.7, 0.5, '#6a665c', null); }
+    for (const sd of [-1, 1]) { if (r() < 0.55) { const o = sd * (ROAD_HW - r.range(0, 4)); D.sblob(ctx, [[x + nx * o, y + ny * o], [x + nx * (o - sd * r.range(2, 5)) + r.range(-3, 3), y + ny * (o - sd * 3) + r.range(-2, 2)], [x2 + nx * o, y2 + ny * o]], 'rgba(78,72,56,0.8)', null); }
+      for (let k = 0; k < 3; k++) { const o = sd * r.range(ROAD_HW + 1, ROAD_HW + 9); D.ell(ctx, x + nx * o + r.range(-4, 4), y + ny * o, r.range(0.5, 1.2), r.range(0.4, 0.8), r() < 0.5 ? '#8a8474' : '#3e3a32', null); }
+      if (r() < 0.7) { const o = sd * (ROAD_HW + r.range(-1, 3)); ctx.beginPath(); for (let k = 0; k < 5; k++) { const bx = x + nx * o + r.range(-4, 4), by = y + ny * o + r.range(-2, 2); ctx.moveTo(bx, by); ctx.lineTo(bx + r.range(-1.5, 1.5) - nx * sd * 2, by - r.range(2, 4)); } ctx.strokeStyle = r() < 0.5 ? 'rgba(90,120,56,0.75)' : 'rgba(120,128,64,0.7)'; ctx.lineWidth = 0.7; ctx.stroke(); } } }
+  ctx.restore();
 }
+// puddles: dark wet rim, sky-tinted water, a bright edge; their shimmer/rain rings are animated in ambient.js
+function paintPuddles(ctx, c, r) { for (const q of c.puddles || []) { ctx.save(); ctx.translate(q.x, q.y);
+  ctx.fillStyle = q.road ? 'rgba(14,14,16,0.45)' : 'rgba(46,34,22,0.55)'; ctx.beginPath(); ctx.ellipse(0, 0.6, q.rx + 2.4, q.ry + 1.6, 0, 0, TAU); ctx.fill();
+  if (!q.road) for (let i = 0; i < 6; i++) { const a = r() * TAU; D.ell(ctx, Math.cos(a) * (q.rx + 2), Math.sin(a) * (q.ry + 1.4), r.range(1.4, 3), r.range(0.8, 1.6), 'rgba(60,46,30,0.6)', null); }
+  ctx.fillStyle = D.lgrad(ctx, 0, -q.ry, 0, q.ry, [[0, '#5a6a78'], [0.55, '#3a4a58'], [1, '#26323e']]); ctx.beginPath(); ctx.ellipse(0, 0, q.rx, q.ry, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(200,220,235,0.35)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.ellipse(0, 0, q.rx - 0.6, q.ry - 0.5, 0, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+  D.ell(ctx, -q.rx * 0.3, -q.ry * 0.2, q.rx * 0.3, q.ry * 0.18, 'rgba(220,235,245,0.18)', null); ctx.restore(); } }
+// litter along roads and in villages: paper, cans, bottles, plastic bags, cigarette packs
+function paintLitter(ctx, c, r) { const lines = roadLines(c); const put = (x, y) => { const t = r(), a = r() * TAU; ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    if (t < 0.3) { ctx.fillStyle = r() < 0.5 ? 'rgba(226,220,200,0.85)' : 'rgba(200,190,160,0.8)'; ctx.fillRect(-2, -1.4, 4, 2.8); ctx.fillStyle = 'rgba(60,60,60,0.3)'; ctx.fillRect(-1.4, -0.6, 2.6, 0.4); }
+    else if (t < 0.5) { D.ell(ctx, 0, 0, 1.6, 0.8, r() < 0.5 ? '#a8a8a0' : '#b83a2a', 'rgba(20,20,20,0.6)', 0.35); D.ell(ctx, -1.2, 0, 0.4, 0.7, '#d8d8d0', null); }
+    else if (t < 0.68) { D.rr(ctx, -2.6, -0.8, 5.2, 1.6, 0.8, r() < 0.5 ? 'rgba(60,110,60,0.85)' : 'rgba(110,70,30,0.85)', 'rgba(10,10,10,0.5)', 0.35); D.line(ctx, [[-1.8, -0.3], [1.6, -0.3]], 'rgba(255,255,255,0.4)', 0.35); }
+    else if (t < 0.85) { D.sblob(ctx, [[-2.6, 0], [-0.6, -2], [2.4, -1.2], [2, 1.4], [-1, 1.6]], 'rgba(200,210,215,0.55)', 'rgba(120,130,140,0.4)', 0.35); }
+    else { D.rr(ctx, -1.4, -1, 2.8, 2, 0.3, '#d8c8a0', 'rgba(20,20,20,0.5)', 0.3); ctx.fillStyle = '#b83a2a'; ctx.fillRect(-1.4, -1, 2.8, 0.7); }
+    ctx.restore(); };
+  for (const l of lines) for (let i = 0; i < l.length - 1; i++) { if (r() > 0.22) continue; const [x, y] = l[i], [x2, y2] = l[i + 1]; if (waterRaw(x, y) > -0.02) continue; const a = Math.atan2(y2 - y, x2 - x), nx = -Math.sin(a), ny = Math.cos(a), o = (r() < 0.5 ? -1 : 1) * r.range(ROAD_HW - 10, ROAD_HW + 18); put(x + nx * o + r.range(-4, 4), y + ny * o); }
+  for (const p of c.paint || []) if (p.k === 'apron') { const b = p.b; for (let i = 0; i < 6; i++) { const x = b.x + r.range(-20, b.w + 20), y = b.y + b.h + r.range(6, 40); if (c.wAt(x, y) < -0.03) put(x, y); } } }
 function paintVillagePaths(ctx, V, r, c) {
   // every path leaves a door / the camp / the garden gate and runs straight to the nearest road edge (no paths over the asphalt)
   const toRoad = (x, y) => { let best = null, bd = 1e9; const j0 = Math.round(y / RS), i0 = Math.round(x / RS);

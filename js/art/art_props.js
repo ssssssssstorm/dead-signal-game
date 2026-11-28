@@ -1,0 +1,53 @@
+'use strict';
+// ===== Milestone 4 props: utility poles, road signs, debris and junk, extra wildflowers. Same outlined vector style as art_env.js,
+// with rust, chipped paint, bullet holes and grime baked in. =====
+function rustSpots(ctx, r, x0, y0, x1, y1, n, a = 0.5) { for (let i = 0; i < n; i++) D.ell(ctx, r.range(x0, x1), r.range(y0, y1), r.range(0.6, 2.2), r.range(0.5, 1.6), rgba(r() < 0.6 ? '#8a4a1e' : '#5a2e12', a * r.range(0.6, 1)), null); }
+function holes(ctx, r, x0, y0, x1, y1, n) { for (let i = 0; i < n; i++) { const x = r.range(x0, x1), y = r.range(y0, y1); D.ell(ctx, x, y, 0.75, 0.75, '#141010', 'rgba(230,220,200,0.6)', 0.35); } }
+function utilityPole(seed) { const r = R.make(seed); return bake(30, 74, 15, 71, (ctx) => { ctx.translate(15, 71);
+  D.rr(ctx, -1.9, -68, 3.8, 69, 0.8, '#5e4632', OUT, 1); D.line(ctx, [[-0.6, -66], [-0.6, -1]], 'rgba(255,220,170,0.18)', 0.7); for (let i = 0; i < 9; i++) { const y = r.range(-64, -4); D.line(ctx, [[0.6, y], [0.7, y + r.range(3, 8)]], 'rgba(20,12,6,0.45)', 0.4); }
+  D.rr(ctx, -2.2, -8, 4.4, 8, 0.4, '#3e2e20', null); D.rr(ctx, -11.5, -60, 23, 2.6, 0.5, '#5a4230', OUT, 0.8); D.line(ctx, [[-6, -57.4], [0, -50]], '#3a2a1c', 0.8); D.line(ctx, [[6, -57.4], [0, -50]], '#3a2a1c', 0.8);
+  for (const x of [-9.5, -4, 4, 9.5]) { D.rr(ctx, x - 0.9, -63.6, 1.8, 3.6, 0.6, r() < 0.2 ? '#3a4a3a' : '#9ab8a8', OUT, 0.5); D.ell(ctx, x - 0.3, -63, 0.3, 0.5, 'rgba(255,255,255,0.6)', null); }
+  D.rr(ctx, -1.6, -30, 3.2, 3.6, 0.4, '#8a8a80', OUT, 0.4); D.line(ctx, [[-1, -28.6], [1, -28.6]], '#2a2a2a', 0.4); }); }
+function signPost(ctx, r, top) { D.rr(ctx, -0.9, top, 1.8, -top + 1, 0.4, '#7a7e80', OUT, 0.7); rustSpots(ctx, r, -0.8, top + 4, 0.8, -2, 4, 0.7); D.line(ctx, [[-0.3, top + 2], [-0.3, -1]], 'rgba(255,255,255,0.25)', 0.4); }
+function signWarn(seed) { const r = R.make(seed); return bake(22, 34, 11, 32, (ctx) => { ctx.translate(11, 32); signPost(ctx, r, -24); ctx.save(); ctx.translate(0, -26); ctx.rotate(r.range(-0.12, 0.12));
+  D.blob(ctx, [[0, -8.5], [9, 7], [-9, 7]], '#c8302a', OUT, 0.9); D.blob(ctx, [[0, -5.2], [6.2, 5.2], [-6.2, 5.2]], '#e8e0cc', null); D.rr(ctx, -0.8, -2.6, 1.6, 4.6, 0.5, '#1a1410', null); D.ell(ctx, 0, 3.6, 0.85, 0.85, '#1a1410', null);
+  rustSpots(ctx, r, -7, -3, 7, 6, 7, 0.55); holes(ctx, r, -5, -2, 5, 5, 3); D.line(ctx, [[-5, 5], [-2, -2]], 'rgba(255,255,255,0.2)', 0.5); ctx.restore(); }); }
+function signLimit(seed, txt) { const r = R.make(seed); return bake(22, 34, 11, 32, (ctx) => { ctx.translate(11, 32); signPost(ctx, r, -23); ctx.save(); ctx.translate(0, -26); ctx.rotate(r.range(-0.15, 0.15));
+  D.ell(ctx, 0, 0, 7.6, 7.6, '#c8302a', OUT, 0.9); D.ell(ctx, 0, 0, 5.4, 5.4, '#ece6d4', null); ctx.fillStyle = '#1a1410'; ctx.font = 'bold 6.4px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, 0.4);
+  rustSpots(ctx, r, -6, -6, 6, 6, 6, 0.5); holes(ctx, r, -4, -4, 4, 4, 2); ctx.restore(); }); }
+function signArrow(seed) { const r = R.make(seed); return bake(30, 34, 15, 32, (ctx) => { ctx.translate(15, 32); signPost(ctx, r, -22); ctx.save(); ctx.translate(0, -25); ctx.rotate(r.range(-0.08, 0.2));
+  D.rr(ctx, -12, -5, 24, 10, 1, '#2a5a9a', OUT, 0.9); D.rr(ctx, -11, -4, 22, 8, 0.6, null, 'rgba(255,255,255,0.7)', 0.5); D.blob(ctx, [[-7, -1], [3, -1], [3, -3], [7.5, 0], [3, 3], [3, 1], [-7, 1]], '#ece6d4', null);
+  rustSpots(ctx, r, -11, -4, 11, 4, 8, 0.6); holes(ctx, r, -9, -3, 9, 3, 2); D.blob(ctx, [[8, -5], [12, -5], [12, -1]], '#8a4a1e', null); ctx.restore(); }); }
+function signDanger(seed) { const r = R.make(seed); return bake(30, 34, 15, 32, (ctx) => { ctx.translate(15, 32); for (const x of [-8, 8]) D.rr(ctx, x - 1.1, -22, 2.2, 23, 0.5, '#5a4030', OUT, 0.7);
+  ctx.save(); ctx.translate(0, -18); ctx.rotate(r.range(-0.1, 0.1)); D.rr(ctx, -13, -6, 26, 11, 0.8, '#8a6a48', OUT, 0.9); D.line(ctx, [[-13, -0.6], [13, -0.6]], 'rgba(30,18,8,0.5)', 0.6);
+  // hand-painted skull and cross strokes
+  D.ell(ctx, -5.5, -1.2, 2.6, 2.4, '#e8e0d0', null); D.rr(ctx, -6.9, 0.6, 2.8, 1.8, 0.4, '#e8e0d0', null); D.ell(ctx, -6.4, -1.4, 0.6, 0.7, '#3a2a1c', null); D.ell(ctx, -4.6, -1.4, 0.6, 0.7, '#3a2a1c', null);
+  D.line(ctx, [[0, -3.5], [10, 3]], '#c8302a', 1.4); D.line(ctx, [[10, -3.5], [0, 3]], '#c8302a', 1.4); D.line(ctx, [[1, 3.5], [1.2, 5]], 'rgba(200,48,42,0.8)', 0.6);
+  for (const x of [-11, 11]) D.ell(ctx, x, -3.5, 0.5, 0.5, '#9a9a90', null); ctx.restore(); }); }
+function kmPost(seed, n) { const r = R.make(seed); return bake(12, 18, 6, 16, (ctx) => { ctx.translate(6, 16); D.rr(ctx, -3, -14, 6, 15, 1, '#d8d4c8', OUT, 0.8); D.rr(ctx, -3, -14, 6, 4, 1, '#2a2a2a', null);
+  ctx.fillStyle = '#2a2a2a'; ctx.font = 'bold 4px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(n), 0, -5); rustSpots(ctx, r, -2.5, -9, 2.5, 0, 3, 0.35); D.line(ctx, [[-2, -9], [-2, -1]], 'rgba(255,255,255,0.4)', 0.5); }); }
+function tire(seed, lying = true) { const r = R.make(seed); return bake(18, 12, 9, 9, (ctx) => { ctx.translate(9, 9); D.ell(ctx, 0, -2.5, 7.4, 4.4, '#1e1e20', OUT, 0.9); D.ell(ctx, 0, -2.8, 3.4, 1.8, '#3a3a36', null);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; D.line(ctx, [[Math.cos(a) * 5.2, -2.5 + Math.sin(a) * 3], [Math.cos(a) * 6.8, -2.5 + Math.sin(a) * 4]], 'rgba(90,90,90,0.6)', 0.6); } D.ell(ctx, -2.6, -5, 2.5, 0.8, 'rgba(255,255,255,0.12)', null); }); }
+function tireStack() { return bake(20, 22, 10, 19, (ctx) => { ctx.translate(10, 19); for (let k = 0; k < 3; k++) { const y = -k * 4.6; D.rr(ctx, -8, y - 6, 16, 6, 2.4, '#1e1e20', OUT, 0.9); D.line(ctx, [[-7, y - 4], [7, y - 4]], 'rgba(90,90,90,0.5)', 0.5); } D.ell(ctx, 0, -14.6, 7.6, 2.8, '#1a1a1c', OUT, 0.8); D.ell(ctx, 0, -14.6, 3.6, 1.2, '#0c0c0c', null); }); }
+function concreteBlock(seed) { const r = R.make(seed); return bake(24, 18, 12, 15, (ctx) => { ctx.translate(12, 15); D.rr(ctx, -10, -9, 20, 9, 1, '#8a8880', OUT, 0.9); D.rr(ctx, -10, -13, 20, 5, 1, '#a8a49a', OUT, 0.9);
+  for (let i = 0; i < 6; i++) D.ell(ctx, r.range(-9, 9), r.range(-12, -1), r.range(0.4, 1.4), r.range(0.3, 1), 'rgba(40,40,36,0.5)', null); D.line(ctx, [[-3, -13], [-1, -8], [-4, -3]], 'rgba(30,30,28,0.6)', 0.6);
+  D.line(ctx, [[6, -12], [8, -17], [9, -16]], '#6a3a1e', 0.8); D.line(ctx, [[-7, -12], [-8, -16]], '#6a3a1e', 0.8); D.rr(ctx, -10, -2.4, 20, 2.4, 0.6, 'rgba(70,90,40,0.5)', null); }); }
+function plankPile(seed) { const r = R.make(seed); return bake(30, 14, 15, 11, (ctx) => { ctx.translate(15, 11); for (let k = 0; k < 5; k++) { ctx.save(); ctx.translate(r.range(-3, 3), -k * 1.8 - 1); ctx.rotate(r.range(-0.25, 0.25)); D.rr(ctx, -12, -1.6, 24, 3.2, 0.5, mix('#8a6a48', '#5a4632', r()), OUT, 0.7); D.ell(ctx, r.range(-8, 8), 0, 0.5, 0.5, '#2a1a10', null); ctx.restore(); } }); }
+function scrapHeap(seed) { const r = R.make(seed); return bake(32, 20, 16, 17, (ctx) => { ctx.translate(16, 17); D.blob(ctx, [[-14, 0], [-10, -6], [-3, -9], [4, -8], [11, -5], [14, 0]], '#3a3632', OUT, 0.9);
+  for (let k = 0; k < 6; k++) { ctx.save(); ctx.translate(r.range(-9, 9), r.range(-8, -2)); ctx.rotate(r.range(-0.8, 0.8)); const w = r.range(6, 11); D.rr(ctx, -w / 2, -1.6, w, 3.2, 0.3, r() < 0.5 ? '#7a7e7a' : '#8a5a34', OUT, 0.6); for (let i = -w / 2 + 1; i < w / 2; i += 1.6) D.line(ctx, [[i, -1.4], [i, 1.4]], 'rgba(0,0,0,0.3)', 0.4); ctx.restore(); }
+  rustSpots(ctx, r, -12, -8, 12, -1, 12, 0.6); D.line(ctx, [[5, -8], [9, -14]], '#6a6a66', 0.9); D.ell(ctx, -6, -3, 2.4, 1.5, '#1e1e20', OUT, 0.5); }); }
+function drumLying(seed) { const r = R.make(seed); return bake(22, 14, 11, 11, (ctx) => { ctx.translate(11, 11); D.rr(ctx, -9, -8, 16, 8, 1.5, '#5a3a24', OUT, 0.9); D.ell(ctx, 7, -4, 2.4, 4, '#3a2618', OUT, 0.8); D.ell(ctx, 7, -4, 1.2, 2.4, '#1a120c', null);
+  for (const x of [-4, 2]) D.line(ctx, [[x, -8], [x, 0]], 'rgba(0,0,0,0.35)', 0.7); rustSpots(ctx, r, -8, -7, 6, -1, 10, 0.8); D.ell(ctx, 11, -1, 4, 1.2, 'rgba(20,18,12,0.6)', null); }); }
+function cone(seed) { const r = R.make(seed); return bake(12, 14, 6, 12, (ctx) => { ctx.translate(6, 12); D.rr(ctx, -4.5, -1.6, 9, 1.8, 0.4, '#3a2a20', OUT, 0.6); D.blob(ctx, [[-3.4, -1.4], [-0.8, -10], [0.8, -10], [3.4, -1.4]], '#d86a2a', OUT, 0.8); D.blob(ctx, [[-2.4, -4.4], [2.4, -4.4], [1.8, -6.4], [-1.8, -6.4]], '#e8e0d0', null); rustSpots(ctx, r, -3, -9, 3, -2, 3, 0.4); }); }
+function suitcase(seed) { const r = R.make(seed); return bake(18, 12, 9, 10, (ctx) => { ctx.translate(9, 10); ctx.rotate(r.range(-0.2, 0.2)); D.rr(ctx, -7, -6, 14, 6, 1, '#6a3a2a', OUT, 0.8); D.rr(ctx, -2, -7.2, 4, 1.6, 0.6, null, '#2a1a10', 0.6); D.line(ctx, [[-7, -3.4], [7, -3.4]], 'rgba(0,0,0,0.35)', 0.5); D.blob(ctx, [[3, -6], [8, -9], [9, -7]], '#e8e0d0', OUT, 0.4); D.blob(ctx, [[-6, 0], [-10, 1], [-8, 2]], '#8aa0b8', OUT, 0.4); }); }
+function chairBroken(seed) { return bake(16, 18, 8, 15, (ctx) => { ctx.translate(8, 15); D.rr(ctx, -5, -7, 10, 2, 0.4, '#7a5634', OUT, 0.7); D.rr(ctx, -5, -16, 1.6, 11, 0.4, '#6a4a2c', OUT, 0.6); D.rr(ctx, 3.4, -13, 1.6, 8, 0.4, '#6a4a2c', OUT, 0.6); D.rr(ctx, -5, -15, 10, 1.6, 0.4, '#7a5634', OUT, 0.6); for (const x of [-4.5, 3.5]) D.line(ctx, [[x, -5], [x - 1, 0]], '#4a3420', 1); D.line(ctx, [[6, -1], [9, 0]], '#4a3420', 1); }); }
+function mattress(seed) { const r = R.make(seed); return bake(32, 16, 16, 13, (ctx) => { ctx.translate(16, 13); ctx.rotate(-0.06); D.rr(ctx, -14, -9, 28, 9, 2.4, '#b8ae94', OUT, 0.9); for (let x = -11; x < 13; x += 5) D.line(ctx, [[x, -8], [x, -1]], 'rgba(90,80,60,0.35)', 0.5);
+  for (let i = 0; i < 5; i++) D.ell(ctx, r.range(-12, 12), r.range(-8, -1), r.range(1.5, 4), r.range(1, 2.4), rgba(r() < 0.5 ? '#6a5a3a' : '#5a4030', 0.45), null); D.line(ctx, [[5, -9], [7, -12], [8, -11]], '#6a6a66', 0.6); }); }
+function bucket(seed) { const r = R.make(seed); return bake(10, 12, 5, 10, (ctx) => { ctx.translate(5, 10); D.blob(ctx, [[-3.6, -7], [3.6, -7], [2.8, 0], [-2.8, 0]], '#7a8288', OUT, 0.7); D.ell(ctx, 0, -7, 3.6, 1.3, '#2a2e30', OUT, 0.5); rustSpots(ctx, r, -3, -6, 3, -1, 5, 0.8); D.line(ctx, [[-3.6, -7], [0, -10], [3.6, -7]], '#4a4e50', 0.5); }); }
+function bakeProps() {
+  ENV.poles = [utilityPole(1), utilityPole(2)];
+  ENV.roadSigns = [signWarn(3), signLimit(4, '60'), signArrow(5), signDanger(6), signLimit(7, '40'), signWarn(8)];
+  ENV.km = [kmPost(9, 12), kmPost(10, 27), kmPost(11, 43)];
+  ENV.junk = { tire: tire(12), tires: tireStack(), block: concreteBlock(13), planks: plankPile(14), scrap: scrapHeap(15), drum: drumLying(16), cone: cone(17), suitcase: suitcase(18), chair: chairBroken(19), mattress: mattress(20), bucket: bucket(21) };
+  ENV.wildflowers = ['#d83a2a', '#5a7ae8', '#f4f0e4', '#e8c84a', '#c86ad8'].map((c, i) => flowerClump(140 + i, c));
+}

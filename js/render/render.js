@@ -61,7 +61,7 @@ function render() {
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);
-  drawTraps(ctx); drawHazards(ctx);
+  ambGround(ctx, vis, chunks); drawTraps(ctx); drawHazards(ctx);
   // blood pools under dead bodies
   for (const e of G.ents) if (e.dead && e.deadT > 0.3 && e.alpha > 0 && vis(e.x, e.y)) { const k = clamp((e.deadT - 0.3) / 2.2, 0, 1), rr = charShadow(e.key) * (0.6 + k * 0.8) * (e.def && e.def.boss ? 1.4 : 1); ctx.globalAlpha = e.alpha * 0.8; D.ell(ctx, e.x + (e.fall || 0) * 6, e.y + 1, rr, rr * 0.38, e.blood || '#5a0e0a', null); ctx.globalAlpha = 1; }
   // ---------- shadows (one batched path) ----------
@@ -75,22 +75,24 @@ function render() {
   for (const o of objs) if (o.k !== 'decal' && !hidden(o)) L.push({ y: o.y, o });
   for (const t of trees) L.push({ y: t.y, t });
   for (const e of G.ents) if (vis(e.x, e.y) && e.alpha > 0) L.push({ y: e.dead ? e.y - 30 : e.y, e });
+  ambDepth(L, vis);
   L.sort((a, b) => a.y - b.y);
-  const wind = Math.sin(G.t * 0.35) * 0.5 + 0.5;
   for (const it of L) {
     if (it.o) { const o = it.o, spr = objSpr(o);
       if (o.k === 'bld') { const e = o.spr, b = o.b; ctx.drawImage(e.c, b.x - e.ax, b.y + b.h - e.ay, e.w, e.h); }
-      else if (o.sway) { ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, 0, Math.sin(G.t * 2 + o.x * 0.05) * 0.06 * o.sway, 1, 0, 0); drawSpr(ctx, spr, 0, 0, o.flip); ctx.restore(); }
+      else if (o.sway) { ctx.save(); ctx.translate(o.x, o.y); ctx.transform(1, 0, tuftSkew(o), 1, 0, 0); drawSpr(ctx, spr, 0, 0, o.flip); ctx.restore(); }
       else if (o.rot) { ctx.save(); ctx.translate(o.x, o.y - 12); ctx.rotate(o.rot); drawSpr(ctx, spr, 0, 12, o.flip); ctx.restore(); }
       else drawSpr(ctx, o.chestId && lootedRecently(o.chestId) ? ENV.chestOpen : spr, o.x, o.y, o.flip); }
-    else if (it.t) { const t = it.t; const sk = (Math.sin(G.t * 1.1 + t.ph) * 0.018 + Math.sin(G.t * 2.7 + t.ph * 2) * 0.006) * (0.6 + wind * 0.8); ctx.save(); ctx.translate(t.x, t.y); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(t.spr.c, -t.spr.ax, -t.spr.ay, t.spr.w, t.spr.h); ctx.restore(); }
+    else if (it.t) { const t = it.t; const sk = treeSkew(t); ctx.save(); ctx.translate(t.x, t.y); ctx.transform(1, 0, sk, 1, 0, 0); ctx.drawImage(t.spr.c, -t.spr.ax, -t.spr.ay, t.spr.w, t.spr.h); ctx.restore(); }
     else if (it.e) { if (it.e.kind === 'drop') drawDrop(ctx, it.e); else drawEnt(ctx, it.e); }
+    else if (it.f) it.f(ctx, it);
   }
   if (G.fishing) { const f = G.fishing; const bob = f.bit ? Math.sin(G.t * 30) * 1.5 + 2 : Math.sin(G.t * 3) * 0.6; D.ell(ctx, f.bx, f.by + bob, 1.6, 1.2, '#e83a2a', OUT, 0.5); ctx.strokeStyle = 'rgba(200,220,230,0.35)'; ctx.lineWidth = 0.5; const rr = (G.t * 6) % 6; ctx.beginPath(); ctx.ellipse(f.bx, f.by + 1, 3 + rr, 1 + rr * 0.35, 0, 0, TAU); ctx.stroke(); }
-  drawParticles(ctx, false);
+  if (inWorld) drawWires(ctx, chunks, vis);
+  ambAir(ctx, vis); drawParticles(ctx, false); ambWeather(ctx, { x: cx, y: cy, w: c.w, h: c.h });
   if (PAL_LUT) paletteFrame(LOW);
   // ---------- lighting ----------
-  const amb = inWorld ? ambientColor() : S.amb(); const lw = LCV.width, lh = LCV.height, lz = z / LF;
+  const amb = ambTint(inWorld ? ambientColor() : S.amb()); const lw = LCV.width, lh = LCV.height, lz = z / LF;
   LCX.setTransform(1, 0, 0, 1, 0, 0); LCX.globalCompositeOperation = 'source-over';
   LCX.fillStyle = `rgb(${amb[0] * 255 | 0},${amb[1] * 255 | 0},${amb[2] * 255 | 0})`; LCX.fillRect(0, 0, lw, lh);
   LCX.globalCompositeOperation = 'lighter';
@@ -120,9 +122,10 @@ function render() {
   for (const e of G.ents) { if (e.dead || !e.def || !vis(e.x, e.y)) continue; const df = CHARS[e.key]; const eye = e.key === 'boss' ? '#ff3020' : e.key === 'mutant' || e.key === 'mutdog' ? '#ff6020' : e.key === 'zombie' ? '#e0f080' : e.key === 'wolf' && nk > 0.5 ? '#d0ff80' : null; if (eye && df.eye) { const fl = df.type === 'h' ? (e.dir === 'side' && e.flip) : e.flip; halo(e.x + (fl ? -df.eye[0] : df.eye[0]), e.y + df.eye[1], e.key === 'boss' ? 7 : 4, eye, 0.6 * (0.3 + (S.dark ? 1 : nk))); } }
   for (const e of G.ents) if (e.kind === 'drop' && vis(e.x, e.y)) halo(e.x, e.y - 6, 12, RARITY[ITEMS[e.item].r].col, 0.35 + 0.15 * Math.sin(G.t * 4 + e.ph));
   for (const f of G.fireflies || []) { const k = (0.5 + 0.5 * Math.sin(f.ph * 2.3)) * nk; if (k > 0.05) halo(f.x, f.y, 5, '#d8ff80', k * 0.9); }
-  drawParticles(gx, true);
+  ambGlow(gx, nk, vis, chunks); drawParticles(gx, true);
   if (SMOOTH) ctx.restore(); else { bandCanvas(GCV, 34, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(GCV, 0, 0); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+  ambFlash(ctx);
   if (G.redT > 0) { ctx.fillStyle = `rgba(160,10,10,${G.redT * 0.6})`; ctx.fillRect(0, 0, LOW.width, LOW.height); }
   if (G.invuln > 0) { ctx.fillStyle = `rgba(255,230,160,${0.08 * Math.sin(G.t * 12) + 0.08})`; ctx.fillRect(0, 0, LOW.width, LOW.height); }
   // ---------- world-space labels ----------
@@ -159,9 +162,14 @@ function drawEnt(ctx, e) {
     if (t < 0.2) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, (0.2 - t) * 3); ctx.globalCompositeOperation = 'source-over'; }
     else if (g < 1) drawSpr(ctx, darkSpr(fr), 0, 0, flip, (1 - g) * e.alpha);
   } else {
-    if (big !== 1) { ctx.translate(x, y); ctx.scale(big, big); ctx.translate(-x, -y); }
-    drawSpr(ctx, fr, x + rec, y, flip, e.alpha * (e === G.player && G.invuln > 0 ? 0.6 + 0.4 * Math.sin(G.t * 20) : 1));
-    if (e.hit > 0) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, x + rec, y, flip, Math.min(1, e.hit * 4)); ctx.globalCompositeOperation = 'source-over'; }
+    // secondary motion around the feet: lean into the movement, step bob, idle breathing, hit squash
+    const dtv = G.t - (e._st || 0); if (dtv > 0) { if (dtv < 0.2) { const vx = (x - e._sx) / dtv; e._lean = lerp(e._lean || 0, clamp(vx / 160, -1, 1), Math.min(1, dtv * 9)); } else e._lean = 0; e._sx = x; e._st = G.t; }
+    if (e._ph === undefined) e._ph = Math.random() * 6;
+    let sx = 1, sy = 1; if (e.anim === 'walk' && !G.fishing) { const b = Math.cos(e.at * Math.PI / 2) * (e.run ? 0.035 : 0.022); sy += b; sx -= b * 0.6; } else if (e.anim === 'idle') sy += Math.sin(G.t * 2.4 + e._ph) * 0.012;
+    if (e.hit > 0) { const h = Math.min(1, e.hit * 4); sx += h * 0.1; sy -= h * 0.08; }
+    ctx.translate(x + rec, y); if (big !== 1) ctx.scale(big, big); if (SMOOTH) ctx.transform(sx, 0, -(e._lean || 0) * 0.1, sy, 0, 0);
+    drawSpr(ctx, fr, 0, 0, flip, e.alpha * (e === G.player && G.invuln > 0 ? 0.6 + 0.4 * Math.sin(G.t * 20) : 1));
+    if (e.hit > 0) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, Math.min(1, e.hit * 4)); ctx.globalCompositeOperation = 'source-over'; }
   }
   ctx.restore(); ctx.globalAlpha = 1;
   if (e === G.player && G.fishing && fr.tip) {
@@ -217,7 +225,7 @@ function drawParticles(ctx, glow) {
       else if (p.k === 'muzzle') { const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 8); g.addColorStop(0, 'rgba(255,240,180,1)'); g.addColorStop(1, 'rgba(255,140,40,0)'); ctx.fillStyle = g; ctx.fillRect(p.x - 8, p.y - 8, 16, 16); }
       continue;
     }
-    if (p.k === 'smoke') { ctx.fillStyle = `rgba(70,66,70,${a * 0.22})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, TAU); ctx.fill(); }
+    if (p.k === 'smoke') { const k = p.chim ? Math.min(1, (p.max - p.life) * 2) * a * 0.72 : a * 0.34, s = p.s * 2.4; ctx.globalAlpha = k; ctx.drawImage(p.chim ? AMB.spr.puff : AMB.spr.puffD, p.x - s / 2, p.y - s / 2, s, s); ctx.globalAlpha = 1; }
     else if (p.k === 'leaf') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.landed ? 0.5 : Math.sin(G.t * 3 + p.ph) * 1.2); ctx.globalAlpha = clamp(p.life, 0, 1); D.ell(ctx, 0, 0, 1.8, 1, p.col, 'rgba(30,20,10,0.6)', 0.4); ctx.restore(); ctx.globalAlpha = 1; }
     else if (p.k === 'blood') { ctx.fillStyle = rgba(p.col, a); ctx.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
     else if (p.k === 'shell') { ctx.fillStyle = '#e8b848'; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 1); ctx.fillStyle = '#7a5418'; ctx.fillRect(Math.round(p.x) + 1, Math.round(p.y), 1, 1); }
