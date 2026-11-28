@@ -36,7 +36,7 @@ const UI = {
       <div class="center"><div class="logo"><span class="l1">DEAD</span><span class="l2">SIGNAL</span></div>
         <div class="tune pe-none"><canvas class="scope" width="320" height="64"></canvas><div class="freq"><i></i></div><div class="fl"><span class="fs" data-t="scanning"></span><b class="fq">104.7 MHz</b></div></div>
         <div class="tagline" data-t="tagline"></div><div class="mb"><button class="btn pri" id="mn-start"></button><button class="btn" id="mn-best" data-t="bestiary"></button></div><div class="mstat"></div></div>
-      <div class="author" data-t="author"></div><div class="ver">v1.4 · m4</div></div>`;
+      <div class="author" data-t="author"></div><div class="ver">v1.4.0 · m4</div></div>`;
     const $ = (s) => root.querySelector(s); UI.$ = $; UI.root = root;
     root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ev('click'); UI.toggle(b.dataset.open); });
     root.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { ev('click'); UI.closePanel(); });
@@ -108,7 +108,7 @@ const UI = {
   frame() {
     if (!UI.$ || !G.player) return; const $ = UI.$;
     const hh = Math.floor(G.time / 60) % 24, m = Math.floor(G.time % 60); const ts = String(hh).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-    if (UI._ts !== ts) { UI._ts = ts; $('#clock .tm b').textContent = ts; $('#clock .tm small').textContent = T('day') + ' ' + G.day; const night = nightK() > 0.5; if (UI._night !== night) { UI._night = night; $('#clock .moon').innerHTML = night ? SVG.moon : SVG.sun; } }
+    if (UI._ts !== ts) { UI._ts = ts; $('#clock .tm b').textContent = ts; $('#clock .tm small').textContent = T('day') + ' ' + G.day; const w = typeof AMB !== 'undefined' ? AMB.wx : null, wk = w && G.scene === WORLD ? (w.storm > 0.3 ? 'bolt' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '') : '', night = (wk || (nightK() > 0.5 ? 'moon' : 'sun')); if (UI._night !== night) { UI._night = night; $('#clock .moon').innerHTML = ico(night); } }
     const hp = Math.round(G.hp); if (UI._hp !== hp) { UI._hp = hp; $('.hp .bar i').style.width = (G.hp / G.maxHp * 100) + '%'; $('.hp .num').textContent = hp; }
     const fd = Math.round(G.food); if (UI._fd !== fd) { UI._fd = fd; const fb = $('.food .bar i'); fb.style.width = fd + '%'; $('.food').classList.toggle('low', fd < 20); }
     // location name

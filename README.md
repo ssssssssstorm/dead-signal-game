@@ -2,7 +2,7 @@
 
 Top-down post-apocalyptic survival game for the browser (Yandex Games first, other portals through a small adapter layer).
 Plain HTML5 Canvas + vanilla JS, no build step, no external assets: every sprite, tile and sound is generated in code at boot.
-Fonts: Rubik and Tiny5 (SIL OFL, see `fonts/`).
+Fonts: Rubik, Tiny5, Oswald and Caveat (all SIL OFL, no Reserved Font Names; see `fonts/`).
 
 ## Run locally
 Any static server from the repo root, e.g. `python3 -m http.server 8080`, then open http://localhost:8080/.
@@ -19,6 +19,7 @@ Useful URL flags:
 | `?fps=1` | FPS / frame-time overlay · `?res=0.8` pin the render scale |
 | `?platform=local` | force the SDK stub (simulated ads) |
 | `?touch` | force touch controls on desktop |
+| `?wx=rain` / `fog` / `storm` / `clear` | force the weather (otherwise a per-seed daily plan) |
 
 ## Controls
 PC: WASD / arrows move, Shift run, Space or left click attack (click aims), E interact, 1-8 / wheel / Q hotbar,
@@ -29,15 +30,17 @@ Mobile: left joystick (push to the edge to run), attack button (hold to keep swi
 ```
 js/engine/   util.js (canvas + drawing helpers, RNG, noise, style switch), audio.js (procedural sound engine)
 js/data/     items.js (40 items, 4 rarities, loot tables), quests.js (20 quests), enemies.js (stats), strings.js (RU/EN text, names)
-js/art/      procedural sprites: characters, beasts, environment, camp, item icons; style.js (bloom); pixel variants
+js/art/      procedural sprites: characters, beasts, environment, camp, props (poles, signs, junk), item icons; style.js (bloom); pixel variants
 js/platform/ platform.js – the only place that talks to a portal SDK (Yandex v2 adapter + local stub). See docs/SDK.md
 js/world/    gen.js (pure functions of seed+position: roads, rivers/lakes, biomes, villages, sites), chunks.js (512-unit chunks:
              props, collision, spawns), ground.js (chunk ground painter), interiors.js (house / cave scenes)
 js/game/     state.js (G, inventory), scene.js (spawning, scene switching), player.js (movement, combat), ai.js (enemy AI),
              interact.js (doors, loot, fishing, garden, traders), quests.js, survival.js (hunger, death, revive, new game),
              save.js (local + cloud autosave), update.js (main update, chunk streaming)
-js/render/   render.js (camera, depth-sorted world, lighting, glow, death animations), pixel.js (pixel-style conversion)
-js/ui/       ui.js (DOM HUD, modals, menu, death screen)
+js/render/   render.js (camera, depth-sorted world, lighting, glow, death animations), ambient.js (wind, weather, crows, butterflies,
+             motes, footprints, fish, wires), pixel.js (pixel-style conversion)
+js/ui/       icons.js (stencil SVG icon set + emoji→icon swap), kit.js (field-kit textures, menu oscilloscope), ui.js (DOM HUD, modals, menu, death screen)
+css/         ui.css (the field-kit skin; see docs/UI_STYLE.md), ui_pixel.css (pixel-style font override)
 js/main.js   boot, loop, input
 ```
 
@@ -63,3 +66,9 @@ In the Yandex console create a leaderboard with the technical name **`kills`**.
 - Radio tower is now 120–220 m from the start, has a supply cache, and the camera lifts to frame it.
 - Tiny5 (OFL, no reserved name) is patched: wider lowercase "ю" for the pixel style.
 - Tools: `node tools/check-strings.js` (RU/EN key check), `SHOTS=dir node tools/rec_m3.js out.mp4` (milestone video).
+
+## Milestone 4 additions (visual pass)
+- New UI art direction **"Field kit"**: olive webbing + gunmetal frames, masking-tape stencil labels (Oswald), handwritten notebook (Caveat), amber radio-receiver HUD clock with weather glyph, brass compass, pouch hotbar with rarity tabs, telex toasts, Polaroid dialog portraits, embroidered achievement patches, "signal lost" death screen, oscilloscope main menu. 50+ stencil SVG icons replace emoji everywhere. Style guide: `docs/UI_STYLE.md`.
+- Living world (`js/render/ambient.js`): travelling wind gusts that bend grass/bushes/trees (and part around the player), blown leaves, crows that take off when you come close / shoot, butterflies by day, flies over corpses, dust motes, footprints and wet steps, splashes in puddles and shallows, jumping fish, chimney smoke from lived-in houses, per-seed weather (morning fog, rain, thunderstorms with lightning) with rain/thunder/crow/wing sounds.
+- Detail: utility poles with sagging, swaying wires (some broken), rusty road signs with bullet holes, kilometre posts, roadside junk (tyres, drums, scrap, mattresses, cones…), extra wildflowers, puddles, litter, tyre tracks, potholes, oil stains, crumbling asphalt edges, boarded-up abandoned houses, dirt/moss/stains on facades, cracked windshields and dents on wrecks, secondary motion on all characters (lean, step bob, breathing, hit squash).
+- Performance: everything is baked once or drawn as batched paths; particle/ambient budgets drop with the adaptive render scale; no filters or shadowBlur.
