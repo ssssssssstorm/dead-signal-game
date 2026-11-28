@@ -24,8 +24,8 @@ function paintChunk(c) {
     mixc(GCOL.gD, clamp((n2 - 0.55) * 3, 0, 1) * 0.6 + dry * 0.35); mixc(GCOL.gC, clamp((0.45 - n2) * 3, 0, 1) * 0.6);
     mixc(GCOL.au, autumn * 0.5); mixc(GCOL.fF, forest * (0.55 + 0.25 * n1)); mixc(GCOL.rk, rocky * (0.5 + 0.3 * n2));
     const i0 = y * N + x, wv = (WF[i0] + WF[i0 + 1] + WF[i0 + N] + WF[i0 + N + 1]) * 0.25;
-    if (wv > -0.04) { if (wv <= 0) { const k = 1 - (-wv / 0.04); mixc(GCOL.mud, smooth(clamp(k * 1.6, 0, 1)) * 0.85); mixc(GCOL.wet, smooth(clamp((k - 0.6) * 2.5, 0, 1)) * 0.8); }
-      else { const k = clamp(wv / 0.09, 0, 1); col[0] = lerp(GCOL.sh[0], GCOL.dp[0], k); col[1] = lerp(GCOL.sh[1], GCOL.dp[1], k); col[2] = lerp(GCOL.sh[2], GCOL.dp[2], k); } }
+    if (wv > -0.04) { const k = 1 - (-Math.min(0, wv) / 0.04); mixc(GCOL.mud, smooth(clamp(k * 1.6, 0, 1)) * 0.85); mixc(GCOL.wet, smooth(clamp((k - 0.6) * 2.5, 0, 1)) * 0.8);
+      if (wv > -0.004) { const kw = clamp(wv / 0.09, 0, 1), a = smooth(clamp((wv + 0.004) / 0.008, 0, 1)); mixc([lerp(GCOL.sh[0], GCOL.dp[0], kw), lerp(GCOL.sh[1], GCOL.dp[1], kw), lerp(GCOL.sh[2], GCOL.dp[2], kw)], a); } }
     const jt = (n3 - 0.5) * 7 * (wv > 0 ? 0.3 : 1), o = (y * CG + x) * 4; d[o] = col[0] + jt; d[o + 1] = col[1] + jt; d[o + 2] = col[2] + jt * 0.6; d[o + 3] = 255;
   }
   lx.putImageData(id, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(lc, 0, 0, CS * GS, CS * GS);
@@ -52,7 +52,7 @@ function paintChunk(c) {
   for (let k = 0; k < 7; k++) { const cx = X0 + r() * CS, cy = Y0 + r() * CS; if (!land(cx, cy, -0.05) || roadDist(cx, cy) < ROAD_HW + 10) continue; const cl = r.pick(['#e8e0d0', '#e8c84a', '#b88ad8', '#e87a6a']); for (let i = 0; i < 9; i++) { const x = cx + r.range(-12, 12), y = cy + r.range(-8, 8); D.line(ctx, [[x, y + 2], [x, y]], 'rgba(40,70,30,0.8)', 0.5); D.ell(ctx, x, y, 0.9, 0.9, cl, null); } }
   // 7) leaf litter / needles under trees (one path per colour)
   const lit = new Map(); const addL = (cl, x, y, rx, ry) => { let a = lit.get(cl); if (!a) lit.set(cl, a = []); a.push(x, y, rx, ry); };
-  for (const t of c.trees) { if (t.kind === 'pine') { for (let i = 0; i < 14; i++) addL('rgba(90,60,30,0.35)', t.x + r.range(-22, 22), t.y + r.range(-8, 10), r.range(1, 2.5), 0.6); continue; } for (let i = 0; i < 26; i++) { const a = r() * TAU, dd = Math.sqrt(r()) * 32; addL(rgba(t.leaf[1 + (i % 3)], 0.8), t.x + Math.cos(a) * dd, t.y + Math.sin(a) * dd * 0.6, 1.2, 0.8); } }
+  for (const t of c.trees) { if (roadDist(t.x, t.y) < ROAD_HW + 30) continue; if (t.kind === 'pine') { for (let i = 0; i < 14; i++) addL('rgba(90,60,30,0.35)', t.x + r.range(-22, 22), t.y + r.range(-8, 10), r.range(1, 2.5), 0.6); continue; } for (let i = 0; i < 26; i++) { const a = r() * TAU, dd = Math.sqrt(r()) * 32; addL(rgba(t.leaf[1 + (i % 3)], 0.8), t.x + Math.cos(a) * dd, t.y + Math.sin(a) * dd * 0.6, 1.2, 0.8); } }
   for (const [cl, a] of lit) { ctx.beginPath(); for (let i = 0; i < a.length; i += 4) { ctx.moveTo(a[i] + a[i + 2], a[i + 1]); ctx.ellipse(a[i], a[i + 1], a[i + 2], a[i + 3], 0, 0, TAU); } ctx.fillStyle = cl; ctx.fill(); }
   ctx.restore();
   c.ground = g;
