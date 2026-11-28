@@ -93,8 +93,8 @@ function ambTick(dt) { dt = clamp(dt || 0, 0, 0.1);
     if (m.x > c.x + c.w + 10) m.x -= c.w + 20; if (m.x < c.x - 10) m.x += c.w + 20; if (m.y > c.y + c.h + 10) m.y -= c.h + 20; if (m.y < c.y - 10) m.y += c.h + 20; }
   // --- footprints, wet steps, splashes
   stepTick(p, B);
-  for (let i = AMB.prints.length - 1; i >= 0; i--) if (G.t - AMB.prints[i].t > AMB.prints[i].life) AMB.prints.splice(i, 1);
-  for (let i = AMB.rings.length - 1; i >= 0; i--) if (G.t - AMB.rings[i].t > AMB.rings[i].d) AMB.rings.splice(i, 1);
+  for (let i = AMB.prints.length - 1; i >= 0; i--) if (G.t - AMB.prints[i].t > AMB.prints[i].life || G.t < AMB.prints[i].t) AMB.prints.splice(i, 1);
+  for (let i = AMB.rings.length - 1; i >= 0; i--) if (G.t - AMB.rings[i].t > AMB.rings[i].d || G.t < AMB.rings[i].t) AMB.rings.splice(i, 1);
   // --- chimney smoke
   if (W && G.frame % 2 === 0) for (const ch of visibleChunks(80)) for (const k of ch.chimneys || []) if (Math.random() < dt * 2 * 2.6 * (AMB.q ? 1 : 0.5)) G.parts.push({ k: 'smoke', x: k.x + rnd(-1.5, 1.5), y: k.y, vx: 3 + AMB.wind.s * 14, vy: -9 - Math.random() * 4, life: 4.2, max: 4.2, s: 2.2, chim: 1 });
   // --- gusts carry loose leaves across autumn woods
@@ -138,9 +138,9 @@ function ambGround(ctx, vis, chunks) { const t = G.t, W = G.scene === WORLD;
   if (AMB.prints.length && W) { ctx.fillStyle = 'rgba(24,18,10,1)'; for (const f of AMB.prints) { if (!vis(f.x, f.y, 10)) continue; const age = (t - f.t) / f.life; ctx.globalAlpha = f.k * (1 - age * age); ctx.beginPath(); ctx.ellipse(f.x, f.y, 1.7, 0.95, f.a, 0, TAU); ctx.fill(); } ctx.globalAlpha = 1; }
   if (W && chunks) { const day = 1 - nightK(), rain = AMB.wx.rain; ctx.lineWidth = 0.5;
     for (const ch of chunks) for (const q of ch.puddles || []) { if (!vis(q.x, q.y, 20)) continue; const sh = 0.5 + 0.5 * Math.sin(t * 0.8 + q.x * 0.1); ctx.strokeStyle = `rgba(200,220,235,${(0.1 + 0.12 * sh) * (0.3 + day * 0.7)})`; ctx.beginPath(); ctx.ellipse(q.x - q.rx * 0.2 + Math.sin(t * 0.6 + q.y) * 1.5, q.y - q.ry * 0.25, q.rx * 0.45, q.ry * 0.18, 0, 0, TAU); ctx.stroke();
-      if (rain > 0.1 && AMB.q) for (let k = 0; k < 2; k++) { const ph = (t * 1.6 + k * 0.5 + q.x * 0.37) % 1, rr = 0.6 + ph * 3.2; ctx.strokeStyle = `rgba(200,220,240,${0.45 * (1 - ph) * rain})`; ctx.beginPath(); ctx.ellipse(q.x + Math.sin(k * 7 + q.x + Math.floor(t * 1.6 + k * 0.5)) * q.rx * 0.5, q.y + Math.cos(k * 5 + q.y + Math.floor(t * 1.6)) * q.ry * 0.4, rr, rr * 0.42, 0, 0, TAU); ctx.stroke(); } }
+      if (rain > 0.1 && AMB.q) for (let k = 0; k < 2; k++) { const ph = ((t * 1.6 + k * 0.5 + q.x * 0.37) % 1 + 1) % 1, rr = 0.6 + ph * 3.2; ctx.strokeStyle = `rgba(200,220,240,${0.45 * (1 - ph) * rain})`; ctx.beginPath(); ctx.ellipse(q.x + Math.sin(k * 7 + q.x + Math.floor(t * 1.6 + k * 0.5)) * q.rx * 0.5, q.y + Math.cos(k * 5 + q.y + Math.floor(t * 1.6)) * q.ry * 0.4, rr, rr * 0.42, 0, 0, TAU); ctx.stroke(); } }
     if (rain > 0.1) for (const ch of chunks) { let n = 0; for (const r of ch.ripples) { if (++n > 14) break; if (!vis(r.x, r.y, 10)) continue; const ph = (t * 1.3 + r.ph) % 1, rr = 1 + ph * 5; ctx.strokeStyle = `rgba(190,215,235,${0.38 * (1 - ph) * rain})`; ctx.beginPath(); ctx.ellipse(r.x + Math.sin(r.ph * 9 + Math.floor(t * 1.3 + r.ph)) * 8, r.y, rr, rr * 0.38, 0, 0, TAU); ctx.stroke(); } } }
-  if (AMB.rings.length) { ctx.lineWidth = 0.55; ctx.beginPath(); for (const r of AMB.rings) { const k = (t - r.t) / r.d, rr = r.r * (0.3 + k); ctx.moveTo(r.x + rr, r.y); ctx.ellipse(r.x, r.y, rr, rr * 0.42, 0, 0, TAU); } ctx.strokeStyle = 'rgba(200,220,240,0.42)'; ctx.stroke(); }
+  if (AMB.rings.length) { ctx.lineWidth = 0.55; ctx.beginPath(); for (const r of AMB.rings) { const k = clamp((t - r.t) / r.d, 0, 1), rr = r.r * (0.3 + k); ctx.moveTo(r.x + rr, r.y); ctx.ellipse(r.x, r.y, rr, rr * 0.42, 0, 0, TAU); } ctx.strokeStyle = 'rgba(200,220,240,0.42)'; ctx.stroke(); }
   // shadows of everything that flies or perches
   ctx.fillStyle = 'rgba(8,10,14,0.28)'; ctx.beginPath(); let any = 0;
   for (const F of AMB.flocks) for (const b of F.birds) { if (!vis(b.x, b.y, 20)) continue; const s = b.st ? Math.max(0.8, 3 - b.h * 0.02) : 2.6; ctx.moveTo(b.x + s, b.y); ctx.ellipse(b.x, b.y, s, s * 0.4, 0, 0, TAU); any = 1; }
