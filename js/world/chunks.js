@@ -67,7 +67,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
         const a = P(k); if (!a) continue; if (a[0] < X0 - PS - 20 || a[0] > X0 + CS + 130 || a[1] < Y0 - PS - 20 || a[1] > Y0 + CS + 100) continue; const sa = st(k, j, a[0], a[1], horiz ? 301 : 302); const b = P(k + 1), sb = b ? st(k + 1, j, b[0], b[1], horiz ? 301 : 302) : 1;
         if (sa !== 1) { const lean = sa === 2 ? (hq(k, j, 303) < 0.5 ? -1 : 1) * (0.2 + hq(k, j, 304) * 0.25) : 0; prop(ENV.poles[k & 1], a[0], a[1], { r: 3, tall: 80, rot: lean, shadow: 8 }); }
         // a sign or km post every few spans on the opposite shoulder
-        const hs = hq(k, j, 310); if (hs < 0.26) { const q = horiz ? [a[0] + 50, a[1] + ROAD_HW * 2 + 40] : [a[0] - ROAD_HW * 2 - 36, a[1] + 50]; if (ok(q[0], q[1])) { const sg = hs < 0.06 ? ENV.km[(k >> 1) % 3] : ENV.roadSigns[Math.min(5, ((hs - 0.06) * 30) | 0)]; prop(sg, q[0], q[1], { r: 2, tall: 40, shadow: 6, rot: hq(k, j, 311) < 0.25 ? 0.18 : 0 }); } }
+        const hs = hq(k, j, 310); if (hs < 0.13) { const q = horiz ? [a[0] + 50, a[1] + ROAD_HW * 2 + 40] : [a[0] - ROAD_HW * 2 - 36, a[1] + 50]; if (ok(q[0], q[1])) { const sg = hs < 0.035 ? ENV.km[(k >> 1) % 3] : ENV.roadSigns[Math.min(5, ((hs - 0.035) * 63) | 0)]; prop(sg, q[0], q[1], { r: 2, tall: 40, shadow: 6, rot: hq(k, j, 311) < 0.25 ? 0.18 : 0 }); } }
         if (!inC(a[0], a[1])) continue;
         const top = (q) => [[q[0] - 9.5, q[1] - 62.5], [q[0] + 9.5, q[1] - 62.5]], ph = hq(k, j, 305) * TAU;
         if (sa === 0 && sb === 0) { const A = top(a), B = top(b); for (let i = 0; i < 2; i++) c.wires.push({ a: A[i], b: B[i], s: 5 + hq(k, j, 306 + i) * 5, ph: ph + i }); }
