@@ -49,3 +49,9 @@ js/main.js   boot, loop, input
 ## Yandex build
 `tools/build-yandex.sh` → `dead-signal-yandex.zip` with `index.html` at the root (upload it as the game archive).
 In the Yandex console create a leaderboard with the technical name **`kills`**.
+
+## Milestone 2 additions
+- Main story "Мёртвый сигнал / Dead Signal" (`js/game/story.js`): walkie-talkie → 2 batteries → 3 antenna parts (bandit camps, caves, bosses) → start the radio tower (fixed per world seed) → hold it through 3 waves → epilogue; endless play continues.
+- Survivor rank: XP from kills, quests and story steps; each rank gives +10 max HP and +5% damage.
+- Boss phases and telegraphed attacks (`js/game/boss.js`), fishing timing mini-game, 3 trader types, 9 interior themes.
+- Video recorder for the milestone: `SHOTS=dir node tools/rec_m2.js out.mp4`.
