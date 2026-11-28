@@ -99,10 +99,11 @@ function buildVillagePart(c, V, h) {
     c.paint.push({ k: 'clearing', x: K.x, y: K.y, rx: 80, ry: 54, burn: 1 });
     if (h.inC(K.x, K.y)) { c.objs.push({ k: 'decal', spr: ENV.firepit, x: K.x, y: K.y + 4, shadow: 0 }); c.fires.push({ x: K.x, y: K.y, s: 1.2 }); c.lights.push({ x: K.x, y: K.y - 6, rad: 200, col: [255, 110, 30], k: 1.2, fire: 1 }); }
     h.sCirc(K.x, K.y, 12);
-    h.prop(ENV.log, K.x - 46, K.y - 6, { rect: [-15, -6, 30, 6] }); h.prop(ENV.log, K.x + 46, K.y - 6, { rect: [-15, -6, 30, 6] });
-    h.prop(ENV.tent, K.x - 20, K.y - 54, { rect: [-18, -12, 36, 12] }); h.prop(ENV.woodpile, K.x + 70, K.y + 30, { rect: [-11, -8, 22, 8] });
-    h.prop(ENV.well, K.x - 90, K.y + 40, { r: 9 }); h.prop(ENV.clothes, K.x + 110, K.y - 40, { shadow: 0 });
-    h.prop(ENV.barrel, K.x + 96, K.y + 4, { r: 5 }); h.prop(ENV.crate, K.x + 80, K.y - 14, { rect: [-6, -6, 12, 6] });
+    const cp = (spr, x, y, o) => roadDist(x, y) > ROAD_HW + 14 ? h.prop(spr, x, y, o) : null;
+    cp(ENV.log, K.x - 46, K.y - 6, { rect: [-15, -6, 30, 6] }); cp(ENV.log, K.x + 46, K.y - 6, { rect: [-15, -6, 30, 6] });
+    cp(ENV.tent, K.x - 20, K.y - 54, { rect: [-18, -12, 36, 12] }); cp(ENV.woodpile, K.x + 70, K.y + 30, { rect: [-11, -8, 22, 8] });
+    cp(ENV.well, K.x - 90, K.y + 40, { r: 9 }); cp(ENV.clothes, K.x + 110, K.y - 40, { shadow: 0 });
+    cp(ENV.barrel, K.x + 96, K.y + 4, { r: 5 }); cp(ENV.crate, K.x + 80, K.y - 14, { rect: [-6, -6, 12, 6] });
   }
   for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, id: V.id + p.key, vid: V.id });
   if (h.inC(V.x, V.y)) c.inter.push({ k: 'vsign', V, x: V.x, y: V.y, hidden: 1 });

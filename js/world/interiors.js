@@ -75,6 +75,11 @@ function buildCave(s) {
   // walls at 4 units/px with rounded edges: upscale the cell mask with smoothing and threshold it -> also the collision grid
   const [m1, x1] = mkCanvas(CWc, CHc); const id1 = x1.createImageData(CWc, CHc); for (let i = 0; i < g.length; i++) { id1.data[i * 4 + 3] = g[i] ? 255 : 0; } x1.putImageData(id1, 0, 0);
   const [m2, x2] = mkCanvas(S.gw, S.gh); x2.imageSmoothingEnabled = true; x2.drawImage(m1, 0, 0, S.gw, S.gh); const id2 = x2.getImageData(0, 0, S.gw, S.gh);
+  // two separable box-blur passes on the alpha, then threshold: rounded organic walls instead of cell stairs
+  { const w = S.gw, h = S.gh, A = new Float32Array(w * h), T = new Float32Array(w * h), R0 = 3; for (let i = 0; i < w * h; i++) A[i] = id2.data[i * 4 + 3];
+    for (let pass = 0; pass < 2; pass++) { for (let y = 0; y < h; y++) { let acc = 0; for (let x = -R0; x <= R0; x++) acc += A[y * w + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { T[y * w + x] = acc / (2 * R0 + 1); acc += A[y * w + Math.min(w - 1, x + R0 + 1)] - A[y * w + Math.max(0, x - R0)]; } }
+      for (let x = 0; x < w; x++) { let acc = 0; for (let y = -R0; y <= R0; y++) acc += T[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { A[y * w + x] = acc / (2 * R0 + 1); acc += T[Math.min(h - 1, y + R0 + 1) * w + x] - T[Math.max(0, y - R0) * w + x]; } } }
+    for (let i = 0; i < w * h; i++) id2.data[i * 4 + 3] = A[i]; }
   for (let i = 0; i < S.gw * S.gh; i++) { const a = id2.data[i * 4 + 3] > 120 ? 255 : 0; id2.data[i * 4 + 3] = a; id2.data[i * 4] = id2.data[i * 4 + 1] = id2.data[i * 4 + 2] = 255; S.solid[i] = a ? 1 : 0; }
   x2.putImageData(id2, 0, 0);
   S.ground = paintCave(W, H, m2, r, floor, U); if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);

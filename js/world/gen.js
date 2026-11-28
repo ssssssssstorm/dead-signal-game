@@ -43,7 +43,7 @@ const isWater = (x, y) => waterV(x, y) > 0 && roadDist(x, y) > ROAD_HW + 2;
 // ---------- biomes ----------
 function biome(x, y) {
   const m = fbm(x / 1700, y / 1700, wseed(3), 3), t = fbm(x / 2300, y / 2300, wseed(4), 3);
-  return { m, t, forest: smoothstep(0.47, 0.6, m), rocky: smoothstep(0.62, 0.7, t), autumn: smoothstep(0.43, 0.35, t), dry: smoothstep(0.42, 0.32, m) };
+  return { m, t, forest: smoothstep(0.47, 0.6, m), rocky: smoothstep(0.645, 0.72, t), autumn: smoothstep(0.43, 0.35, t), dry: smoothstep(0.42, 0.32, m) };
 }
 function biomeName(x, y) { if (WG.vNear && WG.vNear(x, y)) return 'village'; const b = biome(x, y); if (roadDist(x, y) < 60) return 'road'; if (waterV(x, y) > -0.08) return 'lakeside'; if (b.rocky > 0.5) return 'rocky'; if (b.forest > 0.5) return 'forest'; return 'wild'; }
 
@@ -71,13 +71,14 @@ function makeVillage(i, j) {
   const [cx, cy] = crossing(i, j); const r = R.make((hsh(i, j, 11) * 1e9) | 0);
   const V = { i, j, x: cx, y: cy, id: 'v' + i + '_' + j, buildings: [], props: [], pets: [], name: VNAMES[(hsh(i, j, 12) * VNAMES.length) | 0] };
   const quads = [[-1, -1], [1, -1], [-1, 1], [1, 1]]; for (let k = 3; k > 0; k--) { const m = r.int(0, k); [quads[k], quads[m]] = [quads[m], quads[k]]; }
-  const rectOK = (x, y, w, h, pad = 46) => { for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2], [x + w / 2, y + h], [x + w / 2, y]]) if (roadDist(px, py) < pad) return false; return !V.buildings.some(b => x < b.x + b.w + 30 && x + w > b.x - 30 && y < b.y + b.h + 50 && y + h > b.y - 30) && !(V.farm && x < V.farm.x + V.farm.w + 30 && x + w > V.farm.x - 30 && y < V.farm.y + V.farm.h + 40 && y + h > V.farm.y - 30); };
+  const rectOK = (x, y, w, h, pad = 46) => { for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2], [x + w / 2, y + h], [x + w / 2, y]]) if (roadDist(px, py) < pad) return false; return !V.buildings.some(b => x < b.x + b.w + 30 && x + w > b.x - 30 && y < b.y + b.h + 50 && y + h > b.y - 30) && !(V.farm && x < V.farm.x + V.farm.w + 30 && x + w > V.farm.x - 30 && y < V.farm.y + V.farm.h + 40 && y + h > V.farm.y - 30) && !(V.camp && x < V.camp.x + 140 && x + w > V.camp.x - 140 && y < V.camp.y + 90 && y + h > V.camp.y - 110); };
   const placeRect = (sx, sy, w, h, d0) => { for (let k = 0; k < 9; k++) { const d = d0 + k * 28; const x = sx > 0 ? cx + d : cx - d - w, y = sy > 0 ? cy + d * 0.8 : cy - d * 0.8 - h; if (rectOK(x, y, w, h)) return [x, y]; } return null; };
   const addB = (sx, sy, d0) => { const vi = r.int(0, BVAR.length - 1), bv = BVAR[vi]; const p = placeRect(sx, sy, bv.w, bv.h, d0); if (!p) return null; const b = { id: V.id + 'b' + V.buildings.length, x: Math.round(p[0]), y: Math.round(p[1]), w: bv.w, h: bv.h, door: bv.door, vi, village: V, lit: r() < 0.6 }; V.buildings.push(b); return b; };
   // farm quadrant: fenced garden + animal pen
   { const [sx, sy] = quads[0]; const w = 300, h = 150; const p = placeRect(sx, sy, w, h, 90); if (p) { V.farm = { x: p[0], y: p[1], w, h }; } }
   // camp quadrant: campfire, logs, tent
-  { const [sx, sy] = quads[1]; const x = cx + sx * 130, y = cy + sy * 120; if (roadDist(x, y) > 60) V.camp = { x, y }; else V.camp = { x: cx + sx * 190, y: cy + sy * 180 }; addB(sx, sy, 230); }
+  { const [sx, sy] = quads[1]; for (let d = 170; d < 460 && !V.camp; d += 25) { const x = cx + sx * d, y = cy + sy * d * 0.8; if (roadDist(x, y) > 140 && roadDist(x + 110, y) > 70 && roadDist(x - 100, y) > 70) V.camp = { x, y }; }
+    if (!V.camp) V.camp = { x: cx + sx * 460, y: cy + sy * 370 }; addB(sx, sy, 120); }
   // houses
   for (const q of [quads[2], quads[3]]) { addB(q[0], q[1], 80); if (r() < 0.6) addB(q[0], q[1], 260); }
   if (V.buildings.length < 3) addB(quads[0][0], quads[0][1], 420);

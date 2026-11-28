@@ -83,8 +83,14 @@ function paintRoads(ctx, c, r) {
   }
 }
 function paintVillagePaths(ctx, V, r, c) {
-  const pts = V.buildings.map(b => [[V.x, V.y], [b.x + b.door, b.y + b.h + 30], [b.x + b.door, b.y + b.h + 4]]);
-  if (V.camp) pts.push([[V.x, V.y], [V.camp.x, V.camp.y]]); if (V.farm) pts.push([[V.x, V.y], [V.farm.x + 90, V.farm.y + V.farm.h + 26]]);
+  // every path leaves a door / the camp / the garden gate and runs straight to the nearest road edge (no paths over the asphalt)
+  const toRoad = (x, y) => { let best = null, bd = 1e9; const j0 = Math.round(y / RS), i0 = Math.round(x / RS);
+    for (let j = j0 - 1; j <= j0 + 1; j++) if (hRoadAt(j, x)) { const ry = hRoadY(j, x), d = Math.abs(y - ry); if (d < bd) { bd = d; best = [x, ry + Math.sign(y - ry) * (ROAD_HW - 6)]; } }
+    for (let i = i0 - 1; i <= i0 + 1; i++) if (vRoadAt(i, y)) { const rx = vRoadX(i, y), d = Math.abs(x - rx); if (d < bd) { bd = d; best = [rx + Math.sign(x - rx) * (ROAD_HW - 6), y]; } }
+    return bd < 700 ? best : null; };
+  const path = (pts0) => { const e = pts0[pts0.length - 1], t = toRoad(e[0], e[1]); return t ? pts0.concat([t]) : pts0; };
+  const pts = V.buildings.map(b => path([[b.x + b.door, b.y + b.h + 4], [b.x + b.door, b.y + b.h + 30]]));
+  if (V.camp) pts.push(path([[V.camp.x, V.camp.y + 40]])); if (V.farm) pts.push(path([[V.farm.x + 90, V.farm.y - 10]]), path([[V.farm.x + V.farm.w / 2, V.farm.y + V.farm.h + 20]]));
   const sp = (w, cl) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = w; ctx.strokeStyle = cl; ctx.beginPath(); for (const p of pts) { ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); } ctx.stroke(); };
   sp(30, 'rgba(62,66,40,0.35)'); sp(22, 'rgba(84,74,52,0.55)'); sp(16, '#6c5c46'); sp(8, 'rgba(126,108,82,0.5)');
   for (const p of pts) for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1], len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len; for (let u = 0; u < len; u += 4) { const t = u / len, x = lerp(ax, bx, t), y = lerp(ay, by, t); if (x < c.x - 20 || x > c.x + CS + 20 || y < c.y - 20 || y > c.y + CS + 20) continue;
