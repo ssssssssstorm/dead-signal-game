@@ -134,6 +134,9 @@ function render() {
     G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } } }
 }
 function drawDrop(ctx, e) { const b = Math.sin(G.t * 3 + e.ph) * 1.5; D.ell(ctx, e.x, e.y, 5, 1.8, 'rgba(0,0,0,0.3)', null); ctx.drawImage(ICON[e.item], e.x - 7, e.y - 16 + b, 14, 14); }
+// silhouette-shaped dark copy of a frame (cached), used to darken corpses without touching the ground under them
+const DARKC = new WeakMap();
+function darkSpr(fr) { let d = DARKC.get(fr); if (d) return d; const [c, x] = mkCanvas(fr.c.width, fr.c.height); x.drawImage(fr.c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#100808'; x.fillRect(0, 0, c.width, c.height); d = Object.assign({}, fr, { c }); DARKC.set(fr, d); return d; }
 function drawEnt(ctx, e) {
   const def = CHARS[e.key], { fr, flip } = entFrame(e); if (!fr) return;
   const x = e.x, y = e.y, rec = e.hit > 0 && !e.dead ? (flip ? 1 : -1) : 0, big = 1;
@@ -147,7 +150,7 @@ function drawEnt(ctx, e) {
     const g = 1 - clamp((t - 0.6) / 1.5, 0, 0.35);
     drawSpr(ctx, fr, 0, 0, flip, e.alpha);
     if (t < 0.2) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, (0.2 - t) * 3); ctx.globalCompositeOperation = 'source-over'; }
-    else if (g < 1) { ctx.globalCompositeOperation = 'source-atop'; ctx.globalAlpha = (1 - g) * e.alpha; ctx.fillStyle = '#100808'; ctx.fillRect(-fr.ax - 4, -fr.ay - 4, fr.w + 8, fr.h + 8); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
+    else if (g < 1) drawSpr(ctx, darkSpr(fr), 0, 0, flip, (1 - g) * e.alpha);
   } else {
     if (big !== 1) { ctx.translate(x, y); ctx.scale(big, big); ctx.translate(-x, -y); }
     drawSpr(ctx, fr, x + rec, y, flip, e.alpha * (e === G.player && G.invuln > 0 ? 0.6 + 0.4 * Math.sin(G.t * 20) : 1));
