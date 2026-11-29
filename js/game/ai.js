@@ -24,7 +24,7 @@ function updateEnt(e, dt) {
 }
 function wander(e, dt, sp) {
   e.wt -= dt;
-  if (e.wt <= 0) { e.wt = 2 + Math.random() * 4; if (Math.random() < 0.55 && e.wander) { const a = Math.random() * TAU, rr = Math.random() * e.wander; e.tx = e.hx + Math.cos(a) * rr; e.ty = e.hy + Math.sin(a) * rr * 0.7; } else { e.tx = e.x; e.ty = e.y; } }
+  if (e.wt <= 0) { e.wt = 2 + Math.random() * 4; if (Math.random() < 0.55 && e.wander) { const a = Math.random() * TAU, rr = Math.random() * e.wander; e.tx = e.hx + Math.cos(a) * rr; e.ty = e.hy + Math.sin(a) * rr * 0.7; } else { e.tx = e.x; e.ty = e.y; } if (e.pen) { e.tx = clamp(e.tx, e.pen.x, e.pen.x + e.pen.w); e.ty = clamp(e.ty, e.pen.y, e.pen.y + e.pen.h); } }
   const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy);
   if (d > 2) { const k = sp * dt; const m = moveEnt(e, dx / d * k, dy / d * k); if (m < k * 0.2) { e.tx = e.x; e.ty = e.y; } faceTo(e, dx, dy); e.anim = 'walk'; e.at += dt * 6; }
   else { e.anim = 'idle'; e.at += dt * 2.2; }

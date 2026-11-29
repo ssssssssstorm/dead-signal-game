@@ -90,8 +90,15 @@ function rock(seed, w, h, mossy = false) {
 // ---------- small props ----------
 function stump() { return bake(18, 14, 9, 11, (ctx) => { ctx.translate(9, 11); D.blob(ctx, [[-6, -6], [-6.5, 0], [-8, 1.5], [8, 1.5], [6.5, 0], [6, -6]], PAL.bark, OUT, 1); D.ell(ctx, 0, -6, 6, 2.6, '#c8a070', OUT, 1); D.ell(ctx, 0, -6, 4, 1.6, null, '#9a7048', 0.5); D.ell(ctx, 0, -6, 2, 0.8, null, '#9a7048', 0.5); D.line(ctx, [[-3, -4], [-3.4, 0]], 'rgba(0,0,0,0.3)', 0.7); }); }
 function logH(len) { return bake(len + 6, 12, (len + 6) / 2, 10, (ctx) => { ctx.translate((len + 6) / 2, 10); D.rr(ctx, -len / 2, -8, len, 7, 3.4, PAL.bark, OUT, 1); D.line(ctx, [[-len / 2 + 2, -6.5], [len / 2 - 3, -6.5]], 'rgba(255,220,170,0.25)', 0.8); for (let i = 0; i < 5; i++) D.line(ctx, [[-len / 2 + 4 + i * len / 5, -4], [-len / 2 + 8 + i * len / 5, -3.6]], 'rgba(0,0,0,0.35)', 0.6); D.ell(ctx, len / 2 - 0.5, -4.5, 2.4, 3.4, '#c8a070', OUT, 0.9); D.ell(ctx, len / 2 - 0.5, -4.5, 1.2, 1.8, null, '#8a6040', 0.5); }); }
-function fencePieceH(len) { return bake(len + 2, 22, 1, 19, (ctx) => { ctx.translate(1, 19); for (let x = 0; x <= len; x += 6) { D.blob(ctx, [[x, 0], [x, -14], [x + 1.6, -16.5], [x + 3.2, -14], [x + 3.2, 0]], '#d8ccb4', OUT, 0.9); D.line(ctx, [[x + 2.4, -14], [x + 2.4, -1]], 'rgba(60,40,30,0.35)', 0.8); } D.rr(ctx, -0.5, -11, len + 4, 2.2, 0.5, '#bcae94', OUT, 0.8); D.rr(ctx, -0.5, -5, len + 4, 2.2, 0.5, '#bcae94', OUT, 0.8); }); }
-function fencePieceV(len) { return bake(8, len + 20, 4, len + 18, (ctx) => { ctx.translate(4, len + 18); for (let y = 0; y <= len; y += 10) { D.blob(ctx, [[-1.6, -y], [-1.6, -y - 14], [0, -y - 16.5], [1.6, -y - 14], [1.6, -y]], '#d8ccb4', OUT, 0.9); } D.rr(ctx, -0.8, -len - 12, 1.6, len + 6, 0.5, '#bcae94', OUT, 0.8); }); }
+function fencePieceH(len) { return bake(len + 4, 22, 1, 19, (ctx) => { ctx.translate(1, 19); for (let x = 0; x <= len - 3.2; x += 6) { D.blob(ctx, [[x, 0], [x, -14], [x + 1.6, -16.5], [x + 3.2, -14], [x + 3.2, 0]], '#d8ccb4', OUT, 0.9); D.line(ctx, [[x + 2.4, -14], [x + 2.4, -1]], 'rgba(60,40,30,0.35)', 0.8); } D.rr(ctx, 0, -11, len, 2.2, 0.5, '#bcae94', OUT, 0.8); D.rr(ctx, 0, -5, len, 2.2, 0.5, '#bcae94', OUT, 0.8); }); }
+function fencePieceV(len) {
+  // exact length: rails and pickets stay inside [0, -len] so side runs meet corner posts and do not poke through the top/bottom
+  return bake(8, len + 4, 4, len + 2, (ctx) => { ctx.translate(4, len + 2);
+    for (let y = 0; y < len; y += 8) { const h = Math.min(14, len - y); if (h >= 13) D.blob(ctx, [[-1.6, -y], [-1.6, -y - 11], [0, -y - 13.5], [1.6, -y - 11], [1.6, -y]], '#d8ccb4', OUT, 0.9); else D.rr(ctx, -1.6, -y - h, 3.2, h, 0.4, '#d8ccb4', OUT, 0.9); }
+    D.rr(ctx, -0.7, -len, 1.4, len, 0.3, '#bcae94', OUT, 0.7);
+  });
+}
+function fencePost() { return bake(10, 26, 5, 20, (ctx) => { ctx.translate(5, 20); D.rr(ctx, -2.3, -18, 4.6, 18, 0.4, '#d8ccb4', OUT, 0.95); D.line(ctx, [[-0.7, -17], [-0.7, -1]], 'rgba(60,40,30,0.35)', 0.7); D.blob(ctx, [[-2.5, -18], [0, -21.5], [2.5, -18]], '#d0c4ac', OUT, 0.85); D.rr(ctx, -2.7, -11, 5.4, 2, 0.3, '#bcae94', OUT, 0.6); D.rr(ctx, -2.7, -5, 5.4, 2, 0.3, '#bcae94', OUT, 0.6); }); }
 function scarecrow() { return bake(30, 44, 15, 41, (ctx) => { ctx.translate(15, 41); D.rr(ctx, -1.2, -34, 2.4, 34, 0.6, PAL.woodD, OUT, 0.9); D.rr(ctx, -13, -27, 26, 2.4, 0.6, PAL.woodD, OUT, 0.9);
   D.blob(ctx, [[-6, -28], [6, -28], [8, -14], [4, -12], [0, -13], [-4, -12], [-8, -14]], '#6a5a8a', OUT, 1); for (let i = 0; i < 4; i++) D.line(ctx, [[-5 + i * 3, -14], [-5.5 + i * 3, -10.5]], '#d8b860', 0.8);
   D.blob(ctx, [[-12, -27.5], [-6, -28], [-6, -24.5], [-12, -24.8]], '#6a5a8a', OUT, 0.8); D.blob(ctx, [[12, -27.5], [6, -28], [6, -24.5], [12, -24.8]], '#6a5a8a', OUT, 0.8);
@@ -324,7 +331,7 @@ function bakeAllEnv() {
   ENV.bushes = [bush(31, 22, ['#1e3220', '#34502c', '#4e6e3a']), bush(32, 18, Object.assign(['#2a3a1e', '#3e5a2a', '#5a7a3a'], { berries: '#c02838' })), bush(33, 26, ['#2a3220', '#4a5a2a', '#6a7a3a'])];
   ENV.rocks = [rock(41, 20, 12, true), rock(42, 14, 9), rock(43, 28, 16, true), rock(44, 10, 7), rock(45, 36, 20, true)];
   ENV.stump = stump(); ENV.log = logH(30); ENV.logShort = logH(20);
-  ENV.fenceH = fencePieceH(30); ENV.fenceV = fencePieceV(30);
+  ENV.fenceH = fencePieceH(30); ENV.fenceV = fencePieceV(30); ENV.fencePost = fencePost(); ENV.mkFenceH = fencePieceH; ENV.mkFenceV = fencePieceV;
   ENV.scarecrow = scarecrow(); ENV.tomato = [tomatoPlant(1), tomatoPlant(2), tomatoPlant(3), tomatoPlant(4, 0.5)]; ENV.cabbage = [cabbage(1), cabbage(2), cabbage(3)];
   ENV.hay = hay(); ENV.trough = trough(); ENV.doghouse = doghouse(); ENV.crate = crate(); ENV.crate2 = crate('#6a5a40'); ENV.barrel = barrel(); ENV.barrelFire = barrel('#5a4a40', true); ENV.barrelRed = barrel('#8a3a2a');
   ENV.lantern = lanternPost(); ENV.firepit = campfirePit(); ENV.woodpile = woodpile(); ENV.tent = tent(); ENV.tent2 = tent('#7a5a3a');

@@ -23,9 +23,8 @@ function homeYard(c, H, h) {
 // a fenced tomato bed (shared with village farms)
 function gardenPlot(c, h, G1, gid, P) {
   c.paint.push({ k: 'garden', G: G1, P });
-  for (let x = G1.x; x < G1.x + G1.w; x += 30) { if (Math.abs(x - (G1.x + 90)) < 20) continue; h.prop(ENV.fenceH, x, G1.y, { shadow: 0 }); h.prop(ENV.fenceH, x, G1.y + G1.h, { shadow: 0 }); }
-  for (let y = G1.y + 4; y < G1.y + G1.h - 10; y += 30) { h.prop(ENV.fenceV, G1.x, y + 26, { shadow: 0 }); h.prop(ENV.fenceV, G1.x + G1.w + 2, y + 26, { shadow: 0 }); }
-  h.sRect(G1.x, G1.y - 4, 74, 5); h.sRect(G1.x + 110, G1.y - 4, G1.w - 110, 5); h.sRect(G1.x, G1.y + G1.h - 4, G1.w + 4, 5); h.sRect(G1.x - 2, G1.y, 5, G1.h); h.sRect(G1.x + G1.w, G1.y, 5, G1.h);
+  // openings at x+90 on the north and south sides (dirt path / watering prompt); collision matches the drawn gaps
+  fenceEnclosure(h, G1.x, G1.y, G1.w, G1.h, [{ side: 'n', at: 90, span: 30 }, { side: 's', at: 90, span: 30 }]);
   let idx = 0; for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) { const x = G1.x + 20 + i * 16 + (row % 2) * 4, y = G1.y + 40 + row * 32; h.prop(ENV.tomato[(i + row) % 3], x, y, { shadow: 5, sway: 1, tomato: { g: gid, i: idx++ } }); }
   h.prop(ENV.scarecrow, G1.x + 150, G1.y + 120, { r: 4, sway: 0.5 });
   h.inter({ k: 'garden', g: gid, x: G1.x + 90, y: G1.y + G1.h + 10, lab: 'waterG' });

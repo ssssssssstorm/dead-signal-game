@@ -40,7 +40,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   scatter(66, 40, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.14) return; if (blocked(x, y, 2)) return; prop(ENV.bushes[(h2 * 3) | 0], x, y, { r: 6, sway: 0.4, berry: h2 > 0.33 && h2 < 0.66 }); });
   scatter(150, 50, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.3) return; if (blocked(x, y, 6)) return; if (h2 < 0.6) prop(ENV.stump, x, y, { r: 6 }); else prop(ENV.log, x, y, { rect: [-15, -6, 30, 6] }); });
   // ---- non-colliding decor (anchor inside only)
-  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8)) return; const b = biome(x, y);
+  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; const b = biome(x, y);
     if (h2 < 0.42) prop(ENV.tufts[(h2 * 11.9) | 0 % 5], x, y, { shadow: 0, sway: 1.4, k: 'tuft' });
     else if (h2 < 0.6 && b.forest < 0.6) prop(ENV.flowers[((h2 - 0.42) * 33) | 0 % 6], x, y, { shadow: 0, sway: 0.6, k: 'tuft' });
     else if (h2 < 0.82) prop(ENV.tallGrass[((h2 - 0.6) * 13.6) | 0 % 3], x, y, { shadow: 0, sway: 1.2, k: 'tuft' });
@@ -49,8 +49,8 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   scatter(84, 70, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > b.forest * 0.3) return; if (blocked(x, y, 0)) return; const id = 'm' + Math.round(x) + '_' + Math.round(y); const o = prop(ENV.mush[h2 < 0.5 ? 0 : 1], x, y, { shadow: 0, mush: id }); c.inter.push({ k: 'mush', id, o, x, y, lab: 'pick' }); });
   // ---- shore: reeds, lilies, ripples
   scatter(15, 80, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const v = wAt(x, y); if (v < -0.022 || v > 0.006 || h1 > 0.55) return; if (roadDist(x, y) < ROAD_HW + 14) return; prop(ENV.reeds[(h2 * 3) | 0], x, y + 4, { shadow: 0, sway: 1 }); });
-  scatter(44, 90, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (wAt(x, y) < 0.03 || h1 > 0.35) return; c.lilies.push({ x, y, i: (h2 * 4) | 0, ph: h1 * 40 }); });
-  scatter(34, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.012) return; if (roadDist(x, y) < ROAD_HW + 10) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
+  scatter(44, 90, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (wAt(x, y) < 0.03 || h1 > 0.35) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.lilies.push({ x, y, i: (h2 * 4) | 0, ph: h1 * 40 }); });
+  scatter(34, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.012) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
   c.hasWater = c.ripples.length > 0 || c.solid.some(v => v === 2);
   // ---- roads: wrecked cars on the shoulder
   if (r() < 0.55) { for (let k = 0; k < 6; k++) { const x = X0 + r.range(50, CS - 50), y = Y0 + r.range(50, CS - 50); const d = roadDist(x, y); if (d > 30 || villageBlock(x, y, 100) || waterRaw(x, y) > -0.05) continue;
@@ -84,7 +84,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     scatter(120, 330, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.3 || roadDist(x, y) > ROAD_HW - 8 || waterRaw(x, y) > -0.05) return; c.puddles.push({ x, y, rx: 5 + h2 * 9, ry: 2.6 + h2 * 4, road: 1, ph: h1 * 40 }); });
     scatter(170, 340, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.12 || blocked(x, y, 4)) return; const b = biome(x, y); if (b.forest > 0.6) return; c.puddles.push({ x, y, rx: 9 + h2 * 10, ry: 4.5 + h2 * 4, ph: h1 * 40 }); });
     // extra wildflowers in meadows
-    scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8)) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
+    scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
   for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
   // ---- sites (this chunk + neighbours for collision)
@@ -102,6 +102,68 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   c.ms = Math.round(performance.now() - t0);
   return c;
 }
+
+// cream picket enclosure: corner (and gap) posts, side runs that start and end at the posts,
+// collision matching every drawn opening. gaps: [{ side: 'n'|'s'|'e'|'w', at, span }]
+const _FH = {}, _FV = {};
+function sprFenceH(len) { len = Math.max(6, Math.round(len)); return _FH[len] || (_FH[len] = ENV.mkFenceH(len)); }
+function sprFenceV(len) { len = Math.max(6, Math.round(len)); return _FV[len] || (_FV[len] = ENV.mkFenceV(len)); }
+function fenceEnclosure(h, x, y, w, ht, gaps) {
+  gaps = gaps || [];
+  const inset = 1;
+  const runH = (x0, x1, yy, side) => {
+    let xx = x0;
+    while (xx < x1 - 2) {
+      let skipTo = null;
+      for (const g of gaps) if (g.side === side && xx < x + g.at + g.span && xx + 1 > x + g.at) skipTo = Math.max(skipTo || 0, x + g.at + g.span);
+      if (skipTo != null) { xx = Math.max(xx, skipTo); continue; }
+      let next = x1;
+      for (const g of gaps) if (g.side === side && x + g.at > xx) next = Math.min(next, x + g.at);
+      const len = Math.min(30, x1 - xx, next - xx);
+      if (len < 6) { xx += Math.max(len, 4); continue; }
+      h.prop(sprFenceH(len), xx, yy, { shadow: 0 });
+      xx += len;
+    }
+  };
+  const runV = (y0, y1, xx, side) => {
+    let yy = y0;
+    while (yy < y1 - 2) {
+      let skipTo = null;
+      for (const g of gaps) if (g.side === side && yy < y + g.at + g.span && yy + 1 > y + g.at) skipTo = Math.max(skipTo || 0, y + g.at + g.span);
+      if (skipTo != null) { yy = Math.max(yy, skipTo); continue; }
+      let next = y1;
+      for (const g of gaps) if (g.side === side && y + g.at > yy) next = Math.min(next, y + g.at);
+      const len = Math.min(30, y1 - yy, next - yy);
+      if (len < 6) { yy += Math.max(len, 4); continue; }
+      h.prop(sprFenceV(len), xx, yy + len, { shadow: 0 });
+      yy += len;
+    }
+  };
+  // rails first, then posts so equal-y posts draw in front of the join
+  runH(x + inset, x + w - inset, y, 'n');
+  runH(x + inset, x + w - inset, y + ht, 's');
+  runV(y + inset, y + ht - inset, x, 'w');
+  runV(y + inset, y + ht - inset, x + w, 'e');
+  const post = (px, py) => h.prop(ENV.fencePost, px, py, { shadow: 0 });
+  post(x, y); post(x + w, y); post(x, y + ht); post(x + w, y + ht);
+  for (const g of gaps) {
+    if (g.side === 'n') { post(x + g.at, y); post(x + g.at + g.span, y); }
+    if (g.side === 's') { post(x + g.at, y + ht); post(x + g.at + g.span, y + ht); }
+    if (g.side === 'w') { post(x, y + g.at); post(x, y + g.at + g.span); }
+    if (g.side === 'e') { post(x + w, y + g.at); post(x + w, y + g.at + g.span); }
+  }
+  // solid perimeter, then punch every drawn opening (v=0) so collision matches the art
+  h.sRect(x - 2, y - 4, w + 4, 5);
+  h.sRect(x - 2, y + ht - 4, w + 4, 5);
+  h.sRect(x - 2, y, 5, ht);
+  h.sRect(x + w - 3, y, 5, ht);
+  for (const g of gaps) {
+    if (g.side === 'n') h.sRect(x + g.at, y - 6, g.span, 12, 0);
+    if (g.side === 's') h.sRect(x + g.at, y + ht - 6, g.span, 12, 0);
+    if (g.side === 'w') h.sRect(x - 6, y + g.at, 12, g.span, 0);
+    if (g.side === 'e') h.sRect(x + w - 6, y + g.at, 12, g.span, 0);
+  }
+}
 function addBuilding(c, b, h) {
   const bv = BVAR[b.vi]; h.sRect(b.x, b.y, b.w, b.h);
   if (h.inC(b.x + b.w / 2, b.y + b.h)) { c.blds.push(b); c.objs.push({ k: 'bld', b, spr: b.lit ? bv.lit.ext : bv.spr.ext, x: b.x + b.w / 2, y: b.y + b.h, shadow: 0 }); }
@@ -118,9 +180,7 @@ function buildVillagePart(c, V, h) {
   const F = V.farm; if (F && F.x < c.x + CS + 40 && F.x + F.w > c.x - 40 && F.y < c.y + CS + 40 && F.y + F.h > c.y - 40) {
     const G1 = { x: F.x, y: F.y, w: 180, h: F.h }, P = { x: F.x + 196, y: F.y, w: F.w - 196, h: F.h };
     gardenPlot(c, h, G1, V.id + 'g', P);
-    for (let x = P.x; x < P.x + P.w; x += 30) { h.prop(ENV.fenceH, x, P.y, { shadow: 0 }); h.prop(ENV.fenceH, x, P.y + P.h, { shadow: 0 }); }
-    for (let y = P.y + 4; y < P.y + P.h - 10; y += 30) h.prop(ENV.fenceV, P.x + P.w + 2, y + 26, { shadow: 0 });
-    h.sRect(P.x, P.y - 4, P.w + 4, 5); h.sRect(P.x, P.y + P.h - 4, P.w + 4, 5); h.sRect(P.x + P.w, P.y, 5, P.h); h.sRect(P.x - 6, P.y, 5, P.h);
+    fenceEnclosure(h, P.x, P.y, P.w, P.h, [{ side: 's', at: Math.max(8, Math.round((P.w - 30) / 2)), span: 30 }]);
     h.prop(ENV.hay, P.x + 26, P.y + 36, { rect: [-9, -8, 18, 8] }); h.prop(ENV.trough, P.x + P.w - 30, P.y + P.h - 20, { rect: [-10, -6, 20, 6] });
   }
   const K = V.camp; if (K && Math.abs(K.x - (c.x + CS / 2)) < CS / 2 + 80 && Math.abs(K.y - (c.y + CS / 2)) < CS / 2 + 80) {
@@ -134,7 +194,7 @@ function buildVillagePart(c, V, h) {
     cp(ENV.barrel, K.x + 96, K.y + 4, { r: 5 }); cp(ENV.crate, K.x + 80, K.y - 14, { rect: [-6, -6, 12, 6] });
   }
   for (const f of V.folk || []) if (h.inC(f.x, f.y) && roadDist(f.x, f.y) > ROAD_HW + 8) c.spawns.push({ key: f.key, x: f.x, y: f.y, kind: 'npc', talk: 'civ', id: f.id + 'npc', name: npcName(f.id), wander: 50, sp: 14, vid: V.id });
-  for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, id: V.id + p.key, vid: V.id });
+  for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, pen: p.pen, id: V.id + p.key, vid: V.id });
   if (h.inC(V.x, V.y)) c.inter.push({ k: 'vsign', V, x: V.x, y: V.y, hidden: 1 });
 }
 function buildSite(c, s, h) {
