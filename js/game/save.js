@@ -17,7 +17,7 @@ async function loadSave() {
   const s = cloud && (!local || cloud.ts > local.ts) ? cloud : local; return s && s.v === 1 ? s : null;
 }
 function applySave(s) {
-  WG.seed = G.seed = s.seed; resetChunks(); WG.spawn = pickSpawn(G.seed); WG.tower = towerPos(G.seed, WG.spawn); WG.home = homePos(G.seed, WG.spawn); resetChunks();
+  WG.seed = G.seed = s.seed; resetChunks(); const anchor = pickSpawn(G.seed); WG.spawn = anchor; WG.tower = towerPos(G.seed, anchor); WG.home = homePos(G.seed, anchor); bindSpawnToHome(); resetChunks();
   Object.assign(G, { time: s.time, day: s.day, coins: s.coins, hp: s.hp, food: s.food, inv: (s.inv || []).slice(), sel: s.sel || 0, armor: s.armor || null, kills: s.kills || 0, killsTotal: s.killsTotal || 0,
     quests: s.quests || [], cleared: s.cleared || {}, looted: s.looted || {}, picked: s.picked || {}, gardens: s.gardens || {}, npcs: s.npcs || {}, deaths: s.deaths || {}, everStarted: !!s.everStarted, dead: false, explored: unpackExplored(s.ex), minimap: s.minimap !== false, mapCollapsed: !!s.mapCollapsed, skills: s.skills || {}, skillPts: s.skillPts, wheel: s.wheel || { lastFree: 0, lastAd: 0, seen: 0 }, story: s.story ? { step: s.story.step, intro: s.story.intro, lairSeen: s.story.lairSeen } : { step: 0 }, level: s.level || 1, xp: s.xp || 0, base: s.base || null, traps: s.traps || [], stats: s.stats || {}, ach: s.ach || {} }); baseInit();
   if (G.story.step === 4) G.story.step = 3; // a defence interrupted by reload restarts at the tower (items were spent: give them back)

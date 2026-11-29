@@ -33,8 +33,8 @@ function homeAdBusy() {
 function goHome() {
   const H = WG.home; if (!H || !H.b) return false;
   if (G.scene !== WORLD) exitScene();
-  const b = H.b, p = G.player;
-  p.x = b.x + (b.door || b.w / 2); p.y = b.y + b.h + 16; p.dir = 'up'; p.anim = 'idle';
+  const p = G.player, s = (typeof homeDoorXY === 'function' ? homeDoorXY(H, 16) : null) || [H.b.x + (H.b.door || H.b.w / 2), H.b.y + H.b.h + 16];
+  p.x = s[0]; p.y = s[1]; p.dir = 'up'; p.anim = 'idle';
   G.camSnap = 1; G.camInit = undefined; G.fishing = null;
   preloadChunks(true); syncWorldEnts(); return true;
 }
@@ -56,9 +56,18 @@ function newGame(seed) {
   const kt = G.killsTotal;
   Object.assign(G, { time: 8 * 60, day: 1, coins: 40, hp: 100, food: 100, hurtT: 9, quests: [], inv: new Array(INV_N).fill(null), sel: 0, armor: null, kills: 0, killsTotal: kt,
     shake: 0, flash: 0, fishing: null, cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, dead: false, invuln: 0, parts: [], floats: [], dialog: null });
-  G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; WG.spawn = pickSpawn(G.seed); WG.tower = towerPos(G.seed, WG.spawn); WG.home = homePos(G.seed, WG.spawn); resetChunks(); G.base = null; G.traps = []; baseInit(); G.story = { step: 0 }; G.level = 1; G.xp = 0; G.maxHp = 100;
+  G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; const anchor = pickSpawn(G.seed); WG.spawn = anchor; WG.tower = towerPos(G.seed, anchor); WG.home = homePos(G.seed, anchor); bindSpawnToHome(); resetChunks(); G.base = null; G.traps = []; baseInit(); G.story = { step: 0 }; G.level = 1; G.xp = 0; G.maxHp = 100;
   G.skills = {}; G.skillPts = 0; G.maxHp = 100;
   G.inv[0] = { id: 'bat', n: 1 }; G.inv[1] = { id: 'food', n: 1 }; G.inv[2] = { id: 'water', n: 1 }; G.inv[3] = { id: 'bandage', n: 1 };
-  G.scene = WORLD; G.worldEnts = null; G.ents = []; G.player = spawnEnt({ key: 'player', x: WG.spawn[0], y: WG.spawn[1], kind: 'player', dir: 'down', attackT: 0 });
-  G.explored = new Set(); if (typeof mapResetThumbs === 'function') mapResetThumbs(); G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts(); UI.refresh(); saveNow();
+  G.scene = WORLD; G.worldEnts = null; G.ents = []; G.player = spawnEnt({ key: 'player', x: WG.spawn[0], y: WG.spawn[1], kind: 'player', dir: 'up', attackT: 0 });
+  G.explored = new Set(); if (typeof mapResetThumbs === 'function') mapResetThumbs(); G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts();
+  if (G.player && !boxFree(G.player.x, G.player.y)) {
+    const b = WG.home && WG.home.b, dx = b ? b.x + (b.door || b.w / 2) : G.player.x, dy = b ? b.y + b.h : G.player.y;
+    let found = false;
+    for (const d of [16, 24, 32, 40, 52, 64]) {
+      for (const ox of [0, -12, 12, -24, 24]) { const x = dx + ox, y = dy + d; if (boxFree(x, y)) { G.player.x = WG.spawn[0] = Math.round(x); G.player.y = WG.spawn[1] = Math.round(y); found = true; break; } }
+      if (found) break;
+    }
+  }
+  G.player.dir = 'up'; UI.refresh(); saveNow();
 }

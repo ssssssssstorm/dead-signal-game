@@ -10,7 +10,31 @@ function homePos(seed, spawn) {
     if ([[x0, y - 40], [x1, y - 40], [x0, y + bv.h + 50], [x1, y + bv.h + 50], [x + bv.w / 2, y + bv.h / 2], [gx + 90, y + 50], [x + bv.w / 2, y + bv.h + 30]].some(([px, py]) => bad(px, py))) continue;
     return { b: { id: 'home', x, y, w: bv.w, h: bv.h, door: bv.door, vi: HOME_VI, role: 'home', lit: true }, garden: { x: gx, y: y - 40, w: 180, h: 140 }, x0, x1 };
   }
-  return null;
+  // last-resort cabin just off the anchor so a new game always has a home
+  const x = Math.round(spawn[0] - bv.w / 2), y = Math.round(spawn[1] - bv.h - 48);
+  const gx = x + bv.w + 44, x0 = Math.min(x, gx) - 20, x1 = Math.max(x + bv.w, gx + 180) + 20;
+  return { b: { id: 'home', x, y, w: bv.w, h: bv.h, door: bv.door, vi: HOME_VI, role: 'home', lit: true }, garden: { x: gx, y: y - 40, w: 180, h: 140 }, x0, x1 };
+}
+function homeDoorXY(H, extra = 20) {
+  const b = H && H.b; if (!b) return null;
+  return [b.x + (b.door || b.w / 2), b.y + b.h + extra];
+}
+// stand a few tiles in front of the door, on dry ground, looking at the cabin
+function placeSpawnAtHome(H) {
+  const door = homeDoorXY(H, 0); if (!door) return null;
+  const [dx, dy] = door;
+  for (const d of [20, 16, 24, 28, 32, 12, 40, 48]) for (const ox of [0, -10, 10, -18, 18]) {
+    const x = dx + ox, y = dy + d;
+    if (waterRaw(x, y) > -0.06) continue;
+    if (villageBlock(x, y, 0)) continue;
+    return [Math.round(x), Math.round(y)];
+  }
+  return [Math.round(dx), Math.round(dy + 20)];
+}
+function bindSpawnToHome() {
+  const p = placeSpawnAtHome(WG.home);
+  if (p) WG.spawn = p;
+  return p;
 }
 function inHomeArea(x, y, pad = 0) { const H = WG.home; if (!H) return false; const b = H.b; return x > H.x0 - 10 - pad && x < H.x1 + 10 + pad && y > b.y - 60 - pad && y < b.y + b.h + 60 + pad; }
 function baseInit() { if (!G.base) G.base = { stash: [], up: {}, slept: 0 }; if (!G.base.up) G.base.up = {}; if (!G.base.stash) G.base.stash = []; if (!G.traps) G.traps = []; }
