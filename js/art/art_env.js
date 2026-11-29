@@ -181,9 +181,9 @@ function car(kind, col) {
 }
 // ---------- cave entrance ----------
 function caveMouth() {
-  const W = 150, H = 110;
-  return bake(W, H, W / 2, H - 6, (ctx) => {
-    ctx.translate(W / 2, H - 6);
+  const W = 206, H = 132;
+  return bake(W, H, W / 2, H - 10, (ctx) => {
+    ctx.translate(W / 2, H - 10);
     const r = R.make(91);
     // big rock mass made of boulders back to front
     const boulders = [];
@@ -309,7 +309,7 @@ function shelf() { return bake(30, 34, 15, 31, (ctx) => { ctx.translate(15, 31);
 function stove() { return bake(22, 30, 11, 27, (ctx) => { ctx.translate(11, 27); D.rr(ctx, -9, -20, 18, 20, 1.5, '#3a3634', OUT, 1); D.rr(ctx, -6, -13, 12, 8, 1, '#1a1210', OUT, 0.8); ctx.fillStyle = D.rgrad(ctx, 0, -8, 0, 6, [[0, '#ffb050'], [1, '#802010']]); ctx.fillRect(-5, -12, 10, 6); D.rr(ctx, -2, -28, 4, 9, 0.4, '#2a2624', OUT, 0.8); D.rr(ctx, -9, -21, 18, 3, 0.8, '#4a4644', OUT, 0.8); }); }
 function rug() { return bake(44, 26, 22, 13, (ctx) => { ctx.translate(22, 13); D.rr(ctx, -20, -11, 40, 22, 3, '#7a2e26', OUT, 0.8); D.rr(ctx, -16, -8, 32, 16, 2, null, '#d8a860', 1); D.rr(ctx, -11, -4.5, 22, 9, 1.5, '#5a2420', '#d8a860', 0.6); }); }
 function chest(open = false) { return bake(20, 18, 10, 15, (ctx) => { ctx.translate(10, 15); D.rr(ctx, -8, -9, 16, 9, 1, '#6a4428', OUT, 1); D.line(ctx, [[-8, -5], [8, -5]], '#3a2418', 0.8); if (open) { D.rr(ctx, -8, -16, 16, 7, 1.5, '#7a5030', OUT, 1); D.rr(ctx, -7, -9.5, 14, 3, 0.5, '#1a1008', null); D.ell(ctx, -2, -9.6, 2, 1, '#e8c050', null); } else { D.rr(ctx, -8.5, -13, 17, 5, 2, '#7a5030', OUT, 1); } D.rr(ctx, -1.5, -10, 3, 3, 0.5, '#d8b060', OUT, 0.6); D.rr(ctx, -8, -9, 1.5, 9, 0.3, '#8a8680', null); D.rr(ctx, 6.5, -9, 1.5, 9, 0.3, '#8a8680', null); }); }
-function traderStall() { return bake(70, 56, 35, 52, (ctx) => { ctx.translate(35, 52);
+function traderStall() { return bake(74, 66, 37, 60, (ctx) => { ctx.translate(37, 60);
   // cart wheels: left and right (near axle), plus a slightly smaller far-side hint on the right
   const wheel = (x, y, r) => { D.ell(ctx, x, y, r, r, '#2a1c12', OUT, 1.6); D.ell(ctx, x, y, r * 0.62, r * 0.62, '#8a6a48', '#6a4a2e', 1.1); D.line(ctx, [[x - r, y], [x + r, y]], '#6a4a2e', 0.7); D.line(ctx, [[x, y - r], [x, y + r]], '#6a4a2e', 0.7); D.ell(ctx, x, y, 1.1, 1.1, '#3a2a1c', OUT, 0.6); };
   wheel(-22, -5.2, 6.2); wheel(22, -5.2, 6.2);

@@ -28,9 +28,9 @@ function wheelAdReady() {
 }
 function wheelWaitMs() {
   const w = wheelEnsure(), now = Date.now();
-  if (wheelFreeReady() || wheelAdReady()) return 0;
   if (now < w.lastFree) return WHEEL_DAY;
-  return Math.max(0, (w.lastFree || now) + WHEEL_DAY - now);
+  if (!w.lastFree || now >= w.lastFree + WHEEL_DAY) return 0;
+  return w.lastFree + WHEEL_DAY - now;
 }
 function wheelFmt(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -64,9 +64,12 @@ const WHEEL = {
   start(viaAd, res) {
     const n = WHEEL_PRIZES.length, slice = TAU / n;
     // pointer at the top; sector i occupies [ -PI/2 - (i+1)*slice, -PI/2 - i*slice ) in screen space if wheel angle is added
-    const turns = 5 + Math.random() * 2;
-    const target = turns * TAU + (n - res.i) * slice - slice / 2;
-    WHEEL.spin = { t0: performance.now(), dur: 3400, from: (WHEEL.ang || 0) % TAU, to: target, res, viaAd };
+    // Integer turns only: a fractional turns value would shift the landing sector.
+    const from = WHEEL.ang || 0;
+    const landing = -((res.i + 0.5) * slice);
+    let dest = Math.floor(from / TAU) * TAU + landing;
+    while (dest < from + 5 * TAU) dest += TAU;
+    WHEEL._last = res; WHEEL.spin = { t0: performance.now(), dur: 3400, from, to: dest, res, viaAd };
     WHEEL.lastTick = -1; ev('wheel');
   },
   ang: 0,
@@ -92,9 +95,9 @@ const WHEEL = {
   tickHud() {
     const free = wheelFreeReady(), ad = wheelAdReady(), wait = wheelWaitMs();
     const spin = UI.$('#wh-spin'), adb = UI.$('#wh-ad'), cd = UI.$('#wh-cd');
-    if (spin) { spin.disabled = !free || !!WHEEL.spin; spin.textContent = free ? T('whSpin') : (T('whWait') + ' · ' + wheelFmt(wait)); }
-    if (adb) { adb.disabled = !ad || !!WHEEL.spin; adb.style.display = (ad || (!free && wait > 0 && !wheelFreeReady())) ? '' : (ad ? '' : (free ? 'none' : '')); adb.textContent = T('whAd'); }
-    if (cd) cd.textContent = free ? T('whReady') : (ad ? T('whAdHint') : (T('whCd') + ' ' + wheelFmt(wait)));
+    if (spin) { spin.disabled = !free || !!WHEEL.spin; spin.textContent = WHEEL.spin ? T('whSpin') + '…' : (free ? T('whSpin') : (T('whWait') + ' · ' + wheelFmt(wait))); }
+    if (adb) { adb.disabled = !ad || !!WHEEL.spin; adb.style.display = (!free || WHEEL.spin) ? '' : 'none'; adb.textContent = T('whAd'); }
+    if (cd) cd.textContent = WHEEL.spin ? T('whSpin') + '…' : (free ? T('whReady') : (ad ? T('whAdHint') : (T('whCd') + ' ' + wheelFmt(wait))));
   },
   paint() {
     const cv = UI.$ && UI.$('#wh-cv'); if (!cv) return;
@@ -114,16 +117,19 @@ const WHEEL = {
       x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R * 0.9, a0, a1); x.closePath();
       x.fillStyle = WHEEL_COLORS[i]; x.fill();
       x.strokeStyle = 'rgba(240,220,170,.35)'; x.lineWidth = Math.max(1, W * 0.006); x.stroke();
-      // tape label
-      x.save(); x.rotate(a0 + slice / 2); x.translate(0, -R * 0.62);
-      const tw = R * 0.46, th = R * 0.16;
-      x.fillStyle = i % 2 ? '#e8d9b0' : '#efe4c4'; x.translate(-tw / 2, -th / 2);
-      x.rotate(-0.04); x.fillRect(0, 0, tw, th);
-      x.strokeStyle = 'rgba(40,24,8,.25)'; x.lineWidth = 1; x.strokeRect(0.5, 0.5, tw - 1, th - 1);
-      x.fillStyle = '#2a1c10'; x.font = '700 ' + Math.round(R * 0.085) + 'px Oswald,sans-serif';
+      // tape label: canvas angle 0 is +X, so place with cos/sin, not rotate-then-up (that was 90° off).
+      const mid = a0 + slice / 2, rr = R * 0.62;
+      x.save(); x.translate(Math.cos(mid) * rr, Math.sin(mid) * rr);
+      let rot = mid + Math.PI / 2; if (Math.sin(rot) > 0.15) rot += Math.PI;
+      x.rotate(rot);
+      const tw = R * 0.50, th = R * 0.16;
+      x.fillStyle = i % 2 ? '#e8d9b0' : '#efe4c4';
+      x.fillRect(-tw / 2, -th / 2, tw, th);
+      x.strokeStyle = 'rgba(40,24,8,.25)'; x.lineWidth = 1; x.strokeRect(-tw / 2 + 0.5, -th / 2 + 0.5, tw - 1, th - 1);
+      x.fillStyle = '#2a1c10'; x.font = '700 ' + Math.round(R * 0.08) + 'px Oswald,sans-serif';
       x.textAlign = 'center'; x.textBaseline = 'middle';
       const label = T('wh_' + WHEEL_PRIZES[i].id);
-      x.fillText(label, tw / 2, th / 2 + 1, tw - 6);
+      x.fillText(label, 0, 1, tw - 6);
       x.restore();
     }
     // hub

@@ -22,7 +22,7 @@ function bakeInterior() {
   ENV.ammoBox = bake(20, 14, 10, 12, (c) => { c.translate(10, 12); D.rr(c, -8, -10, 16, 10, 1, '#4a5a3a', OUT, 1); D.rr(c, -8, -10, 16, 3, 0.6, '#5a6a46', OUT, 0.6); D.rr(c, -3, -6, 6, 3, 0.4, '#d8c070', null); });
   ENV.gunrack = bake(36, 30, 18, 28, (c) => { c.translate(18, 28); D.rr(c, -16, -26, 32, 22, 1, '#5a4030', OUT, 1); for (let i = 0; i < 3; i++) { const x = -10 + i * 10; D.rr(c, x - 1.5, -24, 3, 18, 0.6, '#2a2a2e', OUT, 0.6); D.rr(c, x - 2, -10, 4, 5, 0.8, '#6a4a2e', OUT, 0.6); } });
   // radio tower (main story): steel lattice mast on a concrete pad, dish and red beacon
-  ENV.tower = bake(96, 152, 48, 142, (c) => { c.translate(48, 142);
+  ENV.tower = bake(96, 164, 48, 154, (c) => { c.translate(48, 154);
     D.rr(c, -40, -12, 80, 18, 3, '#7e7c76', OUT, 1.2); D.rr(c, -40, -12, 80, 5, 2, '#96948c', null);
     const H = 116, L = (y) => -30 + (30 - 5) * (y / H), Rr = (y) => -L(y); const leg = '#8a3a2a', leg2 = '#c8c4bc';
     for (let k = 0; k < 6; k++) { const y0 = -k * H / 6, y1 = -(k + 1) * H / 6, a = (-y0) , b = (-y1); const col = k % 2 ? leg2 : leg;
