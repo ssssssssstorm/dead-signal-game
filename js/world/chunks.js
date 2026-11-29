@@ -5,7 +5,7 @@ const ckey = (cx, cy) => cx + ',' + cy;
 function getChunk(cx, cy) { return CH.map.get(ckey(cx, cy)); }
 function chunkAt(x, y) { return CH.map.get(ckey(Math.floor(x / CS), Math.floor(y / CS))); }
 function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); CH.map.set(k, c); } c.used = performance.now(); return c; }
-function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof ambReset === "function") ambReset(); }
+function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (WG) WG.starterLair = undefined; if (typeof ambReset === "function") ambReset(); }
 // world collision: unknown (not generated) chunks are solid so nothing walks off the generated area
 function worldSolid(x, y) { const c = chunkAt(x, y); if (!c) return true; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] !== 0; }
 function worldWater(x, y) { const c = chunkAt(x, y); if (!c) return false; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] === 2; }
@@ -209,6 +209,15 @@ function buildSite(c, s, h) {
     h.prop(ENV.crate, x + 30, y + 20, { rect: [-6, -6, 12, 6] }); h.prop(ENV.barrelRed, x - 30, y + 18, { r: 5 }); h.prop(ENV.crate2, x + 44, y + 26, { rect: [-6, -6, 12, 6] });
     h.inter({ k: 'loot', id: s.id + 'cr', table: 'human', camp: 1, x: x + 30, y: y + 26, lab: 'open', n: 3 });
     if (h.inC(x, y)) for (let k = 0; k < 3; k++) c.spawns.push({ key: 'bandit', x: x + (k - 1) * 40, y: y + 40 + (k % 2) * 16, kind: 'enemy', wander: 50, id: s.id + 'e' + k });
+  } else if (s.type === 'lair') {
+    const x = s.x, y = s.y;
+    if (h.inC(x, y)) { c.paint.push({ k: 'clearing', x, y, rx: 120, ry: 86, burn: 1, lair: 1 }); c.lights.push({ x, y: y - 8, rad: 130, col: [180, 40, 30], k: 0.35 }); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, rx = 88 * Math.cos(a), ry = 62 * Math.sin(a); h.prop(ENV.rocks[k % 5], x + rx, y + ry, { r: ENV.rocks[k % 5].w * 0.38 }); }
+    if (ENV.skull) { h.prop(ENV.skull, x - 28, y + 36, { shadow: 6 }); h.prop(ENV.skull, x + 34, y + 28, { shadow: 6 }); h.prop(ENV.skull, x + 10, y - 44, { shadow: 6 }); }
+    h.prop(ENV.sign, x, y + 78, { rect: [-8, -4, 16, 6] });
+    const ch = h.prop(ENV.chest, x + 48, y + 8, { rect: [-8, -8, 16, 8], chestId: s.id + 'ch' });
+    h.inter({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', camp: 1, x: x + 48, y: y + 16, lab: 'open', n: 3, chest: ch || 1 });
+    if (h.inC(x, y)) c.spawns.push({ key: 'boss', x, y: y - 8, kind: 'enemy', wander: 28, id: s.id + 'boss', mini: s.mini ? 1 : 0, guard: s.id });
   }
 }
 function wildSpawns(c, r, inC) {

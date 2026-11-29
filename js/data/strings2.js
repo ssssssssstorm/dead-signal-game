@@ -96,6 +96,8 @@ Object.assign(STR.ru, {
   whTitle: 'Колесо призов', whSpin: 'Крутить', whWait: 'Следующий спин', whAd: 'Крутить за рекламу',
   whAdHint: 'Ещё один спин сегодня после рекламы', whReady: 'Спин готов', whPrize: 'Приз',
   whNone: 'Спин недоступен', whCd: 'через',
+  whs_c25: '25¢', whs_c80: '80¢', whs_med: 'Аптечка', whs_food: 'Еда', whs_ammo: 'Патроны',
+  whs_rare: 'Редкое', whs_vrare: 'Джекпот', whs_xp: '+80 XP',
   wh_c25: '25 монет', wh_c80: '80 монет', wh_med: 'Аптечка', wh_food: 'Еда и вода',
   wh_ammo: 'Патроны', wh_rare: 'Редкая вещь', wh_vrare: 'Очень редкая вещь', wh_xp: '+80 опыта'
 });
@@ -123,6 +125,8 @@ Object.assign(STR.en, {
   whTitle: 'Prize wheel', whSpin: 'Spin', whWait: 'Next spin', whAd: 'Spin for an ad',
   whAdHint: 'One extra spin today after a rewarded ad', whReady: 'Spin ready', whPrize: 'Prize',
   whNone: 'Spin unavailable', whCd: 'in',
+  whs_c25: '25¢', whs_c80: '80¢', whs_med: 'Kit', whs_food: 'Food', whs_ammo: 'Ammo',
+  whs_rare: 'Rare', whs_vrare: 'Jackpot', whs_xp: '+80 XP',
   wh_c25: '25 coins', wh_c80: '80 coins', wh_med: 'Medkit', wh_food: 'Food and water',
   wh_ammo: 'Ammo', wh_rare: 'Rare item', wh_vrare: 'Very rare item', wh_xp: '+80 XP'
 });
@@ -132,4 +136,15 @@ Object.assign(STR.ru, {
 });
 Object.assign(STR.en, {
   npcHelp: 'Help!', npcBark: 'Woof!', npcDefend: 'Back off!', npcDown: 'Knocked out', npcThanks: 'Thanks for the rescue!'
+});
+
+Object.assign(STR.ru, {
+  bossNear: 'Рядом опасный противник!', bossNight: 'Ночной охотник вышел на след!',
+  st_lair: 'Найти логово рядом', st_lair_ok: 'Логово найдено',
+  lairName: 'Логово', miniNear: 'Элитный страж рядом!'
+});
+Object.assign(STR.en, {
+  bossNear: 'A dangerous foe is nearby!', bossNight: 'A night hunter is on your trail!',
+  st_lair: 'Find the nearby lair', st_lair_ok: 'Lair found',
+  lairName: 'Lair', miniNear: 'An elite guardian is nearby!'
 });

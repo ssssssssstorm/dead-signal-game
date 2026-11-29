@@ -118,7 +118,7 @@ function buildCave(s) {
   S.inter.push({ k: 'exit', x: ex * U + U / 2, y: (CHc - 2) * U + 4, lab: 'exit' });
   S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 120, col: [170, 190, 220], k: 0.7 });
   // chest at the far end
-  const [fx, fy] = P(far); const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: 3, chest: ch });
+  const [fx, fy] = P(far); const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: s.boss || s.mini ? 4 : 3, chest: ch });
   // decor: glowing mushrooms, rocks
   const fl = floor.filter(c => c[2] > 6);
   for (let k = 0; k < 16; k++) { const c = r.pick(fl), [px, py] = P(c); if (sceneSolidAt(S, px, py + 4)) continue; if (k < 9) { scProp(S, ENV.mush[k % 2], px + r.range(-4, 4), py, { shadow: 0, glow: 1 }); S.lights.push({ x: px, y: py - 3, rad: 46, col: [120, 255, 160], k: 0.55, shroom: 1 }); } else scProp(S, ENV.rocks[r.int(1, 3)], px, py, { r: 4 }); }
@@ -127,7 +127,7 @@ function buildCave(s) {
   if (!cleared) {
     const pool = ['zombie', 'zombie', 'mutant', 'mutdog', 'wolf', 'bear', 'mutant'];
     const n = r.int(4, 7); for (let k = 0; k < n; k++) { const c = r.pick(fl.filter(c => c[2] > 12)) || far; const [px, py] = P(c); S.spawns.push({ key: r.pick(pool), x: px, y: py, kind: 'enemy', wander: 40, id: s.id + 'e' + k, guard: s.id }); }
-    if (s.boss) S.spawns.push({ key: 'boss', x: fx, y: fy - 20, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id });
+    S.spawns.push({ key: s.mini && !s.boss ? 'boss' : 'boss', x: fx, y: fy - 20, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id, mini: s.mini ? 1 : 0 });
   }
   S.amb = () => [0.11, 0.12, 0.15]; S.dark = 1;
   return S;

@@ -43,6 +43,7 @@ function completeQuest(q) {
 }
 // compass target for the HUD: where to go for the first active quest that has a place
 function questTarget() {
+  if (G.story && !G.story.lairSeen && G.player && typeof nearestHuntSite === 'function') { const h = nearestHuntSite(G.player.x, G.player.y, 5000); if (h) return { x: h.x, y: h.y, story: 1 }; }
   const st = storyTarget(); if (st && G.story.step >= 3) return st;
   for (const q of G.quests) { if (q.done) continue; const Q = QBY[q.id];
     if (Q.t === 'clear' && q.target) return { x: q.target.x, y: q.target.y, q };

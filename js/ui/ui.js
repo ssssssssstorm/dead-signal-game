@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.7.1';
+const GAME_VER = 'v1.7.2';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -159,6 +159,10 @@ const UI = {
     if (UI.dlgPortrait) UI.drawPortrait();
     if (typeof MAP !== 'undefined') MAP.frame();
     if (typeof WHEEL !== 'undefined') WHEEL.frame();
+    if (G.started && G.player) {
+      const foe = G.ents.find(e => e.kind === 'enemy' && !e.dead && ((e.def && e.def.boss) || e.elite) && Math.hypot(e.x - G.player.x, e.y - G.player.y) < 280);
+      if (foe && UI._bossHint !== foe.id) { UI._bossHint = foe.id; ev('roar', foe.x, foe.y, { key: 'boss' }); UI.toast(T(foe.mini || foe.elite && !foe.def.boss ? 'miniNear' : 'bossNear'), 'red'); }
+    }
   },
   // ---------- dialog ----------
   dialog(name, text, opts, key) { const d = UI.$('#dialog'); d.classList.add('open'); G.dialog = { opts }; d.querySelector('.dn').innerHTML = glyphs(name); d.querySelector('.db').innerHTML = ''; UI.dlgPortrait = key; UI.typeText(d.querySelector('.dt'), text);

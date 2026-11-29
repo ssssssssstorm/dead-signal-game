@@ -81,8 +81,8 @@ function makeVillage(i, j) {
   { const [sx, sy] = quads[1]; for (let d = 170; d < 460 && !V.camp; d += 25) { const x = cx + sx * d, y = cy + sy * d * 0.8; if (roadDist(x, y) > 140 && roadDist(x + 110, y) > 70 && roadDist(x - 100, y) > 70) V.camp = { x, y }; }
     if (!V.camp) V.camp = { x: cx + sx * 460, y: cy + sy * 370 }; addB(sx, sy, 120); }
   // houses
-  for (const q of [quads[2], quads[3]]) { addB(q[0], q[1], 80); if (r() < 0.85) addB(q[0], q[1], 260); }
-  if (r() < 0.5) addB(quads[1][0], quads[1][1], 380);
+  for (const q of [quads[2], quads[3]]) { addB(q[0], q[1], 80); if (r() < 0.62) addB(q[0], q[1], 260); }
+  if (r() < 0.32) addB(quads[1][0], quads[1][1], 380);
   if (V.buildings.length < 3) addB(quads[0][0], quads[0][1], 420);
   // roles: one trader, civilians, sometimes a bandit or zombie house
   const roles = ['trader', 'civ']; if (r() < 0.5) roles.push(r() < 0.6 ? 'bandit' : 'zombie'); roles.push('civ'); if (V.buildings.length >= 4 && r() < 0.75) roles.push('trader'); while (roles.length < V.buildings.length) roles.push(r() < 0.65 ? 'civ' : 'empty');
@@ -100,21 +100,84 @@ function villagesNear(x, y, rad = 700) { const out = []; const i0 = Math.round(x
 function villageBlock(x, y, pad) { const i = Math.round(x / RS), j = Math.round(y / RS); if (Math.abs(x - i * RS) > 900 || Math.abs(y - j * RS) > 900) return 0; const v = village(i, j); if (!v) return 0; const d = Math.hypot(x - v.x, y - v.y); return d < v.r + pad ? 1 - d / (v.r + pad) * 0.6 : 0; }
 WG.vNear = (x, y) => villageBlock(x, y, 0) > 0;
 
-// ---------- one site per chunk outside villages: cave, cabin, bandit camp ----------
+// ---------- sites per chunk outside villages: caves, cabins, camps, surface boss lairs ----------
 const SCACHE = new Map();
+function siteSpot(cx, cy) { return [(cx + 0.5) * CS + (hsh(cx, cy, 13) - 0.5) * 200, (cy + 0.5) * CS + (hsh(cx, cy, 14) - 0.5) * 200]; }
+function siteLandOK(x, y) {
+  if (villageBlock(x, y, 260)) return false;
+  if (waterRaw(x, y) >= -0.07 || waterRaw(x, y - 80) >= -0.05) return false;
+  if (roadDist(x, y) <= 130) return false;
+  if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 460) return false;
+  if (WG.home && inHomeArea(x, y, 260)) return false;
+  if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 200) return false;
+  return true;
+}
+function markGuardian(s) {
+  const d = WG.spawn ? Math.hypot(s.x - WG.spawn[0], s.y - WG.spawn[1]) : 2500;
+  if (s.starter || d < 1800) { s.mini = 1; s.boss = 0; } else { s.boss = 1; s.mini = 0; }
+  return s;
+}
+function mkCave(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type: 'cave', x, y, id: 'c' + cx + '_' + cy }, extra)); }
+function mkLair(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type: 'lair', x, y, id: 'l' + cx + '_' + cy }, extra)); }
+function mkCabin(cx, cy, x, y) {
+  const vi = (hsh(cx, cy, 16) * BVAR.length) | 0, bv = BVAR[vi], hr = hsh(cx, cy, 17);
+  return { type: 'cabin', x, y, id: 's' + cx + '_' + cy, b: { id: 's' + cx + '_' + cy, x: Math.round(x - bv.w / 2), y: Math.round(y - bv.h), w: bv.w, h: bv.h, door: bv.door, vi, role: hr < 0.3 ? 'bandit' : hr < 0.52 ? 'zombie' : hr < 0.78 ? 'civ' : hr < 0.86 ? 'trader' : 'empty', lit: hr > 0.52 } };
+}
+// guaranteed cave every 5 chunks (~40–50 s walk) and a lair every 8, picking the first valid cell in the block
+function latticeAnchor(cx, cy, n, salt) {
+  const gx = Math.floor(cx / n), gy = Math.floor(cy / n);
+  let best = null;
+  const off = (hsh(gx, gy, salt) * n * n) | 0;
+  for (let t = 0; t < n * n; t++) {
+    const idx = (t + off) % (n * n), i = idx % n, j = (idx / n) | 0;
+    const ax = gx * n + i, ay = gy * n + j, [x, y] = siteSpot(ax, ay);
+    if (siteLandOK(x, y)) { best = [ax, ay, x, y]; break; }
+  }
+  return best && best[0] === cx && best[1] === cy ? best : null;
+}
+function starterLair() {
+  if (WG.starterLair !== undefined) return WG.starterLair;
+  if (!WG.spawn) return null;
+  const [sx, sy] = WG.spawn, r = R.make(((WG.seed || G.seed || 1) ^ 0xB055) >>> 0);
+  for (let k = 0; k < 90; k++) {
+    const a = r() * TAU, d = r.range(720, 1400), x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d;
+    if (!siteLandOK(x, y)) continue;
+    const cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+    return (WG.starterLair = mkLair(cx, cy, x, y, { starter: 1, id: 'lair0' }));
+  }
+  const x = sx + 1100, y = sy + 200, cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+  return (WG.starterLair = mkLair(cx, cy, x, y, { starter: 1, id: 'lair0' }));
+}
 function site(cx, cy) {
   const key = cx + ',' + cy; if (SCACHE.has(key)) return SCACHE.get(key);
-  let s = null; const h = hsh(cx, cy, 10), x = (cx + 0.5) * CS + (hsh(cx, cy, 13) - 0.5) * 200, y = (cy + 0.5) * CS + (hsh(cx, cy, 14) - 0.5) * 200;
-  if (h < 0.34 && !villageBlock(x, y, 260) && waterRaw(x, y) < -0.07 && waterRaw(x, y - 80) < -0.05 && roadDist(x, y) > 130 && !(WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 260) && !(WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 460) && !(WG.home && inHomeArea(x, y, 260))) {
-    const b = biome(x, y);
-    if (h < 0.11 + b.rocky * 0.08 && (b.rocky > 0.25 || b.forest > 0.4)) s = { type: 'cave', x, y, id: 'c' + cx + '_' + cy, boss: hsh(cx, cy, 15) < 0.3 };
-    else if (h < 0.24) { const vi = (hsh(cx, cy, 16) * BVAR.length) | 0, bv = BVAR[vi]; const hr = hsh(cx, cy, 17); s = { type: 'cabin', x, y, id: 's' + cx + '_' + cy, b: { id: 's' + cx + '_' + cy, x: Math.round(x - bv.w / 2), y: Math.round(y - bv.h), w: bv.w, h: bv.h, door: bv.door, vi, role: hr < 0.3 ? 'bandit' : hr < 0.52 ? 'zombie' : hr < 0.78 ? 'civ' : hr < 0.86 ? 'trader' : 'empty', lit: hr > 0.52 } }; }
-    else if (h < 0.31) s = { type: 'camp', x, y, id: 'k' + cx + '_' + cy };
+  let s = null;
+  const sl = starterLair();
+  if (sl && Math.floor(sl.x / CS) === cx && Math.floor(sl.y / CS) === cy) s = sl;
+  else {
+    const caveAt = latticeAnchor(cx, cy, 5, 23);
+    const lairAt = !caveAt ? latticeAnchor(cx, cy, 8, 29) : null;
+    const [x, y] = siteSpot(cx, cy);
+    if (caveAt) s = mkCave(cx, cy, caveAt[2], caveAt[3]);
+    else if (lairAt) s = mkLair(cx, cy, lairAt[2], lairAt[3]);
+    else if (siteLandOK(x, y)) {
+      const h = hsh(cx, cy, 10);
+      // extra random caves on top of the lattice, fewer wilderness cabins than before
+      if (h < 0.15) s = mkCave(cx, cy, x, y);
+      else if (h < 0.21) s = mkCabin(cx, cy, x, y);
+      else if (h < 0.26) s = { type: 'camp', x, y, id: 'k' + cx + '_' + cy };
+      else if (h < 0.29) s = mkLair(cx, cy, x, y);
+    }
   }
   SCACHE.set(key, s); return s;
 }
-function siteBlock(x, y, pad = 0) { const cx = Math.floor(x / CS), cy = Math.floor(y / CS); for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (!s) continue; const r = s.type === 'cave' ? 110 : s.type === 'cabin' ? 130 : 90; if (Math.hypot(x - s.x, (y - s.y) * (s.type === 'cabin' ? 1.2 : 1)) < r + pad) return true; } return false; }
+function siteBlock(x, y, pad = 0) { const cx = Math.floor(x / CS), cy = Math.floor(y / CS); for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (!s) continue; const r = s.type === 'cave' ? 110 : s.type === 'cabin' ? 130 : s.type === 'lair' ? 140 : 90; if (Math.hypot(x - s.x, (y - s.y) * (s.type === 'cabin' ? 1.2 : 1)) < r + pad) return true; } return false; }
 function sitesNear(x, y, rad) { const out = []; const n = Math.ceil(rad / CS); const cx = Math.floor(x / CS), cy = Math.floor(y / CS); for (let j = cy - n; j <= cy + n; j++) for (let i = cx - n; i <= cx + n; i++) { const s = site(i, j); if (s && Math.hypot(s.x - x, s.y - y) < rad) out.push(s); } return out; }
+function nearestHuntSite(x, y, rad = 5000) {
+  const sl = starterLair();
+  if (sl && Math.hypot(sl.x - x, sl.y - y) < rad) return sl;
+  const list = sitesNear(x, y, rad).filter(s => s.type === 'cave' || s.type === 'lair').sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  return list[0] || sl || null;
+}
 
 // ---------- scatter grids (trees, rocks, bushes, decor) ----------
 // blocked: land that must stay clear (water + shore, roads, villages, sites)

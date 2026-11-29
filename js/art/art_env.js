@@ -132,6 +132,7 @@ function boat() { return bake(52, 24, 26, 14, (ctx) => { ctx.translate(26, 14); 
   for (const x of [-9, 4]) D.rr(ctx, x - 1.6, -5.4, 3.2, 10.4, 0.5, '#8a6440', OUT, 0.7);
   D.line(ctx, [[-14, 1], [-26, 8]], OUT, 1.8); D.line(ctx, [[-14, 1], [-26, 8]], '#a87c50', 1); D.ell(ctx, -27, 8.6, 2.4, 1.2, '#a87c50', OUT, 0.6, 0.5);
   D.ell(ctx, 13, 0, 3, 2, 'rgba(60,80,80,0.6)', null); }); }
+function skullProp() { return bake(18, 16, 9, 15, (ctx) => { ctx.translate(9, 15); D.ell(ctx, 0, -8, 5.2, 4.6, '#e8e0d4', OUT, 0.9); D.ell(ctx, -2.1, -8.2, 1.3, 1.5, '#1a1210', null); D.ell(ctx, 2.1, -8.2, 1.3, 1.5, '#1a1210', null); D.rr(ctx, -3.2, -4.2, 6.4, 3.2, 0.8, '#d8d0c4', OUT, 0.7); for (let i = 0; i < 3; i++) D.line(ctx, [[-2 + i * 2, -3.8], [-2 + i * 2, -1.6]], '#2a1a12', 0.7); }); }
 function signBoard() { return bake(26, 30, 13, 28, (ctx) => { ctx.translate(13, 28); D.rr(ctx, -9, -20, 2, 20, 0.4, PAL.woodD, OUT, 0.8); D.rr(ctx, 7, -20, 2, 20, 0.4, PAL.woodD, OUT, 0.8); D.rr(ctx, -11, -24, 22, 11, 1, '#9a7448', OUT, 1); D.line(ctx, [[-8, -20.5], [7, -20.5]], '#3a2a1a', 0.9); D.line(ctx, [[-8, -17.5], [4, -17.5]], '#3a2a1a', 0.9); D.line(ctx, [[-8, -15], [6, -15]], '#3a2a1a', 0.7); }); }
 function well() { return bake(26, 34, 13, 30, (ctx) => { ctx.translate(13, 30); D.rr(ctx, -9, -10, 18, 10, 2, '#7a7670', OUT, 1); for (let i = 0; i < 4; i++) D.line(ctx, [[-9, -7.5 + i * 2.5], [9, -7.5 + i * 2.5]], 'rgba(0,0,0,0.25)', 0.5); D.ell(ctx, 0, -10, 9, 3.4, '#8a8680', OUT, 1); D.ell(ctx, 0, -10, 6.5, 2.2, '#10181c', null);
   D.rr(ctx, -8.5, -26, 1.8, 16, 0.4, PAL.woodD, OUT, 0.8); D.rr(ctx, 6.7, -26, 1.8, 16, 0.4, PAL.woodD, OUT, 0.8); D.blob(ctx, [[-12, -24], [0, -31], [12, -24], [10, -22], [0, -28], [-10, -22]], '#6a4a30', OUT, 1); D.line(ctx, [[-7, -20], [7, -20]], OUT, 1.6); D.line(ctx, [[-7, -20], [7, -20]], PAL.wood, 0.9); D.line(ctx, [[0, -20], [0, -14]], '#a8946a', 0.4); D.rr(ctx, -1.6, -14.5, 3.2, 3, 0.4, '#7a5a3a', OUT, 0.6); }); }
@@ -336,7 +337,7 @@ function bakeAllEnv() {
   ENV.hay = hay(); ENV.trough = trough(); ENV.doghouse = doghouse(); ENV.crate = crate(); ENV.crate2 = crate('#6a5a40'); ENV.barrel = barrel(); ENV.barrelFire = barrel('#5a4a40', true); ENV.barrelRed = barrel('#8a3a2a');
   ENV.lantern = lanternPost(); ENV.firepit = campfirePit(); ENV.woodpile = woodpile(); ENV.tent = tent(); ENV.tent2 = tent('#7a5a3a');
   ENV.reeds = [reed(1), reed(2), reed(3)]; ENV.tufts = [grassTuft(1), grassTuft(2, '#6a7a3a'), grassTuft(3, '#4a6a34'), bigTuft(4, '#5a7a3a'), bigTuft(5, '#7a7a40')]; ENV.mush = [mushroomDecor(1), mushroomDecor(2)]; ENV.lilies = [lily(1), lily(2), lily(3), lily(4)];
-  ENV.pier = pier(84); ENV.boat = boat(); ENV.sign = signBoard(); ENV.well = well(); ENV.clothes = clothesline();
+  ENV.pier = pier(84); ENV.boat = boat(); ENV.sign = signBoard(); ENV.skull = skullProp(); ENV.well = well(); ENV.clothes = clothesline();
   ENV.cars = { sedan: car('sedan', '#8a3a32'), pickup: car('pickup', '#4a6a8a'), van: car('van', '#c8c4b8'), burnt: car('burnt', '#3a3230'), hatch: car('sedan', '#5a7a5a') };
   ENV.cave = caveMouth();
   ENV.bed = bed(); ENV.table = table(); ENV.shelf = shelf(); ENV.stove = stove(); ENV.rug = rug(); ENV.chest = chest(false); ENV.chestOpen = chest(true); ENV.stall = traderStall();

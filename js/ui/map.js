@@ -118,6 +118,7 @@ function mapPoi(wx, wy, rad, all) {
     if (all && !mapHas(cx, cy)) continue;
     const s = site(cx, cy); if (!s) continue;
     if (s.type === 'cave' && (all || inR(s.x, s.y))) out.push({ k: 'cave', x: s.x, y: s.y });
+    if (s.type === 'lair' && (all || inR(s.x, s.y))) out.push({ k: 'lair', x: s.x, y: s.y });
     if (s.type === 'camp' && (all || inR(s.x, s.y))) out.push({ k: 'camp', x: s.x, y: s.y });
     if (s.type === 'cabin' && s.b && s.b.role === 'trader') { const x = s.b.x + s.b.w / 2, y = s.b.y + s.b.h; if (all || inR(x, y)) out.push({ k: 'trader', x, y }); }
   }
@@ -145,6 +146,12 @@ function mapIcon(ctx, k, x, y, s) {
   } else if (k === 'camp') {
     ctx.fillStyle = '#c06030'; ctx.strokeStyle = '#2a1208'; ctx.lineWidth = 0.8;
     ctx.moveTo(0, -s * 0.75); ctx.lineTo(s * 0.8, s * 0.55); ctx.lineTo(-s * 0.8, s * 0.55); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (k === 'lair') {
+    ctx.fillStyle = '#d8d0c4'; ctx.strokeStyle = '#2a1008'; ctx.lineWidth = 0.8;
+    ctx.arc(0, -s * 0.15, s * 0.42, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.fillStyle = '#1a0c08';
+    ctx.arc(-s * 0.16, -s * 0.2, s * 0.1, 0, TAU); ctx.arc(s * 0.16, -s * 0.2, s * 0.1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-s * 0.35, s * 0.15); ctx.quadraticCurveTo(0, s * 0.85, s * 0.35, s * 0.15); ctx.fillStyle = '#c8c0b4'; ctx.fill(); ctx.stroke();
   } else if (k === 'quest') {
     const pulse = 0.75 + Math.sin((G.t || 0) * 6) * 0.25;
     ctx.fillStyle = '#ff4a3a'; ctx.strokeStyle = '#4a0808'; ctx.lineWidth = 0.9;
@@ -273,6 +280,12 @@ function mapDrawPlaces(ctx, x0, y0, x1, y1, scale) {
       const x = (s.x - x0) * scale, y = (s.y - y0) * scale, r = Math.max(3, 10 * scale);
       ctx.fillStyle = '#4a4e52'; ctx.strokeStyle = '#1a1814'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.4); ctx.lineTo(x - r * 0.2, y - r * 0.7); ctx.lineTo(x + r * 0.35, y - r * 0.15); ctx.lineTo(x + r, y + r * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    if (s.type === 'lair') {
+      const x = (s.x - x0) * scale, y = (s.y - y0) * scale, r = Math.max(3, 8 * scale);
+      ctx.fillStyle = 'rgba(160,40,30,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 1.1, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#d8d0c4'; ctx.strokeStyle = '#2a1008'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 0.55, 0, TAU); ctx.fill(); ctx.stroke();
     }
   }
   ctx.restore();

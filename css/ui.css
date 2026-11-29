@@ -505,15 +505,27 @@ body.narrow:not(.touch) #toasts{bottom:7.8em}
 .skpips i.on{background:#d07020;box-shadow:0 0 0 1px #f0c070 inset}
 .skpips span{font:700 .72em var(--stamp);margin-left:.25em;color:#5a4030}
 .skfoot{margin-top:.55em;display:flex;justify-content:flex-end}
-#wheelp.panel{width:min(26em,96vw);background:var(--tx-wood),#5a3e26;color:#f0e2c0}
-#wheelp .pbody{margin:.2em .8em .9em;display:flex;justify-content:center}
-.wh-wrap{display:flex;flex-direction:column;align-items:center;gap:.5em;width:100%}
-#wh-cv{width:min(18em,72vw);height:min(18em,72vw);max-height:min(18em,58vh);display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
-.wh-cd{font:italic 1.05em var(--hand);color:#f0e2c0;text-align:center}
-.wh-acts{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center;width:100%}
-.wh-acts .btn{flex:1 1 8em}
+#wheelp.panel{width:min(26em,96vw);max-height:92vh;background:var(--tx-wood),#5a3e26;color:#f0e2c0}
+#wheelp .pbody{margin:.2em .8em .7em;display:flex;justify-content:center;overflow:auto;min-height:0;flex:1}
+.wh-wrap{display:flex;flex-direction:column;align-items:center;gap:.4em;width:100%}
+.wh-stage{position:relative;display:flex;justify-content:center}
+#wh-cv{width:min(16.5em,70vw);height:min(16.5em,70vw);max-height:min(16.5em,46vh);display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.wh-cd{font:italic 1.02em var(--hand);color:#f0e2c0;text-align:center;min-height:1.15em}
+.wh-wait{width:100%;max-width:22em;text-align:center;font:600 .9em var(--stamp);letter-spacing:.06em;text-transform:uppercase;color:#c8b890;background:rgba(20,14,8,.45);border:1px solid rgba(240,200,120,.22);padding:.45em .7em;border-radius:.2em;opacity:.9;pointer-events:none}
+.wh-acts{display:flex;flex-direction:column;align-items:stretch;gap:.4em;width:100%;max-width:22em;flex-shrink:0}
+.wh-acts .btn{width:100%;flex:0 0 auto}
+.wh-acts .btn.hidden,.wh-wait.hidden,.wh-cd:empty{display:none!important}
+#wh-ad.wh-adbtn{display:inline-flex;align-items:center;justify-content:center;gap:.4em}
+#wh-ad.wh-adbtn .ic{width:1.2em;height:1.2em;flex:0 0 auto}
+.wh-card{position:absolute;left:50%;top:58%;transform:translate(-50%,-40%) scale(.86);min-width:9em;max-width:14em;display:none;align-items:center;gap:.5em;padding:.45em .65em;background:#1a140e;border:2px solid var(--wh-r,#f2a83a);box-shadow:0 0 0 1px #000,0 6px 16px rgba(0,0,0,.45);color:#f4ead0;z-index:2;pointer-events:none}
+.wh-card.on{display:flex;animation:whpop .35s ease-out}
+.wh-card img{width:2.2em;height:2.2em;image-rendering:auto}
+.wh-card small{display:block;font:600 .68em var(--stamp);letter-spacing:.08em;text-transform:uppercase;color:var(--wh-r,#f2a83a)}
+.wh-card b{display:block;font:700 .95em var(--stamp);color:#fff6d8}
+@keyframes whpop{from{transform:translate(-50%,-40%) scale(.6);opacity:0}to{transform:translate(-50%,-40%) scale(.86);opacity:1}}
 #mn-wheel{position:relative;display:inline-flex;align-items:center;gap:.4em}
 #mn-wheel .ic{width:1.15em;height:1.15em}
+.btn:disabled{opacity:.55;cursor:default;pointer-events:none}
 
 body.touch #clock .tools{gap:.14em}
 body.touch #clock .tools .ibtn{width:1.9em;height:1.9em}
@@ -523,14 +535,15 @@ body.touch #b-wheel .badge, body.touch #b-skills .badge{transform:scale(.95)}
   #skillp.panel{max-height:96vh;width:min(46em,98vw)}
   #skillp .skhint{display:none}
   .skrow{padding:.22em .4em}
-  #wh-cv{width:min(12.5em,46vh);height:min(12.5em,46vh);max-height:62vh}
-  #wheelp.panel{width:min(34em,98vw)}
+  #wh-cv{width:min(11em,42vh);height:min(11em,42vh);max-height:48vh}
+  #wheelp.panel{width:min(36em,98vw)}
   .wh-wrap{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}
-  .wh-acts{flex-direction:column;flex:1 1 10em}
+  .wh-acts{flex:1 1 11em;max-width:16em}
 }
 @media (max-width:700px) and (orientation:portrait){
   #skillp.panel{width:96vw;max-height:88vh}
-  #wh-cv{width:min(16em,86vw);height:min(16em,86vw)}
+  #wh-cv{width:min(14em,74vw);height:min(14em,74vw);max-height:42vh}
+  .wh-acts{max-width:18em}
 }
 #skillp.panel.wide{width:min(56em,96vw)}
 .skcols{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;align-items:start}

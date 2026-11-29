@@ -28,6 +28,10 @@ function storyTick() {
   if (!S.intro && G.t > 6) { S.intro = 1; setTimeout0(0.1, () => UI.dialog('📡 ' + T('st_title'), T('st_intro'), [{ t: T('st_go'), f: () => {} }], 'player')); return; }
   if (st.have && invCount(st.have) >= st.n) { S.step++; ev('quest'); const nx = storyStep(); UI.toast('📡 ' + T('st_' + st.k + '_ok') + (nx.k !== 'done' ? ' → ' + T('st_' + nx.k) : ''), 'gold'); gainXP(40); UI.refresh(); saveSoon(); storyTick(); return; }
   if (st.k === 'defend') defendTick();
+  if (!S.lairSeen && G.player && G.scene === WORLD) {
+    const h = typeof nearestHuntSite === 'function' ? nearestHuntSite(G.player.x, G.player.y, 5000) : null;
+    if (h && Math.hypot(h.x - G.player.x, h.y - G.player.y) < 220) { S.lairSeen = 1; ev('quest'); UI.toast('☠ ' + T('st_lair_ok'), 'gold'); UI.refresh(); saveSoon(); }
+  }
 }
 // tower interaction
 function towerInteract() {
@@ -55,15 +59,17 @@ function defendTick() {
 function storyTarget() {
   const st = G.story && storyStep(); if (!st || st.k === 'done') return null;
   if (st.k === 'tower' || st.k === 'defend') return { x: WG.tower.x, y: WG.tower.y, story: 1 };
-  if (st.k === 'ant') { const p = G.player; const s = sitesNear(p.x, p.y, 2600).filter(s => (s.type === 'camp' || (s.type === 'cave' && s.boss)) && !lootedRecently(s.id + (s.type === 'camp' ? 'cr' : 'ch'))).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (s) return { x: s.x, y: s.y, story: 1 }; }
+  if (st.k === 'ant') { const p = G.player; const s = sitesNear(p.x, p.y, 2600).filter(s => (s.type === 'camp' || s.type === 'cave' || s.type === 'lair') && !lootedRecently(s.id + (s.type === 'camp' ? 'cr' : 'ch'))).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (s) return { x: s.x, y: s.y, story: 1 }; }
   return null;
 }
 // antenna parts: guaranteed from bosses, often in bandit-camp and cave chests while the story needs them
 function antennaChance(table) { const st = G.story && G.story.step; if (st === undefined || st > 2 || invCount('antenna') >= 3) return 0; return table === 'boss' ? 1 : table === 'camp' ? 0.7 : table === 'cave' ? 0.45 : table === 'human' ? 0.2 : 0; }
 // objectives list: the story line pinned on top
-function storyLi() { const S = G.story; if (!S || S.step >= 5) return ''; const st = storyStep();
+function storyLi() { const S = G.story; if (!S) return '';
+  const hunt = S.lairSeen ? '' : `<li class="story"><span class="cb">☠</span><span>${T('st_lair')}</span><span class="pr"></span></li>`;
+  if (S.step >= 5) return hunt; const st = storyStep();
   const pr = st.have ? Math.min(invCount(st.have), st.n) + '/' + st.n : st.k === 'defend' ? (S.wave || 0) + '/3' : '';
-  return `<li class="story"><span class="cb">📡</span><span>${T('st_' + st.k)}</span><span class="pr">${pr}</span></li>`; }
+  return hunt + `<li class="story"><span class="cb">📡</span><span>${T('st_' + st.k)}</span><span class="pr">${pr}</span></li>`; }
 // journal: the whole story line with ticks
 function storyCard() { const S = G.story; if (!S) return ''; const rows = STORY.slice(0, 5).map((st, i) => { const done = S.step > i, cur = S.step === i;
     const pr = st.have && !done ? ' ' + Math.min(invCount(st.have), st.n) + '/' + st.n : '';
