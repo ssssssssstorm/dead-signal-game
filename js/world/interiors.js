@@ -112,11 +112,12 @@ function buildCave(s) {
     mx.putImageData(md, 0, 0); S._mask2 = mc; }
   for (let i = 0; i < S.gw * S.gh; i++) { const a = id2.data[i * 4 + 3] > 120 ? 255 : 0; id2.data[i * 4 + 3] = a; id2.data[i * 4] = id2.data[i * 4 + 1] = id2.data[i * 4 + 2] = 255; S.solid[i] = a ? 1 : 0; }
   x2.putImageData(id2, 0, 0);
-  S.ground = paintCave(W, H, S._mask2 || m2, r, floor, U); delete S._mask2; if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
+  S.ground = paintCave(W, H, S._mask2 || m2, r, floor, U, ex * U + U / 2, ey * U); delete S._mask2; if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
   const P = (c) => [c[0] * U + U / 2, c[1] * U + U / 2];
   S.exit = { x: ex * U + U / 2, y: ey * U };
   S.inter.push({ k: 'exit', x: ex * U + U / 2, y: (CHc - 2) * U + 4, lab: 'exit' });
-  S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 120, col: [170, 190, 220], k: 0.7 });
+  S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 210, col: [255, 236, 200], k: 1.15, cave: 1, exit: 1 });
+  S.lights.push({ x: ex * U + U / 2, y: ey * U - 18, rad: 150, col: [210, 225, 255], k: 0.55, cave: 1, exit: 1 });
   // chest at the far end
   const [fx, fy] = P(far); const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: s.boss || s.mini ? 4 : 3, chest: ch });
   // decor: glowing mushrooms, rocks
@@ -132,7 +133,7 @@ function buildCave(s) {
   S.amb = () => [0.11, 0.12, 0.15]; S.dark = 1;
   return S;
 }
-function paintCave(W, H, mask, r, floor, U) {
+function paintCave(W, H, mask, r, floor, U, exitX, exitY) {
   const K = 1.5, [g, ctx] = mkCanvas(W * K, H * K); ctx.scale(K, K);
   ctx.fillStyle = '#4a4239'; ctx.fillRect(0, 0, W, H);
   const BL = blotSprites(); for (let i = 0; i < 260; i++) { const [a, b] = r.pick(floor), rad = r.range(12, 40); ctx.globalAlpha = r.range(0.1, 0.22); ctx.drawImage(BL[r() < 0.6 ? 1 : 2], a * U + 8 - rad, b * U + 8 - rad, rad * 2, rad * 2); } ctx.globalAlpha = 1;
@@ -147,5 +148,16 @@ function paintCave(W, H, mask, r, floor, U) {
   const top = layer(-15, '#1b1715'); const tx = top.getContext('2d'); tx.globalCompositeOperation = 'source-atop'; const rr = R.make(9);
   for (let i = 0; i < 700; i++) { tx.fillStyle = rr() < 0.5 ? 'rgba(80,70,62,0.35)' : 'rgba(0,0,0,0.35)'; tx.beginPath(); tx.ellipse(rr() * W * K, rr() * H * K, rr.range(3, 12) * K, rr.range(2, 7) * K, rr() * 3, 0, TAU); tx.fill(); }
   ctx.drawImage(top, 0, 0); ctx.restore();
+  if (exitX != null) {
+    const x = exitX, y = exitY + 10;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const spill = ctx.createRadialGradient(x, y, 4, x, y, 70);
+    spill.addColorStop(0, 'rgba(255,248,220,0.9)'); spill.addColorStop(0.4, 'rgba(210,225,255,0.4)'); spill.addColorStop(1, 'rgba(180,200,230,0)');
+    ctx.fillStyle = spill; ctx.beginPath(); ctx.ellipse(x, y + 6, 52, 30, 0, 0, TAU); ctx.fill();
+    const sky = ctx.createLinearGradient(x, y - 8, x, y + 36);
+    sky.addColorStop(0, 'rgba(186,214,255,0.95)'); sky.addColorStop(0.55, 'rgba(255,236,190,0.9)'); sky.addColorStop(1, 'rgba(255,248,220,0.35)');
+    ctx.fillStyle = sky; ctx.beginPath(); ctx.moveTo(x - 22, y + 28); ctx.lineTo(x - 20, y - 4); ctx.quadraticCurveTo(x, y - 28, x + 20, y - 4); ctx.lineTo(x + 22, y + 28); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   return g;
 }

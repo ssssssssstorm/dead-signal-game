@@ -120,6 +120,7 @@ function render() {
   for (const e of G.ents) { if (e.dead || !e.def || !vis(e.x, e.y)) continue; const df = CHARS[e.key]; const eye = e.key === 'boss' ? '#ff3020' : e.key === 'mutant' || e.key === 'mutdog' ? '#ff6020' : e.key === 'zombie' ? '#e0f080' : e.key === 'wolf' && nk > 0.5 ? '#d0ff80' : null; if (eye && df.eye) { const fl = df.type === 'h' ? (e.dir === 'side' && e.flip) : e.flip; halo(e.x + (fl ? -df.eye[0] : df.eye[0]), e.y + df.eye[1], e.key === 'boss' ? 7 : 4, eye, 0.6 * (0.3 + (S.dark ? 1 : nk))); } }
   for (const e of G.ents) if (e.kind === 'drop' && vis(e.x, e.y)) halo(e.x, e.y - 6, 12, RARITY[ITEMS[e.item].r].col, 0.35 + 0.15 * Math.sin(G.t * 4 + e.ph));
   for (const f of G.fireflies || []) { const k = (0.5 + 0.5 * Math.sin(f.ph * 2.3)) * nk; if (k > 0.05) halo(f.x, f.y, 5, '#d8ff80', k * 0.9); }
+  if (!inWorld && S.kind === 'cave') drawCaveExitGlow(gx);
   ambGlow(gx, nk, vis, chunks); drawParticles(gx, true);
   if (SMOOTH) ctx.restore(); else { bandCanvas(GCV, 34, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(GCV, 0, 0); }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
@@ -139,7 +140,8 @@ function render() {
       ctx.globalAlpha = a; D.rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 3, 'rgba(12,10,8,0.85)', null); D.rr(ctx, bx, by, bw, bh, 2, '#3a2c22', null);
       ctx.fillStyle = '#4caf50'; ctx.fillRect(bx + f.z0 * bw, by, f.zw * bw, bh); ctx.fillStyle = '#9df07a'; ctx.fillRect(bx + (f.z0 + f.zw * 0.33) * bw, by, f.zw * 0.34 * bw, bh);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx + f.m * bw - 1, by - 3, 2, bh + 6); ctx.fillStyle = '#ffcf7a'; ctx.font = 'bold 9px ' + WFONT; ctx.textAlign = 'center'; ctx.fillText('!', p.x, by - 5); ctx.globalAlpha = 1; }
-    G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } } }
+    G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } }
+    if (!inWorld && S.kind === 'cave') drawCaveExitHud(ctx, c, cx, cy); }
 }
 function drawDrop(ctx, e) { const b = Math.sin(G.t * 3 + e.ph) * 1.5; D.ell(ctx, e.x, e.y, 5, 1.8, 'rgba(0,0,0,0.3)', null); ctx.drawImage(ICON[e.item], e.x - 7, e.y - 16 + b, 14, 14); }
 // silhouette-shaped dark copy of a frame (cached), used to darken corpses without touching the ground under them
@@ -262,3 +264,87 @@ function ambientColor() {
   return [1, 1, 1];
 }
 function fireFlicker(seed = 0) { const t = G.t; return 0.82 + 0.1 * Math.sin(t * 11 + seed) * Math.sin(t * 7.3 + seed * 2) + 0.08 * Math.sin(t * 23 + seed * 3); }
+function caveExitUrgent() {
+  const S = G.scene; if (!S || S.kind !== 'cave') return false;
+  if (G.cleared[S.id] !== undefined) return true;
+  const chest = S.inter && S.inter.find(i => i.k === 'loot');
+  if (chest && lootedRecently(chest.id)) return true;
+  if (S.spawns && S.spawns.some(s => s.id === S.id + 'boss') && !G.ents.some(e => e.id === S.id + 'boss' && !e.dead)) return true;
+  return false;
+}
+function drawCaveExitGlow(ctx) {
+  const S = G.scene, e = S.exit; if (!e) return;
+  const x = e.x, y = e.y + 14, pul = 0.72 + 0.28 * Math.sin(G.t * 2.15);
+  ctx.save();
+  // floor spill
+  const spill = ctx.createRadialGradient(x, y + 6, 3, x, y + 8, 70);
+  spill.addColorStop(0, `rgba(255,248,220,${0.55 * pul})`); spill.addColorStop(0.45, `rgba(210,225,255,${0.22 * pul})`); spill.addColorStop(1, 'rgba(200,220,255,0)');
+  ctx.fillStyle = spill; ctx.beginPath(); ctx.ellipse(x, y + 8, 54, 28, 0, 0, TAU); ctx.fill();
+  // daylight doorway
+  const sky = ctx.createLinearGradient(x, y - 30, x, y + 30);
+  sky.addColorStop(0, `rgba(170,210,255,${0.85 * pul})`); sky.addColorStop(0.5, `rgba(255,236,200,${0.9 * pul})`); sky.addColorStop(1, `rgba(255,248,220,${0.35 * pul})`);
+  ctx.fillStyle = sky; ctx.beginPath(); ctx.moveTo(x - 20, y + 26); ctx.lineTo(x - 18, y - 6); ctx.quadraticCurveTo(x, y - 34, x + 18, y - 6); ctx.lineTo(x + 20, y + 26); ctx.closePath(); ctx.fill();
+  // stone rim
+  ctx.strokeStyle = `rgba(255,236,190,${0.55 * pul})`; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.moveTo(x - 22, y + 26); ctx.lineTo(x - 20, y - 6); ctx.quadraticCurveTo(x, y - 36, x + 20, y - 6); ctx.lineTo(x + 22, y + 26); ctx.stroke();
+  // shafts into the cave (north / -Y)
+  if (SMOOTH && !MOBILE) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = -2; i <= 2; i++) {
+      const a = i * 0.22 + Math.sin(G.t * 1.4 + i) * 0.04, len = 70 + pul * 18, w = 5 - Math.abs(i);
+      const g = ctx.createLinearGradient(x, y, x + Math.sin(a) * len, y - Math.cos(a) * len);
+      g.addColorStop(0, `rgba(255,244,210,${0.28 * pul})`); g.addColorStop(1, 'rgba(255,244,210,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w, y + 4); ctx.lineTo(x + Math.sin(a) * len - w * 0.3, y - Math.cos(a) * len); ctx.lineTo(x + Math.sin(a) * len + w * 0.3, y - Math.cos(a) * len); ctx.lineTo(x + w, y + 4); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawCaveExitHud(ctx, cam, cx, cy) {
+  const S = G.scene, e = S.exit, p = G.player; if (!e || !p) return;
+  const urgent = caveExitUrgent();
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  const on = e.x > cam.x - 24 && e.x < cam.x + cam.w + 24 && e.y > cam.y - 24 && e.y < cam.y + cam.h + 28;
+  if (on && d < 220) {
+    const pul = 0.75 + 0.25 * Math.sin(G.t * 2.4);
+    const lab = T('caveExit');
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const font = (SMOOTH ? '700 9px Oswald, "Arial Narrow", sans-serif' : '8px Tiny5, monospace');
+    ctx.font = font;
+    const tw = ctx.measureText(lab).width, y = e.y - 44 + Math.sin(G.t * 2.2) * 1.2;
+    ctx.globalAlpha = 0.55 + 0.35 * pul;
+    ctx.fillStyle = 'rgba(12,10,8,0.78)'; ctx.fillRect(e.x - tw / 2 - 5, y - 7, tw + 10, 14);
+    ctx.strokeStyle = `rgba(255,220,140,${0.7 * pul})`; ctx.lineWidth = 0.8; ctx.strokeRect(e.x - tw / 2 - 5, y - 7, tw + 10, 14);
+    ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = 'rgba(255,220,140,0.8)'; ctx.shadowBlur = SMOOTH ? 6 : 0;
+    ctx.fillText(lab, e.x, y + 0.5); ctx.restore();
+  }
+  if (on && !urgent && d < 220) return;
+  if (on) return;
+  // edge-of-screen arrow (full canvas / screen space)
+  const sw = SCR.width, sh = SCR.height;
+  let sx = (e.x - cx) / cam.w * sw, sy = (e.y - cy) / cam.h * sh;
+  const padX = sw * 0.07, padT = sh * 0.2, padB = sh * 0.24;
+  const x0 = padX, y0 = padT, x1 = sw - padX, y1 = sh - padB;
+  if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) return;
+  const cx0 = sw / 2, cy0 = sh / 2, dx = sx - cx0, dy = sy - cy0;
+  const tx = dx === 0 ? 1e9 : (dx > 0 ? (x1 - cx0) / dx : (x0 - cx0) / dx);
+  const ty = dy === 0 ? 1e9 : (dy > 0 ? (y1 - cy0) / dy : (y0 - cy0) / dy);
+  const tHit = Math.min(tx > 0 ? tx : 1e9, ty > 0 ? ty : 1e9);
+  const ax = cx0 + dx * tHit, ay = cy0 + dy * tHit;
+  const ang = Math.atan2(dy, dx);
+  const pul = urgent ? 0.72 + 0.28 * Math.sin(G.t * 3.2) : 0.55 + 0.2 * Math.sin(G.t * 2);
+  const sc = Math.max(2.4, Math.min(sw, sh) / 280);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.translate(ax, ay); ctx.rotate(ang); ctx.scale(sc, sc);
+  ctx.globalAlpha = 0.55 + 0.45 * pul;
+  ctx.fillStyle = 'rgba(12,10,8,0.88)'; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-11, 12); ctx.lineTo(-6, 0); ctx.lineTo(-11, -12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = urgent ? '#ffe08a' : '#e8d8a8'; ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-8, 9); ctx.lineTo(-4, 0); ctx.lineTo(-8, -9); ctx.closePath(); ctx.fill();
+  if (urgent) {
+    ctx.rotate(-ang);
+    ctx.font = SMOOTH ? '700 12px Oswald, "Arial Narrow", sans-serif' : '11px Tiny5, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    const inx = cx0 - ax, iny = cy0 - ay, il = Math.hypot(inx, iny) || 1;
+    const lx = (inx / il) * 20, ly = (iny / il) * 20;
+    ctx.strokeText(T('caveExit'), lx, ly); ctx.fillStyle = '#ffe9a8'; ctx.fillText(T('caveExit'), lx, ly);
+  }
+  ctx.restore();
+}

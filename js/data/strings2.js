@@ -148,3 +148,11 @@ Object.assign(STR.en, {
   st_lair: 'Find the nearby lair', st_lair_ok: 'Lair found',
   lairName: 'Lair', miniNear: 'An elite guardian is nearby!'
 });
+
+Object.assign(STR.ru, {
+  caveExit: 'ВЫХОД'
+});
+Object.assign(STR.en, {
+  caveExit: 'EXIT'
+});
+

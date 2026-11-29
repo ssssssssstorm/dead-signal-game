@@ -318,6 +318,7 @@ function mapDrawMini() {
   const x0 = px - view, y0 = py - view, x1 = px + view, y1 = py + view;
   ctx.save();
   ctx.beginPath(); const rr = 8; ctx.moveTo(rr, 0); ctx.arcTo(w, 0, w, h, rr); ctx.arcTo(w, h, 0, h, rr); ctx.arcTo(0, h, 0, 0, rr); ctx.arcTo(0, 0, w, 0, rr); ctx.closePath(); ctx.clip();
+  if (G.scene && G.scene.kind === 'cave') { mapDrawCaveMini(ctx, w, h); ctx.restore(); return; }
   ctx.fillStyle = '#d2c4a0'; ctx.fillRect(0, 0, w, h);
   mapDrawTerrain(ctx, x0, y0, x1, y1, scale, false, 'mini');
   mapDrawRoads(ctx, x0, y0, x1, y1, scale);
@@ -363,6 +364,26 @@ function mapDrawFull() {
   const p = G.player, px = G.scene === WORLD ? p.x : (G.worldPos ? G.worldPos.x : p.x), py = G.scene === WORLD ? p.y : (G.worldPos ? G.worldPos.y : p.y);
   mapArrow(ctx, Math.round((px - x0) * z), Math.round((py - y0) * z), p.dir, p.flip, 9);
   ctx.restore();
+}
+
+
+function mapDrawCaveMini(ctx, w, h) {
+  const S = G.scene, p = G.player; if (!S || !p) return;
+  ctx.fillStyle = '#161310'; ctx.fillRect(0, 0, w, h);
+  const pad = 7, sc = Math.min((w - pad * 2) / S.w, (h - pad * 2) / S.h);
+  const ox = (w - S.w * sc) / 2, oy = (h - S.h * sc) / 2;
+  const step = Math.max(CELL * 2, 8);
+  ctx.fillStyle = '#4a433a';
+  for (let y = 0; y < S.h; y += step) for (let x = 0; x < S.w; x += step) {
+    if (!sceneSolidAt(S, x + step * 0.5, y + step * 0.5)) ctx.fillRect(ox + x * sc, oy + y * sc, Math.ceil(step * sc) + 0.4, Math.ceil(step * sc) + 0.4);
+  }
+  const ex = ox + S.exit.x * sc, ey = oy + S.exit.y * sc, pul = 0.6 + 0.4 * Math.sin((G.t || 0) * 3);
+  ctx.fillStyle = `rgba(255, 210, 110, ${0.5 + pul * 0.35})`;
+  ctx.beginPath(); ctx.ellipse(ex, ey, Math.max(6, 13 * sc), Math.max(5, 9 * sc), 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff8e0'; ctx.beginPath(); ctx.arc(ex, ey, Math.max(2.6, 5 * sc), 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,236,170,1)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(ex, ey, Math.max(4, 7 * sc), 0, TAU); ctx.stroke();
+  mapArrow(ctx, Math.round(ox + p.x * sc), Math.round(oy + p.y * sc), p.dir, p.flip, Math.max(6, w * 0.09));
 }
 
 MAP.init = function () {
