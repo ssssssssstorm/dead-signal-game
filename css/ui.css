@@ -532,3 +532,8 @@ body.touch #b-wheel .badge, body.touch #b-skills .badge{transform:scale(.95)}
   #skillp.panel{width:96vw;max-height:88vh}
   #wh-cv{width:min(16em,86vw);height:min(16em,86vw)}
 }
+#skillp.panel.wide{width:min(56em,96vw)}
+.skcols{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;align-items:start}
+.skhd{font:700 .95em var(--stamp);letter-spacing:.06em;text-transform:uppercase;color:#2a1a10;background:#e8d9a8;display:inline-block;padding:.12em .5em .08em;margin:0 0 .4em;transform:rotate(-1.5deg);box-shadow:1px 1px 0 #0002,0 0 0 1px rgba(40,24,8,.15)}
+.skcol .skrow{margin-bottom:.3em}
+@media (max-width:700px){ .skcols{grid-template-columns:1fr} }

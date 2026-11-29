@@ -172,9 +172,11 @@ const UI = {
   renderSkills() {
     const b = UI.$('#skillp .pbody'); if (!b) return;
     const pts = UI.$('#sk-pts'); if (pts) pts.textContent = T('skillPts') + ': ' + (G.skillPts || 0);
+    const wide = window.innerWidth >= 720 && window.innerHeight >= 500;
+    UI.$('#skillp').classList.toggle('wide', wide);
+    const tabs = UI.$('#m-skills .sktabs'); if (tabs) tabs.style.display = wide ? 'none' : '';
     UI.root.querySelectorAll('[data-sk]').forEach(t => t.classList.toggle('on', t.dataset.sk === UI.sktab));
-    const br = UI.sktab || 'f';
-    const rows = SKILL_DEF.filter(s => s.br === br).map(s => {
+    const rowsOf = (br) => SKILL_DEF.filter(s => s.br === br).map(s => {
       const r = sk(s.id), lock = !skillUnlocked(s), can = skillCanBuy(s.id);
       const pips = Array.from({ length: s.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
       let why = ''; if (lock && s.req) why = T('skNeed'); else if (r >= s.max) why = T('skMax');
@@ -184,7 +186,10 @@ const UI = {
         <button class="btn sm ${can ? 'pri' : ''}" data-skbuy="${s.id}" ${can ? '' : 'disabled'}>+</button>
       </div>`;
     }).join('');
-    b.innerHTML = `<div class="skhint">${T('skHint')}</div><div class="sklist">${rows}</div>
+    const body = wide
+      ? `<div class="skcols">${SKILL_BR.map(br => `<div class="skcol"><div class="skhd">${T('skBr_' + br)}</div>${rowsOf(br)}</div>`).join('')}</div>`
+      : `<div class="sklist">${rowsOf(UI.sktab || 'f')}</div>`;
+    b.innerHTML = `<div class="skhint">${T('skHint')}</div>${body}
       <div class="skfoot"><button class="btn" id="sk-respec">${T('skRespec')} · ${SKILL_RESPEC} ¢</button></div>`;
     b.querySelectorAll('[data-skbuy]').forEach(btn => btn.onclick = () => { ev('click'); buySkill(btn.dataset.skbuy); });
     const rs = b.querySelector('#sk-respec'); if (rs) rs.onclick = () => { ev('click'); respecSkills(); };
