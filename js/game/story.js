@@ -8,7 +8,7 @@ const STORY = [
   { k: 'tower' }, { k: 'defend' }, { k: 'done' },
 ];
 const xpNeed = (lv) => 60 + lv * 45;
-function storyInit() { if (!G.story) G.story = { step: 0 }; if (!G.level) { G.level = 1; G.xp = 0; } G.maxHp = 100 + (G.level - 1) * 10; }
+function storyInit() { if (!G.story) G.story = { step: 0 }; if (!G.level) { G.level = 1; G.xp = 0; } syncSkillPts(); }
 function storyStep() { return STORY[Math.min(G.story.step, STORY.length - 1)]; }
 // the tower: a clearing well off the roads, 2-3 road cells away from the start (pure function of the seed)
 function towerPos(seed, spawn) {
@@ -18,11 +18,11 @@ function towerPos(seed, spawn) {
   return { x: spawn[0] + 2400, y: spawn[1] + 900 };
 }
 function gainXP(n) {
-  G.xp = (G.xp || 0) + n; let up = false; while (G.xp >= xpNeed(G.level)) { G.xp -= xpNeed(G.level); G.level++; up = true; }
-  if (up) { G.maxHp = 100 + (G.level - 1) * 10; G.hp = Math.min(G.maxHp, G.hp + 30); ev('quest'); UI.toast('★ ' + T('rankUp') + ' ' + G.level + ' · +10 HP · +5% ' + T('dmgW'), 'gold'); G.flash = 0.2; }
+  G.xp = (G.xp || 0) + n; let up = false; while (G.xp >= xpNeed(G.level)) { G.xp -= xpNeed(G.level); G.level++; G.skillPts = (G.skillPts || 0) + 1; up = true; }
+  if (up) { applyVitals(); G.hp = Math.min(G.maxHp, G.hp + 30); ev('quest'); UI.toast('★ ' + T('rankUp') + ' ' + G.level + ' · +10 HP · +5% ' + T('dmgW') + ' · +1 ' + T('skillPt'), 'gold'); G.flash = 0.2; }
   UI.refresh(); saveSoon();
 }
-const dmgMul = () => 1 + ((G.level || 1) - 1) * 0.05;
+const dmgMul = () => 1 + ((G.level || 1) - 1) * 0.05 + sk('f_dmg') * 0.08;
 function storyTick() {
   const S = G.story; if (!S) return; const st = storyStep();
   if (!S.intro && G.t > 6) { S.intro = 1; setTimeout0(0.1, () => UI.dialog('📡 ' + T('st_title'), T('st_intro'), [{ t: T('st_go'), f: () => {} }], 'player')); return; }

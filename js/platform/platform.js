@@ -29,7 +29,7 @@ PLATFORM_ADAPTERS.local = {
   async loadCloud() { return null; },
   async saveCloud() {},
   submitScore(board, v) { try { const k = 'ds_lb_' + board; if (v > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, v); } catch (e) {} },
-  lang() { return null; },
+  lang() { const q = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1]; if (q) return q; const n = String((typeof navigator !== 'undefined' && navigator.language) || 'en').toLowerCase(); return /^(ru|be|kk|uk|uz)\b/.test(n) ? 'ru' : 'en'; },
   onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
 };
 
@@ -39,6 +39,8 @@ PLATFORM_ADAPTERS.yandex = {
   async init() {
     this.ysdk = await YaGames.init();
     const y = this.ysdk;
+    // Item 2.14: read environment.i18n.lang immediately after init, before LoadingAPI.ready / getPlayer.
+    try { const i18n = y.environment.i18n; this._sdkLang = i18n && i18n.lang; } catch (e) { this._sdkLang = null; }
     try { y.on('game_api_pause', () => this.pauseFns.forEach(f => f())); y.on('game_api_resume', () => this.resumeFns.forEach(f => f())); } catch (e) {}
     try { this.player = await y.getPlayer({ scopes: false }); } catch (e) { this.player = null; }
   },
@@ -59,7 +61,11 @@ PLATFORM_ADAPTERS.yandex = {
   async loadCloud() { try { if (!this.player) return null; const d = await this.player.getData(['save']); return d && d.save ? d.save : null; } catch (e) { return null; } },
   async saveCloud(data) { try { if (this.player) await this.player.setData({ save: data }, false); } catch (e) {} },
   submitScore(board, v) { try { const y = this.ysdk; Promise.resolve(y.isAvailableMethod('leaderboards.setScore')).then(ok => { if (ok) y.leaderboards.setScore(board, v); }).catch(() => {}); } catch (e) {} },
-  lang() { try { const l = this.ysdk.environment.i18n.lang; return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } catch (e) { return null; } },
+  lang() { try { const i18n = this.ysdk.environment.i18n; const l = (i18n && i18n.lang) || this._sdkLang;
+    if (!l) return 'en';
+    return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } catch (e) {
+    const l = this._sdkLang; if (!l) return 'en';
+    return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } },
   onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
 };
 

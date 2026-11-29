@@ -1,8 +1,8 @@
 'use strict';
-const GAME_VER = 'v1.6.0';
+const GAME_VER = 'v1.7.0';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
-  heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map') };
+  heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
 const QICON_K = { kill: 'target', fish: 'fish', water: 'drop', feed: 'bowl', bring: 'box', harvest: 'tomato', gather: 'mushroom', clear: 'swords' };
 const QICON = new Proxy({}, { get: (o, k) => ico(QICON_K[k] || 'flag') });
 const UI = {
@@ -23,10 +23,10 @@ const UI = {
       <div id="bossbar"><div class="nm"></div><div class="bb"><i></i></div></div>
       <div id="compass" class="pe-none"><div class="dial"><i></i></div><span></span></div>
       <div id="clock"><div class="cpanel"><div class="leds"><i class="g on"></i><i class="dng"></i></div><div class="tm"><span class="moon"></span><span class="tt"><b>08:00</b><small></small></span></div></div>
-        <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
+        <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" data-open="skills" title="K" id="b-skills">${SVG.skill}</button><button class="ibtn" data-open="wheel" title="" id="b-wheel">${SVG.wheel}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
         <div class="adbtns"><button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button><button class="btn sm adbtn" id="b-home">${SVG.play2}<span></span></button></div><div class="build" id="build">${GAME_VER}</div></div>
       <div id="toasts" class="pe-none"></div>
-      <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat">${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
+      <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl" title="K">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat">${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
       <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act">${SVG.hand}</button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
       <div id="dialog"><div class="por"><canvas width="96" height="84"></canvas></div><div style="flex:1;min-width:0"><div class="dn"></div><div class="dt"></div><div class="db"></div></div></div>
     </div>
@@ -41,6 +41,8 @@ const UI = {
         <div class="maptools"><button type="button" class="ibtn" id="map-zout">−</button><button type="button" class="ibtn" id="map-me">${ico('compass')}</button><button type="button" class="ibtn" id="map-zin">+</button></div>
         <ul class="mapleg"></ul>
       </div></div></div>
+    <div class="modal" id="m-skills"><div class="panel" id="skillp"><div class="ph"><span data-t="skillTree"></span><span class="skpts" id="sk-pts"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs sktabs"><div class="tab on" data-sk="f" data-t="skBr_f"></div><div class="tab" data-sk="s" data-t="skBr_s"></div><div class="tab" data-sk="t" data-t="skBr_t"></div></div><div class="pbody"></div></div></div>
+    <div class="modal" id="m-wheel"><div class="panel" id="wheelp"><div class="ph"><span data-t="whTitle"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-settings"><div class="panel" id="settings"><div class="ph"><span data-t="settings"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-pause"><div class="panel" id="pausep"><div class="ph"><span data-t="paused"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"><button class="btn pri" id="p-resume" data-t="resume"></button><button class="btn" id="p-settings" data-t="settings"></button><button class="btn" id="p-menu" data-t="menu"></button><div class="build">${GAME_VER}</div></div></div></div>
     <div class="modal" id="m-welcome"><div class="panel" id="welcome"><div class="nails"><i></i><i></i></div><div class="wb"><h2 data-t="welcomeTitle"></h2><p data-t="welcome"></p><button class="btn pri" id="w-go" data-t="go"></button></div><div class="nails" style="padding:0 .7em .55em"><i></i><i></i></div></div></div>
@@ -48,7 +50,7 @@ const UI = {
     <div id="menu"><div class="gear"><button class="ibtn langtg" id="mn-lang">EN</button><button class="ibtn" id="mn-snd">${SVG.sndOn}</button><button class="ibtn" id="mn-gear">${SVG.gear}</button></div>
       <div class="center"><div class="logo"><span class="l1">PG</span><i class="lbar"></i><span class="l2">WORLD</span></div>
         <div class="tune pe-none"><canvas class="scope" width="320" height="64"></canvas><div class="freq"><i></i></div><div class="fl"><span class="fs" data-t="scanning"></span><b class="fq">104.7 MHz</b></div></div>
-        <div class="tagline" data-t="tagline"></div><div class="mb"><button class="btn pri" id="mn-start"></button><button class="btn" id="mn-best" data-t="bestiary"></button></div><div class="mstat"></div></div>
+        <div class="tagline" data-t="tagline"></div><div class="mb"><button class="btn pri" id="mn-start"></button><button class="btn" id="mn-wheel">${SVG.wheel}<span data-t="whTitle"></span></button><button class="btn" id="mn-best" data-t="bestiary"></button></div><div class="mstat"></div></div>
       <div class="author" data-t="author"></div><div class="ver">${GAME_VER}</div></div>`;
     const $ = (s) => root.querySelector(s); UI.$ = $; UI.root = root;
     root.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ev('click'); UI.toggle(b.dataset.open); });
@@ -66,6 +68,10 @@ const UI = {
     $('#mn-gear').onclick = () => { ev('click'); UI.toggle('settings'); };
     $('#mn-start').onclick = () => UI.startGame();
     $('#mn-best').onclick = () => { ev('click'); UI.toggle('bestiary'); };
+    $('#mn-wheel').onclick = () => { ev('click'); UI.toggle('wheel'); };
+    $('#s-lvl').onclick = () => { if (!G.started || G.dead) return; ev('click'); UI.toggle('skills'); };
+    UI.sktab = 'f';
+    root.querySelectorAll('[data-sk]').forEach(t => t.onclick = () => { UI.sktab = t.dataset.sk; UI.renderSkills(); });
     $('#w-go').onclick = () => { ev('click'); UI.closePanel(); };
     $('#d-revive').onclick = () => { ev('click'); reviveWithAd(); };
     $('#d-restart').onclick = () => { ev('click'); restartWithAd(); };
@@ -104,9 +110,9 @@ const UI = {
   startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => UI.welcome()); saveSoon(); },
   welcome() { UI.openModal('welcome'); ev('paper'); },
   openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); },
-  toggle(name) { if (G.uiOpen === name) { UI.closePanel(); return; } if (G.dead) return; if (G.uiOpen === 'menu' && name !== 'settings' && name !== 'bestiary') return; UI.prevMenu = G.uiOpen === 'menu'; if (UI.prevMenu) UI.$('#menu').classList.remove('open'); UI.openModal(name); ev('open'); },
+  toggle(name) { if (G.uiOpen === name) { UI.closePanel(); return; } if (G.dead) return; if (G.uiOpen === 'menu' && name !== 'settings' && name !== 'bestiary' && name !== 'wheel') return; UI.prevMenu = G.uiOpen === 'menu'; if (UI.prevMenu) UI.$('#menu').classList.remove('open'); UI.openModal(name); ev('open'); },
   closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } else if (G.started && !G.dead && typeof PLATFORM !== 'undefined') PLATFORM.gameplayStart(); },
-  renderPanel(n) { if (n === 'inv') UI.renderInv(); if (n === 'journal') UI.renderJournal(); if (n === 'trader') UI.renderTrader(); if (n === 'bestiary') UI.renderBestiary(); if (n === 'settings') UI.renderSettings(); if (n === 'craft') UI.renderCraft(); if (n === 'stash') UI.renderStash(); if (n === 'map') UI.renderMap(); },
+  renderPanel(n) { if (n === 'inv') UI.renderInv(); if (n === 'journal') UI.renderJournal(); if (n === 'trader') UI.renderTrader(); if (n === 'bestiary') UI.renderBestiary(); if (n === 'settings') UI.renderSettings(); if (n === 'craft') UI.renderCraft(); if (n === 'stash') UI.renderStash(); if (n === 'map') UI.renderMap(); if (n === 'skills') UI.renderSkills(); if (n === 'wheel') WHEEL.render(); },
   slotHTML(id, n, extra = '') { if (!id) return `<div class="slot empty ${extra}"></div>`; const it = ITEMS[id]; return `<div class="slot r${it.r} ${extra}" title="${NM(it)}"><img src="${ICON_URL[id]}" alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`; },
   toast(txt, cls = '') { if (!UI.$) return; const box = UI.$('#toasts'); const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = glyphs(txt); d._exp = G.t + 2.6; box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); },
   fade(fn) {
@@ -126,7 +132,7 @@ const UI = {
     const arm = $('#s-arm'); arm.style.display = G.armor ? '' : 'none'; if (G.armor) arm.querySelector('b').textContent = Math.round(ITEMS[G.armor].armor * 100) + '%';
     let h = ''; for (let i = 0; i < HOTBAR; i++) { const s = G.inv[i]; h += UI.slotHTML(s ? s.id : null, s ? s.n : 0, i === G.sel ? 'act' : '').replace('<div class="slot', `<div data-q="${i}" class="slot`).replace(/<\/div>$/, `<span class="k">${i + 1}</span></div>`); }
     $('#slots').innerHTML = h; $('#slots').querySelectorAll('[data-q]').forEach(s => s.onclick = () => { const i = +s.dataset.q; if (G.sel === i) playerAttack(); else selectSlot(i); });
-    if (G.uiOpen === 'inv') UI.renderInv(); if (G.uiOpen === 'trader') UI.renderTrader(); if (G.uiOpen === 'craft') UI.renderCraft(); if (G.uiOpen === 'stash') UI.renderStash(); if (G.uiOpen === 'journal') UI.renderJournal();
+    if (G.uiOpen === 'inv') UI.renderInv(); if (G.uiOpen === 'trader') UI.renderTrader(); if (G.uiOpen === 'craft') UI.renderCraft(); if (G.uiOpen === 'stash') UI.renderStash(); if (G.uiOpen === 'journal') UI.renderJournal(); if (G.uiOpen === 'skills') UI.renderSkills();
   },
   frame() {
     if (!UI.$ || !G.player) return; const $ = UI.$;
@@ -152,6 +158,7 @@ const UI = {
     if (G.uiOpen === 'bestiary') UI.animBestiary();
     if (UI.dlgPortrait) UI.drawPortrait();
     if (typeof MAP !== 'undefined') MAP.frame();
+    if (typeof WHEEL !== 'undefined') WHEEL.frame();
   },
   // ---------- dialog ----------
   dialog(name, text, opts, key) { const d = UI.$('#dialog'); d.classList.add('open'); G.dialog = { opts }; d.querySelector('.dn').innerHTML = glyphs(name); d.querySelector('.db').innerHTML = ''; UI.dlgPortrait = key; UI.typeText(d.querySelector('.dt'), text);
@@ -160,9 +167,31 @@ const UI = {
     if (RECORD) { fin(); return; } UI._tt = setInterval(() => { i += 2; el.textContent = plain.slice(0, i); if (i % 6 === 0) ev('blip'); if (i >= plain.length) fin(); }, 18); },
   closeDialog() { if (!UI.$) return; UI.$('#dialog').classList.remove('open'); G.dialog = null; UI.dlgPortrait = null; },
   drawPortrait() { const cv = UI.$('#dialog canvas'), x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); const fr = charFrame(UI.dlgPortrait, 'down', 'idle', G.t * 2.5); x.imageSmoothingEnabled = SMOOTH; x.imageSmoothingQuality = 'high'; const s = CHARS[UI.dlgPortrait].type === 'h' ? 4 : 2, rows = Math.min(fr.h, CHARS[UI.dlgPortrait].type === 'h' ? 22 : 40); x.drawImage(fr.c, 0, 0, fr.c.width, rows * fr.c.height / fr.h, Math.round(48 - fr.ax * s), cv.height - 2 - rows * s, fr.w * s, rows * s); },
+  skillName(id) { return ({ f_dmg: T('sk_f_dmg'), f_crit: T('sk_f_crit'), f_spd: T('sk_f_spd'), f_stun: T('sk_f_stun'), f_ammo: T('sk_f_ammo'), s_hp: T('sk_s_hp'), s_hunger: T('sk_s_hunger'), s_regen: T('sk_s_regen'), s_forage: T('sk_s_forage'), s_move: T('sk_s_move'), t_price: T('sk_t_price'), t_loot: T('sk_t_loot'), t_rare: T('sk_t_rare'), t_bag: T('sk_t_bag') })[id] || id; },
+  skillDesc(id) { return ({ f_dmg: T('sk_f_dmg_d'), f_crit: T('sk_f_crit_d'), f_spd: T('sk_f_spd_d'), f_stun: T('sk_f_stun_d'), f_ammo: T('sk_f_ammo_d'), s_hp: T('sk_s_hp_d'), s_hunger: T('sk_s_hunger_d'), s_regen: T('sk_s_regen_d'), s_forage: T('sk_s_forage_d'), s_move: T('sk_s_move_d'), t_price: T('sk_t_price_d'), t_loot: T('sk_t_loot_d'), t_rare: T('sk_t_rare_d'), t_bag: T('sk_t_bag_d') })[id] || ''; },
+  renderSkills() {
+    const b = UI.$('#skillp .pbody'); if (!b) return;
+    const pts = UI.$('#sk-pts'); if (pts) pts.textContent = T('skillPts') + ': ' + (G.skillPts || 0);
+    UI.root.querySelectorAll('[data-sk]').forEach(t => t.classList.toggle('on', t.dataset.sk === UI.sktab));
+    const br = UI.sktab || 'f';
+    const rows = SKILL_DEF.filter(s => s.br === br).map(s => {
+      const r = sk(s.id), lock = !skillUnlocked(s), can = skillCanBuy(s.id);
+      const pips = Array.from({ length: s.max }, (_, i) => `<i class="${i < r ? 'on' : ''}"></i>`).join('');
+      let why = ''; if (lock && s.req) why = T('skNeed'); else if (r >= s.max) why = T('skMax');
+      return `<div class="skrow ${lock ? 'lock' : ''} ${can ? 'can' : ''}">
+        <div class="sknm"><b>${UI.skillName(s.id)}</b><small>${UI.skillDesc(s.id)}${why ? ' · ' + why : ''}</small></div>
+        <div class="skpips">${pips}<span>${r}/${s.max}</span></div>
+        <button class="btn sm ${can ? 'pri' : ''}" data-skbuy="${s.id}" ${can ? '' : 'disabled'}>+</button>
+      </div>`;
+    }).join('');
+    b.innerHTML = `<div class="skhint">${T('skHint')}</div><div class="sklist">${rows}</div>
+      <div class="skfoot"><button class="btn" id="sk-respec">${T('skRespec')} · ${SKILL_RESPEC} ¢</button></div>`;
+    b.querySelectorAll('[data-skbuy]').forEach(btn => btn.onclick = () => { ev('click'); buySkill(btn.dataset.skbuy); });
+    const rs = b.querySelector('#sk-respec'); if (rs) rs.onclick = () => { ev('click'); respecSkills(); };
+  },
   // ---------- inventory ----------
   renderInv() { const b = UI.$('#inv .pbody'); const slots = [];
-    for (let i = 0; i < INV_N; i++) { const s = G.inv[i]; slots.push((s ? UI.slotHTML(s.id, s.n, (i === UI.sel ? 'sel' : '') + (i < HOTBAR ? ' hb' : '') + (s.id === G.armor ? ' worn' : '')) : `<div class="slot empty${i < HOTBAR ? ' hb' : ''}${i === UI.sel ? ' sel' : ''}"></div>`).replace('<div class="slot', `<div data-i="${i}" class="slot`)); }
+    for (let i = 0; i < invCap(); i++) { const s = G.inv[i]; slots.push((s ? UI.slotHTML(s.id, s.n, (i === UI.sel ? 'sel' : '') + (i < HOTBAR ? ' hb' : '') + (s.id === G.armor ? ' worn' : '')) : `<div class="slot empty${i < HOTBAR ? ' hb' : ''}${i === UI.sel ? ' sel' : ''}"></div>`).replace('<div class="slot', `<div data-i="${i}" class="slot`)); }
     const s = G.inv[UI.sel]; let det = '';
     if (s) { const it = ITEMS[s.id]; const R2 = RARITY[it.r]; const btns = [];
       if (it.armor) btns.push(G.armor === s.id ? `<button class="btn sm" data-a="unequip">${T('unequip')}</button>` : `<button class="btn sm pri" data-a="equip">${T('equip')}</button>`);
@@ -189,7 +218,7 @@ const UI = {
   // ---------- trader ----------
   openTrader(e) { UI.trader = e; UI.$('#tr-name').textContent = T('tt_' + (e.ttype || 'general')) + ' · ' + NM({ ru: e.name[0], en: e.name[1] }); UI.openModal('trader'); },
   renderTrader() { const e = UI.trader; if (!e) return; const s = traderState(e), b = UI.$('#trade .pbody');
-    b.innerHTML = `<div class="tcol"><h4><span>${T('goods')}</span><span class="coinline">${T('coins')}: ${SVG.coin}${G.coins}</span></h4>${s.stock.map(id => { const n = buyPack(id), c = ITEMS[id].comes; return `<div class="trow">${UI.slotHTML(id, n)}<div class="nm">${NM(ITEMS[id])}${n > 1 ? ' ×' + n : ''}<small style="color:${RARITY[ITEMS[id].r].col}">${NM(RARITY[ITEMS[id].r])}${c ? ' · +' + c[1] + ' ' + NM(ITEMS[c[0]]) : ''}</small></div><span class="pr coinline">${SVG.coin}${ITEMS[id].p * n}</span><button class="btn sm pri" data-buy="${id}">${T('buy')}</button></div>`; }).join('')}</div>
+    b.innerHTML = `<div class="tcol"><h4><span>${T('goods')}</span><span class="coinline">${T('coins')}: ${SVG.coin}${G.coins}</span></h4>${s.stock.map(id => { const n = buyPack(id), c = ITEMS[id].comes; return `<div class="trow">${UI.slotHTML(id, n)}<div class="nm">${NM(ITEMS[id])}${n > 1 ? ' ×' + n : ''}<small style="color:${RARITY[ITEMS[id].r].col}">${NM(RARITY[ITEMS[id].r])}${c ? ' · +' + c[1] + ' ' + NM(ITEMS[c[0]]) : ''}</small></div><span class="pr coinline">${SVG.coin}${buyPrice(id)}</span><button class="btn sm pri" data-buy="${id}">${T('buy')}</button></div>`; }).join('')}</div>
     <div class="tcol"><h4><span>${T('yourItems')}</span><span class="coinline">${T('budget')}: ${SVG.coin}${s.budget}</span></h4>${G.inv.map((sl, i) => sl ? `<div class="trow">${UI.slotHTML(sl.id, sl.n)}<div class="nm">${NM(ITEMS[sl.id])}<small style="color:${RARITY[ITEMS[sl.id].r].col}">${NM(RARITY[ITEMS[sl.id].r])}</small></div><span class="pr coinline">${SVG.coin}${sellPrice(sl.id)}</span><button class="btn sm" data-sell="${i}">${T('sell')}</button></div>` : '').join('')}</div>`;
     b.querySelectorAll('[data-buy]').forEach(x => x.onclick = () => tradeBuy(e, x.dataset.buy));
     b.querySelectorAll('[data-sell]').forEach(x => x.onclick = () => tradeSell(e, +x.dataset.sell)); },

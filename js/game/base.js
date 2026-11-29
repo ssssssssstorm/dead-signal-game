@@ -42,7 +42,7 @@ function sleepBed() {
 
 // ---------- stash ----------
 const stashCap = () => 12 + (G.base.up.stash ? 12 : 0);
-function invSpace(id) { const st = stackOf(id); let n = 0; for (let i = 0; i < INV_N; i++) { const s = G.inv[i]; if (!s) n += st; else if (s.id === id) n += st - s.n; } return n; }
+function invSpace(id) { const st = stackOf(id); let n = 0; for (let i = 0; i < invCap(); i++) { const s = G.inv[i]; if (!s) n += st; else if (s.id === id) n += st - s.n; } return n; }
 function stashPut(idx) { const sl = G.inv[idx]; if (!sl) return; const S = G.base.stash; let e = S.find(s => s.id === sl.id); if (!e) { if (S.length >= stashCap()) { UI.toast(T('stashFull'), 'red'); ev('deny'); return; } e = { id: sl.id, n: 0 }; S.push(e); }
   e.n += sl.n; G.inv[idx] = null; if (G.armor && !invHas(G.armor)) G.armor = null; ev('pickup'); UI.refresh(); saveSoon(); }
 function stashTake(k) { const S = G.base.stash, e = S[k]; if (!e) return; const n = Math.min(e.n, invSpace(e.id)); if (n <= 0) { UI.toast(T('invFull'), 'red'); ev('deny'); return; }

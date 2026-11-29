@@ -2,10 +2,10 @@
 // ===== Survival: hunger, regeneration, death, revive (rewarded ad), restart (interstitial), ad rewards =====
 function updateSurvival(dt) {
   if (G.dead || !G.started) return;
-  G.food = Math.max(0, G.food - dt * 0.1); // ~17 real minutes from full to empty
+  G.food = Math.max(0, G.food - dt * 0.1 * (1 - sk('s_hunger') * 0.15)); // ~17 real minutes from full to empty
   if (G.food <= 0) { G.starveT = (G.starveT || 0) + dt; if (G.starveT > 1.5) { G.starveT = 0; G.hp -= 2; G.redT = 0.15; if (!G.starveMsg) { G.starveMsg = 1; UI.toast(T('starving'), 'red'); } if (G.hp <= 0) { G.hp = 0; playerDie(); } } }
   else { G.starveMsg = 0; if (G.food < 20 && !G.hungryMsg) { G.hungryMsg = 1; UI.toast(T('hungry'), ''); } if (G.food > 30) G.hungryMsg = 0; }
-  G.hurtT += dt; if (G.hurtT > 4 && G.hp < G.maxHp && G.food > 25) G.hp = Math.min(G.maxHp, G.hp + dt * 3);
+  G.hurtT += dt; if (G.hurtT > 4 && G.hp < G.maxHp && G.food > 25) G.hp = Math.min(G.maxHp, G.hp + dt * 3 * (1 + sk('s_regen') * 0.5));
   if (G.invuln > 0) G.invuln -= dt; if (G.adCd > 0) G.adCd -= dt;
 }
 function playerDie() {
@@ -57,6 +57,7 @@ function newGame(seed) {
   Object.assign(G, { time: 8 * 60, day: 1, coins: 40, hp: 100, food: 100, hurtT: 9, quests: [], inv: new Array(INV_N).fill(null), sel: 0, armor: null, kills: 0, killsTotal: kt,
     shake: 0, flash: 0, fishing: null, cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, dead: false, invuln: 0, parts: [], floats: [], dialog: null });
   G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; WG.spawn = pickSpawn(G.seed); WG.tower = towerPos(G.seed, WG.spawn); WG.home = homePos(G.seed, WG.spawn); resetChunks(); G.base = null; G.traps = []; baseInit(); G.story = { step: 0 }; G.level = 1; G.xp = 0; G.maxHp = 100;
+  G.skills = {}; G.skillPts = 0; G.maxHp = 100;
   G.inv[0] = { id: 'bat', n: 1 }; G.inv[1] = { id: 'food', n: 1 }; G.inv[2] = { id: 'water', n: 1 }; G.inv[3] = { id: 'bandage', n: 1 };
   G.scene = WORLD; G.worldEnts = null; G.ents = []; G.player = spawnEnt({ key: 'player', x: WG.spawn[0], y: WG.spawn[1], kind: 'player', dir: 'down', attackT: 0 });
   G.explored = new Set(); if (typeof mapResetThumbs === 'function') mapResetThumbs(); G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts(); UI.refresh(); saveNow();

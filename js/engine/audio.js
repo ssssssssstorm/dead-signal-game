@@ -98,6 +98,8 @@ class SoundEngine {
       case 'owl': { const b = this.bus(w, 0.25 * Math.max(0.3, vol), pan, 0.6); for (const [d, f] of [[0, 400], [0.45, 380], [0.75, 400]]) this.voice(w + d, f, f * 0.94, 0.28, [[f, 6, 1], [f * 2, 6, 0.2]], b, 0.4, 'sine'); break; }
       case 'howl': { const b = this.bus(w, 0.2 * Math.max(0.3, vol), pan, 0.8); this.voice(w, 380, 560, 0.8, [[700, 4, 1], [1400, 5, 0.3]], b, 0.35, 'triangle'); this.voice(w + 0.8, 560, 420, 1.4, [[700, 4, 1], [1400, 5, 0.3]], b, 0.35, 'triangle'); break; }
       case 'cavewind': { const b = this.bus(w, 0.5, pan, 0.6); const f = this.burst(w, 2.2, 'bandpass', 200, 2, b, 0.5, 0.6); f.frequency.linearRampToValueAtTime(380, w + 2); this.voice(w + 0.5, 60, 50, 1.5, [[250, 2, 1]], b, 0.3); break; }
+      case 'tick': { const b = this.bus(w, 0.28, 0, 0.04); this.tone('square', w, 0.03, 880, 700, b, 0.2, 0.001); this.burst(w, 0.03, 'highpass', 2000, 0.6, b, 0.12, 0.001); break; }
+      case 'wheel': { const b = this.bus(w, 0.4, 0, 0.25); this.tone('triangle', w, 0.18, 220, 330, b, 0.35, 0.01); this.tone('sine', w + 0.12, 0.3, 440, 520, b, 0.2); break; }
     }
   }
 }

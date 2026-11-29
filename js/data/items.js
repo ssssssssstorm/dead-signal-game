@@ -68,6 +68,6 @@ const LOOT = {
   human:  { w: [40, 40, 20, 0], pool: ['can', 'scrap', 'phone', 'tape', 'keys', 'battery', 'matches', 'water', 'food', 'bandage', 'ammo', 'ammoR', 'medkit', 'cash'] },
   boss:   { w: [0, 0, 30, 70], pool: ['medkit', 'cash', 'goldrifle', 'spikebat', 'heavyarmor', 'trophy', 'goldwatch'] },
 };
-function rollLoot(table, rnd = Math.random, depth = 0) { const T0 = LOOT[table], T = depth > 0 ? { pool: T0.pool, w: [T0.w[0] * (1 - 0.6 * depth), T0.w[1], T0.w[2] * (1 + 1.2 * depth), T0.w[3] ? T0.w[3] * (1 + 3 * depth) : depth * 2] } : T0, tot = T.w.reduce((a, b) => a + b, 0); let v = rnd() * tot, tier = 0; for (; tier < 3; tier++) { v -= T.w[tier]; if (v < 0) break; }
+function rollLoot(table, rnd = Math.random, depth = 0) { const T0 = LOOT[table]; let w0 = depth > 0 ? [T0.w[0] * (1 - 0.6 * depth), T0.w[1], T0.w[2] * (1 + 1.2 * depth), T0.w[3] ? T0.w[3] * (1 + 3 * depth) : depth * 2] : T0.w.slice(); const rare = typeof sk === 'function' ? sk('t_rare') : 0; if (rare) w0 = w0.map((w, i) => i >= 2 ? w * (1 + rare * 0.55) : w * Math.max(0.35, 1 - rare * 0.12)); const T = { pool: T0.pool, w: w0 }, tot = T.w.reduce((a, b) => a + b, 0); let v = rnd() * tot, tier = 0; for (; tier < 3; tier++) { v -= T.w[tier]; if (v < 0) break; }
   const pool = T.pool.filter(id => ITEMS[id].r === tier); const list = pool.length ? pool : T.pool; const id = list[Math.floor(rnd() * list.length)];
   const n = id === 'ammo' ? 6 + Math.floor(rnd() * 8) : id === 'ammoR' ? 10 + Math.floor(rnd() * 12) : 1; return { id, n }; }

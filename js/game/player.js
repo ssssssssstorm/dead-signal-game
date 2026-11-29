@@ -10,7 +10,7 @@ function updatePlayer(dt, inp) {
   let ix = inp.x, iy = inp.y; const len = Math.hypot(ix, iy);
   if (p.attackT > 0) { p.attackT -= dt; if (p.attackT < 1e-4) p.attackT = 0; }
   if (G.fishing) { updateFishing(dt); if (len > 0.3) G.fishing = null; else { p.anim = 'idle'; return; } }
-  const slow = G.food <= 0 ? 0.8 : 1, sp = (inp.run ? 92 : 56) * slow;
+  const slow = G.food <= 0 ? 0.8 : 1, sp = (inp.run ? 92 : 56) * slow * (1 + sk('s_move') * 0.08);
   if (len > 0.15) {
     ix /= Math.max(1, len); iy /= Math.max(1, len); const k = Math.min(1, len);
     const m = moveEnt(p, ix * sp * k * dt, iy * sp * k * dt);
@@ -26,7 +26,7 @@ const ATKDUR = { fist: 0.36, bat: 0.5, spikebat: 0.5, pistol: 0.36, rifle: 0.6, 
 function startAction(w) { const p = G.player; p.atkItem = w; p.atkDur = ATKDUR[w] || 0.4; p.attackT = p.atkDur; p.atkP = 0; p.anim = 'attack'; }
 function muzzlePos(p) { const fx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0; if (p.dir === 'side') return [p.x + fx * 16, p.y - 16]; if (p.dir === 'down') return [p.x + 7, p.y - 6]; return [p.x + 4, p.y - 26]; }
 function fireShot(id, dmg, aim) {
-  const p = G.player, am = ammoFor(id); if (!invTake(am, 1)) { ev('click'); UI.toast(T('noAmmo'), 'red'); return false; } ev('shot', p.x, p.y); G.flash = 0.06;
+  const p = G.player, am = ammoFor(id); const save = sk('f_ammo') * 0.15; if (Math.random() >= save && !invTake(am, 1)) { ev('click'); UI.toast(T('noAmmo'), 'red'); return false; } ev('shot', p.x, p.y); G.flash = 0.06;
   const [mx, my] = muzzlePos(p); const fx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0, fy = p.dir === 'down' ? 1 : p.dir === 'up' ? -1 : 0;
   let tx = mx + fx * 200, ty = my + fy * 200; const tgt = aim && !aim.dead ? aim : null; if (tgt) { tx = tgt.x + (Math.random() - 0.5) * 4; ty = tgt.y - 10 + (Math.random() - 0.5) * 4; }
   G.parts.push({ k: 'tracer', x: mx, y: my, x2: tx, y2: ty, life: 0.07, max: 0.07 }); G.parts.push({ k: 'muzzle', x: mx, y: my, life: 0.06, max: 0.06 });
@@ -61,7 +61,7 @@ function playerAttack(aimX, aimY) {
     const best = wd.melee ? (findTarget(wd.range + 6, false) || findTarget(wd.range + 6, true)) : (findTarget(wd.range, G.touchMode) || (aimX === undefined ? findTarget(wd.range * 0.6, true) : null));
     if (best) faceTo(p, best.x - p.x, best.y - p.y);
     if (w === 'fist') { ev('swing', p.x, p.y); setTimeout0(0.16, () => { if (best && Math.hypot(best.x - p.x, best.y - p.y) < 28) hurtEnemy(best, 6, p); }); }
-    else if (wd.melee) { setTimeout0(0.12, () => ev('swing', p.x, p.y)); setTimeout0(0.26, () => { if (best && !best.dead && Math.hypot(best.x - p.x, best.y - p.y) < wd.range + 12) hurtEnemy(best, wd.dmg, p); }); }
+    else if (wd.melee) { setTimeout0(0.12, () => ev('swing', p.x, p.y)); setTimeout0(0.26, () => { if (best && !best.dead && Math.hypot(best.x - p.x, best.y - p.y) < wd.range + 12) { hurtEnemy(best, wd.dmg, p); if ((w === 'bat' || w === 'spikebat') && sk('f_stun') && Math.random() < sk('f_stun') * 0.25) { best.stun = 1.1 + sk('f_stun') * 0.4; G.floats.push({ x: best.x, y: best.y - 28, txt: T('skStun'), col: '#c8e0ff', life: 0.8 }); } } }); }
     else if (wd.burst) { for (let k = 0; k < wd.burst; k++) setTimeout0(0.1 + k * 0.17, () => { const t2 = best && !best.dead ? best : findTarget(wd.range, G.touchMode); fireShot(w, wd.dmg, t2); }); }
     else setTimeout0(0.09, () => fireShot(w, wd.dmg, best));
   }
@@ -70,7 +70,7 @@ function playerAttack(aimX, aimY) {
   else if (w === 'feed') ev('pickup', p.x, p.y);
 }
 function hurtEnemy(e, dmg, src) {
-  if (e.dead) return; if (src === G.player) dmg = Math.round(dmg * dmgMul()); e.hp -= dmg; e.hit = 0.18; const dx = e.x - src.x, dy = e.y - src.y, d = Math.hypot(dx, dy) || 1; moveEnt(e, dx / d * 6, dy / d * 6);
+  if (e.dead) return; if (src === G.player) { dmg = Math.round(dmg * dmgMul()); if (sk('f_crit') && Math.random() < sk('f_crit') * 0.06) { dmg = Math.round(dmg * 1.5); e._crit = 1; } } e.hp -= dmg; e.hit = 0.18; const dx = e.x - src.x, dy = e.y - src.y, d = Math.hypot(dx, dy) || 1; moveEnt(e, dx / d * 6, dy / d * 6);
   e.aggroed = true; if (e.state === 'idle' || e.state === 'return') { e.state = 'chase'; }
   const big = e.def.boss ? 2 : 1; G.floats.push({ x: e.x, y: e.y - charTop(e.key) * 0.9 * big, txt: '-' + dmg, col: '#ffd060', life: 0.9 }); ev(e.def.group === 'animal' ? 'hitAnimal' : 'hit', e.x, e.y); G.shake = Math.max(G.shake, (src && src.kind === 'enemy') ? 0.04 : 0.12);
   for (let i = 0; i < 6; i++) G.parts.push({ k: 'dust', x: e.x + (Math.random() - 0.5) * 8, y: e.y - 8 - Math.random() * 6, vx: (Math.random() - 0.5) * 50 + dx / d * 20, vy: -8 - Math.random() * 28, life: 0.45, max: 0.45 });
@@ -84,11 +84,11 @@ function killEnemy(e, dirx, src) {
   const byPlayer = !src || src.kind !== 'enemy';
   if (byPlayer) {
     G.kills++; G.killsTotal++;
-    if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += e.def.coin; }
+    if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += Math.round(e.def.coin * (1 + sk('t_loot') * 0.20)); }
     gainXP(e.elite ? 2 * Math.round(e.def.hp / 9) : e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
     if (e.def.boss && Math.random() < antennaChance('boss')) dropItem('antenna', 1, e.x, e.y + 14);
     PLATFORM.submitScore('kills', G.killsTotal);
-    const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
+    const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6) * (1 + sk('t_loot') * 0.20)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
     if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
     questEvent('kill', e.def.group);
   }

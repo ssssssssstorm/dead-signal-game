@@ -24,6 +24,8 @@ const ACH = [
   { id: 'home', ic: '🏠', f: () => G.base && UPGRADES.every(u => G.base.up[u.k]), pr: () => [UPGRADES.filter(u => G.base && G.base.up[u.k]).length, UPGRADES.length] },
   { id: 'sleeper', ic: '🛏️', f: () => ST('slept') >= 5, pr: () => [ST('slept'), 5] },
   { id: 'signal', ic: '📡', f: () => G.story && G.story.step >= 5 },
+  { id: 'skilled', ic: '★', f: () => skillSpent() >= 8, pr: () => [skillSpent(), 8] },
+  { id: 'respec', ic: '↻', f: () => ST('respec') >= 1 },
 ];
 function achTick() {
   if (!G.ach) G.ach = {}; if (!G.stats) G.stats = {}; const p = G.player;

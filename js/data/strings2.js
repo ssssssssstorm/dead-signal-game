@@ -71,3 +71,58 @@ Object.assign(STR.en, {
 // ===== milestone 4: field-kit UI, weather =====
 Object.assign(STR.ru, { sigLost: 'Сигнал потерян', scanning: 'Поиск сигнала…', sigFound: 'Сигнал пойман', wx_rain: 'Начинается дождь', wx_fog: 'Опускается туман', wx_clear: 'Небо проясняется', wx_storm: 'Гроза!' });
 Object.assign(STR.en, { sigLost: 'Signal lost', scanning: 'Scanning…', sigFound: 'Carrier locked', wx_rain: 'It starts to rain', wx_fog: 'Fog rolls in', wx_clear: 'The sky clears', wx_storm: 'Thunderstorm!' });
+
+Object.assign(STR.ru, {
+  skillTree: 'Навыки', skillPt: 'очко навыка', skillPts: 'Очки', skNeed: 'Сначала предыдущий навык', skMax: 'Максимум',
+  skRespec: 'Сброс', skRespecOk: 'Навыки сброшены', skRespecInv: 'Освободи рюкзак, чтобы сбросить навыки',
+  skStun: 'СТАН', skHint: 'Одно очко за каждый новый ранг. Бонус ранга (+10 HP и +5% урона) остаётся.',
+  skBr_f: 'Боец', skBr_s: 'Выживальщик', skBr_t: 'Торговец',
+  sk_f_dmg: 'Удар', sk_f_dmg_d: '+8% урона за уровень',
+  sk_f_crit: 'Крит', sk_f_crit_d: '+6% шанс критического удара (×1.5) за уровень',
+  sk_f_spd: 'Скорость атаки', sk_f_spd_d: '+10% к скорости атаки за уровень',
+  sk_f_stun: 'Оглушение битой', sk_f_stun_d: '25% шанс оглушить удар битой за уровень',
+  sk_f_ammo: 'Экономия патронов', sk_f_ammo_d: '15% шанс не потратить патрон за уровень',
+  sk_s_hp: 'Запас сил', sk_s_hp_d: '+15 к запасу здоровья за уровень',
+  sk_s_hunger: 'Стойкость', sk_s_hunger_d: 'Голод расходуется на 15% медленнее за уровень',
+  sk_s_regen: 'Регенерация', sk_s_regen_d: '+50% к восстановлению здоровья за уровень',
+  sk_s_forage: 'Добыча', sk_s_forage_d: 'Больше рыбы и урожая с огорода',
+  sk_s_move: 'Походка', sk_s_move_d: '+8% к скорости движения за уровень',
+  sk_t_price: 'Торг', sk_t_price_d: 'Покупка −8%, продажа +8% за уровень',
+  sk_t_loot: 'Добыча монет', sk_t_loot_d: '+20% монет с врагов за уровень',
+  sk_t_rare: 'Редкость', sk_t_rare_d: 'Выше шанс редкого лута',
+  sk_t_bag: 'Рюкзак', sk_t_bag_d: '+2 ячейки инвентаря за уровень',
+  a_skilled: 'Ученик пустошей', a_skilled_d: 'Вложи 8 очков навыков',
+  a_respec: 'Передумал', a_respec_d: 'Сбрось дерево навыков',
+  whTitle: 'Колесо призов', whSpin: 'Крутить', whWait: 'Следующий спин', whAd: 'Крутить за рекламу',
+  whAdHint: 'Ещё один спин сегодня после рекламы', whReady: 'Спин готов', whPrize: 'Приз',
+  whNone: 'Спин недоступен', whCd: 'через',
+  wh_c25: '25 монет', wh_c80: '80 монет', wh_med: 'Аптечка', wh_food: 'Еда и вода',
+  wh_ammo: 'Патроны', wh_rare: 'Редкая вещь', wh_vrare: 'Очень редкая вещь', wh_xp: '+80 опыта'
+});
+Object.assign(STR.en, {
+  skillTree: 'Skills', skillPt: 'skill point', skillPts: 'Points', skNeed: 'Requires the previous skill', skMax: 'Maxed',
+  skRespec: 'Reset', skRespecOk: 'Skills reset', skRespecInv: 'Free some backpack slots to reset skills',
+  skStun: 'STUN', skHint: 'One point per new rank. The rank bonus (+10 HP and +5% damage) stays.',
+  skBr_f: 'Fighter', skBr_s: 'Survivor', skBr_t: 'Trader',
+  sk_f_dmg: 'Strike', sk_f_dmg_d: '+8% damage per rank',
+  sk_f_crit: 'Crit', sk_f_crit_d: '+6% critical chance (×1.5) per rank',
+  sk_f_spd: 'Attack speed', sk_f_spd_d: '+10% attack speed per rank',
+  sk_f_stun: 'Bat stun', sk_f_stun_d: '25% chance to stun with a bat per rank',
+  sk_f_ammo: 'Ammo saver', sk_f_ammo_d: '15% chance not to spend a round per rank',
+  sk_s_hp: 'Vitality', sk_s_hp_d: '+15 max HP per rank',
+  sk_s_hunger: 'Endurance', sk_s_hunger_d: 'Hunger drains 15% slower per rank',
+  sk_s_regen: 'Regeneration', sk_s_regen_d: '+50% HP regeneration per rank',
+  sk_s_forage: 'Foraging', sk_s_forage_d: 'Better fishing and garden yield',
+  sk_s_move: 'Stride', sk_s_move_d: '+8% move speed per rank',
+  sk_t_price: 'Haggle', sk_t_price_d: 'Buy 8% cheaper, sell 8% higher per rank',
+  sk_t_loot: 'Coin haul', sk_t_loot_d: '+20% coins from enemies per rank',
+  sk_t_rare: 'Fortune', sk_t_rare_d: 'Better chance of rare loot',
+  sk_t_bag: 'Pack', sk_t_bag_d: '+2 inventory slots per rank',
+  a_skilled: 'Wasteland student', a_skilled_d: 'Spend 8 skill points',
+  a_respec: 'Second thoughts', a_respec_d: 'Reset the skill tree',
+  whTitle: 'Prize wheel', whSpin: 'Spin', whWait: 'Next spin', whAd: 'Spin for an ad',
+  whAdHint: 'One extra spin today after a rewarded ad', whReady: 'Spin ready', whPrize: 'Prize',
+  whNone: 'Spin unavailable', whCd: 'in',
+  wh_c25: '25 coins', wh_c80: '80 coins', wh_med: 'Medkit', wh_food: 'Food and water',
+  wh_ammo: 'Ammo', wh_rare: 'Rare item', wh_vrare: 'Very rare item', wh_xp: '+80 XP'
+});

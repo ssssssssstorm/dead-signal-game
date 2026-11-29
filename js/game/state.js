@@ -17,15 +17,15 @@ const timers = []; function setTimeout0(d, fn) { timers.push({ t: G.t + d, fn })
 function stackOf(id) { const it = ITEMS[id]; return it.stack || (it.w || it.armor || id === 'rod' || id === 'wateringcan' ? 1 : 99); }
 function invAdd(id, n = 1) {
   const st = stackOf(id);
-  for (let i = 0; i < INV_N && n > 0; i++) { const s = G.inv[i]; if (s && s.id === id && s.n < st) { const k = Math.min(n, st - s.n); s.n += k; n -= k; } }
+  for (let i = 0; i < invCap() && n > 0; i++) { const s = G.inv[i]; if (s && s.id === id && s.n < st) { const k = Math.min(n, st - s.n); s.n += k; n -= k; } }
   // new stacks: tools and weapons prefer the hotbar, everything else the backpack
   const pref = ITEMS[id].w || ITEMS[id].tool || ITEMS[id].food || ITEMS[id].hp ? 0 : HOTBAR;
-  for (const start of [pref, 0]) for (let i = start; i < INV_N && n > 0; i++) if (!G.inv[i]) { const k = Math.min(n, st); G.inv[i] = { id, n: k }; n -= k; }
+  for (const start of [pref, 0]) for (let i = start; i < invCap() && n > 0; i++) if (!G.inv[i]) { const k = Math.min(n, st); G.inv[i] = { id, n: k }; n -= k; }
   if (n > 0) { UI.toast(T('invFull'), 'red'); return false; } return true;
 }
 function invCount(id) { let n = 0; for (const s of G.inv) if (s && s.id === id) n += s.n; return n; }
 const invHas = invCount;
-function invTake(id, n = 1) { if (invCount(id) < n) return false; for (let i = INV_N - 1; i >= 0 && n > 0; i--) { const s = G.inv[i]; if (s && s.id === id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) G.inv[i] = null; } } return true; }
+function invTake(id, n = 1) { if (invCount(id) < n) return false; for (let i = invCap() - 1; i >= 0 && n > 0; i--) { const s = G.inv[i]; if (s && s.id === id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) G.inv[i] = null; } } return true; }
 function heldId() { const s = G.inv[G.sel]; return s ? s.id : null; }
 function heldItem() { const id = heldId(); return id && HELD.includes(id) ? id : 'fist'; }
 function selectSlot(i) { G.sel = clamp(i, 0, HOTBAR - 1); G.fishing = null; ev('equip'); UI.refresh(); }

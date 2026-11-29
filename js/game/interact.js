@@ -48,7 +48,7 @@ function interact() {
     case 'garden': { const s = garden(it.g); if (!invHas('wateringcan')) { UI.toast(T('needCan'), ''); ev('deny'); break; } selectItem('wateringcan'); startAction('wateringcan'); ev('water', it.x, it.y);
       for (let i = 0; i < 26; i++) G.parts.push({ k: 'splash', x: it.x + (Math.random() - 0.5) * 140, y: it.y - 70 + (Math.random() - 0.5) * 60, vx: 0, vy: -20, life: 0.6 + Math.random() * 0.4, max: 1 });
       if (!s.watered) { s.watered = true; s.wday = G.day; UI.toast(T('watered'), 'green'); questEvent('water', 'garden'); } else UI.toast(T('gardenWet'), ''); UI.refresh(); break; }
-    case 'tomato': { const s = garden(it.g); if (s.picked >= 27) { UI.toast(T('emptyC'), ''); break; } s.picked += 1; invAdd('tomato', 1); ev('pick', it.x, it.y); startAction('fist'); UI.toast('+1 ' + NM(ITEMS.tomato), 'green'); questEvent('harvest', 'tomato'); UI.refresh(); break; }
+    case 'tomato': { const s = garden(it.g); const cap = 27 + sk('s_forage') * 6; if (s.picked >= cap) { UI.toast(T('emptyC'), ''); break; } const n = 1 + (sk('s_forage') && Math.random() < sk('s_forage') * 0.25 ? 1 : 0); s.picked += n; invAdd('tomato', n); ev('pick', it.x, it.y); startAction('fist'); UI.toast('+' + n + ' ' + NM(ITEMS.tomato), 'green'); questEvent('harvest', 'tomato'); UI.refresh(); break; }
     case 'mush': G.picked[it.id] = G.day; invAdd('mushrooms'); ev('pick', it.x, it.y); startAction('fist'); questEvent('gather', 'mushrooms'); UI.toast('+1 ' + NM(ITEMS.mushrooms), 'green'); UI.refresh(); break;
     case 'fish': { if (!invHas('rod')) { UI.toast(T('fishNoRod'), 'red'); break; } selectItem('rod'); UI.refresh(); const f = it.f; p.dir = f.dy < 0 ? 'up' : f.dy > 0 ? 'down' : 'side'; if (f.dx) p.flip = f.dx < 0; startAction('rod'); ev('cast', p.x, p.y);
       setTimeout0(0.46, () => { G.fishing = { t: 0, bite: 2.4 + Math.random() * 2.2, bx: f.x, by: f.y }; }); break; }
@@ -59,14 +59,14 @@ function interact() {
 function updateFishing(dt) {
   const f = G.fishing; f.t += dt;
   if (!f.bit && f.t > f.bite) { f.bit = true; f.rt = 0; const hard = Math.random(); f.sp = 0.9 + hard * 0.9; f.zw = 0.3 - hard * 0.12; f.z0 = 0.1 + Math.random() * (0.8 - f.zw); f.m = 0; f.dir = 1;
-    ev('splash', f.bx, f.by); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: f.bx, y: f.by, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6 }); if (!G.fishTip) { G.fishTip = 1; UI.toast(T('fishBite'), 'gold'); } }
+    ev('splash', f.bx, f.by); f.zw *= (1 + sk('s_forage') * 0.15); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: f.bx, y: f.by, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 30, life: 0.6, max: 0.6 }); if (!G.fishTip) { G.fishTip = 1; UI.toast(T('fishBite'), 'gold'); } }
   if (f.bit) { f.rt += dt; f.m += f.dir * f.sp * dt; if (f.m > 1) { f.m = 2 - f.m; f.dir = -1; } if (f.m < 0) { f.m = -f.m; f.dir = 1; }
     if (f.rt > 3.2) { G.fishing = null; ev('deny'); UI.toast(T('fishLost'), ''); } }
 }
 function fishStrike() {
   const f = G.fishing; if (!f) return; if (!f.bit) { G.fishing = null; ev('reel', f.bx, f.by); UI.toast(T('fishMiss'), ''); return; }
   G.fishing = null; const inZone = f.m >= f.z0 && f.m <= f.z0 + f.zw; if (!inZone) { ev('deny'); UI.toast(T('fishLost'), ''); return; }
-  const centre = Math.abs(f.m - (f.z0 + f.zw / 2)) < f.zw * 0.17, junk = !centre && Math.random() < 0.1, id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish', n = centre ? 2 : 1;
+  const centre = Math.abs(f.m - (f.z0 + f.zw / 2)) < f.zw * 0.17, junk = !centre && Math.random() < 0.1, id = junk ? (Math.random() < 0.5 ? 'boot' : 'can') : 'fish', n = (centre ? 2 : 1) + (!junk && sk('s_forage') && Math.random() < sk('s_forage') * 0.20 ? 1 : 0);
   invAdd(id, n); if (id === 'fish') statAdd('fish', n); ev('reel', f.bx, f.by); startAction('rod'); UI.toast(junk ? '🥾 ' + NM(ITEMS[id]) : centre ? T('fishBig') : T('caught'), 'r' + ITEMS[id].r);
   G.parts.push({ k: 'icon', id, x: G.player.x, y: G.player.y - 30, vy: -24, life: 1.4, max: 1.4 }); if (!junk) for (let k = 0; k < n; k++) questEvent('fish', 'fish'); UI.refresh(); saveSoon();
 }
@@ -82,9 +82,10 @@ function traderState(e) {
     for (const id of T0.extra) if (ITEMS[id] && !stock.includes(id) && r() < (ITEMS[id].r >= 3 ? 0.3 : 0.55)) stock.push(id); s.stock = stock; }
   return s;
 }
-const sellPrice = (id) => ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4));
 const buyPack = (id) => id === 'ammo' ? 10 : id === 'ammoR' ? 15 : 1; // ammo is sold in packs
-function tradeBuy(e, id) { const s = traderState(e), n = buyPack(id), price = ITEMS[id].p * n; if (G.coins < price) { UI.toast(T('noMoney'), 'red'); ev('deny'); return; }
+const sellPrice = (id) => { const base = ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4)); return Math.max(1, Math.round(base * (1 + sk('t_price') * 0.08))); };
+const buyPrice = (id) => Math.max(1, Math.round(ITEMS[id].p * buyPack(id) * (1 - sk('t_price') * 0.08)));
+function tradeBuy(e, id) { const s = traderState(e), n = buyPack(id), price = buyPrice(id); if (G.coins < price) { UI.toast(T('noMoney'), 'red'); ev('deny'); return; }
   if (!invAdd(id, n)) return; G.coins -= price; s.budget += price; const c = ITEMS[id].comes; if (c) invAdd(c[0], c[1]); ev('coin'); UI.toast(T('bought') + ': ' + NM(ITEMS[id]) + (n > 1 ? ' ×' + n : '') + (c ? ' + ' + c[1] + ' ' + NM(ITEMS[c[0]]) : ''), 'r' + ITEMS[id].r); UI.refresh(); saveSoon(); }
 function tradeSell(e, idx) { const s = traderState(e), sl = G.inv[idx]; if (!sl || ITEMS[sl.id].story) return; const p = sellPrice(sl.id); if (s.budget < p) { UI.toast(T('noBudget'), 'red'); ev('deny'); return; }
   const id = sl.id; invTake(id, 1); if (G.armor && !invHas(G.armor)) G.armor = null; G.coins += p; s.budget -= p; ev('coin'); UI.toast(T('sold') + ': ' + NM(ITEMS[id]) + ' +' + p, 'gold'); UI.refresh(); saveSoon(); }

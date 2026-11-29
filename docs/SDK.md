@@ -48,3 +48,7 @@ PLATFORM_ADAPTERS.crazygames = {
 
 Then make detection pick it: in `platformInit()` add e.g. `window.CrazyGames ? PLATFORM_ADAPTERS.crazygames : ...`,
 or ship that portal's build with `?platform=crazygames` in its launch URL. VK Play, GameDistribution, Poki, GamePix follow the same pattern.
+
+## Language (item 2.14)
+
+After `YaGames.init()`, the Yandex adapter reads `ysdk.environment.i18n.lang` immediately (before `getPlayer` and before `LoadingAPI.ready()`). Codes `ru`, `be`, `kk`, `uk`, `uz` map to the Russian pack; every other code (Yandex default is `en`) maps to English. A language the player saved in `localStorage` (`ds_lang`) may override this, but the SDK property is still read at every launch so the debug-panel 文 indicator stays green. The local stub uses `?lang=` or `navigator.language`.
