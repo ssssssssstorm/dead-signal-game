@@ -16,7 +16,7 @@ function fishSpot() { // water within reach in front of / around the player (wor
 function nearestInteract() {
   const p = G.player; if (G.dead) return null; let best = null, bd = 1e9;
   const cand = sceneInter().filter(i => !(i.k === 'mush' && mushPicked(i.id)) && !(i.k === 'loot' && lootedRecently(i.id) && !i.chest));
-  for (const e of G.ents) if ((e.talk || e.kind === 'pet') && !e.dead) cand.push({ k: e.talk || 'pet', e, x: e.x, y: e.y, lab: e.talk ? (e.talk === 'trader' ? 'tradeA' : 'talk') : 'feed' });
+  for (const e of G.ents) if ((e.talk || e.kind === 'pet') && !e.dead && !e.down) cand.push({ k: e.talk || 'pet', e, x: e.x, y: e.y, lab: e.talk ? (e.talk === 'trader' ? 'tradeA' : 'talk') : 'feed' });
   for (const c of cand) { const d = Math.hypot(c.x - p.x, (c.y - p.y) * 1.2); if (c.k === 'tower') c.lab = storyStep().k === 'tower' ? 'towerGo' : 'tower'; const lim = c.k === 'tower' ? 64 : c.k === 'cave' ? 46 : c.k === 'garden' || c.k === 'tomato' ? 62 : c.k === 'pet' && c.e.key === 'cow' ? 42 : c.k === 'trader' ? 66 : c.k === 'civ' ? 40 : c.k === 'door' || c.k === 'exit' ? 30 : 28; if (d < lim && d - lim < bd) { bd = d - lim; best = c; } }
   if (!best && invHas('rod')) { const f = fishSpot(); if (f) best = { k: 'fish', x: f.x, y: f.y, lab: 'fish', f }; }
   return best;

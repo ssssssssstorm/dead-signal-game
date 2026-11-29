@@ -81,7 +81,7 @@ function hurtEnemy(e, dmg, src) {
 function killEnemy(e, dirx, src) {
   e.dead = true; e.deadT = 0; e.fall = dirx >= 0 ? 1 : -1; ev('die', e.x, e.y, { key: e.key });
   if (e.id && !e.wave && G.scene === WORLD) G.deaths[e.id] = nowMin();
-  const byPlayer = !src || src.kind !== 'enemy';
+  const byPlayer = !src || src === G.player || src.kind === 'player';
   if (byPlayer) {
     G.kills++; G.killsTotal++;
     if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += Math.round(e.def.coin * (1 + sk('t_loot') * 0.20)); }
@@ -91,6 +91,7 @@ function killEnemy(e, dirx, src) {
     const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6) * (1 + sk('t_loot') * 0.20)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
     if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
     questEvent('kill', e.def.group);
+    if (e.threatNpc) { const n = 8 + Math.round(Math.random() * 7); G.coins += n; ev('coin'); ev('quest'); UI.toast(T('npcThanks') + ' +' + n + ' ¢', 'gold'); }
   }
   checkCleared(); saveSoon();
 }

@@ -66,13 +66,13 @@ function render() {
   ctx.fillStyle = 'rgba(8,10,14,0.32)'; ctx.beginPath();
   for (const o of objs) if (o.shadow && o.k !== 'decal' && !hidden(o)) { ctx.moveTo(o.x + o.shadow, o.y - 1); ctx.ellipse(o.x, o.y - 1, o.shadow, o.shadow * 0.32, 0, 0, TAU); }
   for (const t of trees) { ctx.moveTo(t.x + 3 + t.spr.w * 0.3, t.y); ctx.ellipse(t.x + 3, t.y, t.spr.w * 0.3, t.spr.w * 0.1, 0, 0, TAU); }
-  for (const e of G.ents) if (e.key && !e.dead && e.alpha > 0 && vis(e.x, e.y)) { const sw = charShadow(e.key) * (e.def && e.def.boss ? 1.2 : 1); ctx.moveTo(e.x + sw, e.y); ctx.ellipse(e.x, e.y, sw, Math.min(sw * 0.36, 5), 0, 0, TAU); }
+  for (const e of G.ents) if (e.key && !e.dead && !e.down && e.alpha > 0 && vis(e.x, e.y)) { const sw = charShadow(e.key) * (e.def && e.def.boss ? 1.2 : 1); ctx.moveTo(e.x + sw, e.y); ctx.ellipse(e.x, e.y, sw, Math.min(sw * 0.36, 5), 0, 0, TAU); }
   ctx.fill();
   // ---------- depth-sorted list ----------
   const L = [];
   for (const o of objs) if (o.k !== 'decal' && !hidden(o)) L.push({ y: o.y, o });
   for (const t of trees) L.push({ y: t.y, t });
-  for (const e of G.ents) if (vis(e.x, e.y) && e.alpha > 0) L.push({ y: e.dead ? e.y - 30 : e.y, e });
+  for (const e of G.ents) if (vis(e.x, e.y) && e.alpha > 0) L.push({ y: (e.dead || e.down) ? e.y - 30 : e.y, e });
   ambDepth(L, vis);
   L.sort((a, b) => a.y - b.y);
   for (const it of L) {
@@ -147,11 +147,11 @@ const DARKC = new WeakMap();
 function darkSpr(fr) { let d = DARKC.get(fr); if (d) return d; const [c, x] = mkCanvas(fr.c.width, fr.c.height); x.drawImage(fr.c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#100808'; x.fillRect(0, 0, c.width, c.height); d = Object.assign({}, fr, { c }); DARKC.set(fr, d); return d; }
 function drawEnt(ctx, e) {
   const def = CHARS[e.key], { fr, flip } = entFrame(e); if (!fr) return;
-  const x = e.x, y = e.y, rec = e.hit > 0 && !e.dead ? (flip ? 1 : -1) : 0, big = 1;
+  const x = e.x, y = e.y, rec = e.hit > 0 && !e.dead && !e.down ? (flip ? 1 : -1) : 0, big = 1;
   ctx.save();
-  if (e.dead && def.type !== 'h') {
-    // procedural death: stagger back, eased fall with a bounce, then lie still (the body eases down and fades after ~9 s)
-    const t = e.deadT, f = e.fall || 1, st = clamp(t / 0.14, 0, 1), u = clamp((t - 0.1) / 0.55, 0, 1), fu = easeOutBounce(u);
+  if ((e.dead || e.down) && def.type !== 'h') {
+    // procedural death / soft knockdown: stagger back, eased fall with a bounce, then lie still
+    const t = e.dead ? e.deadT : e.downT, f = e.fall || 1, st = clamp(t / 0.14, 0, 1), u = clamp((t - 0.1) / 0.55, 0, 1), fu = easeOutBounce(u);
     ctx.translate(x - f * 5 * Math.sin(st * Math.PI * 0.5), y); ctx.scale(big, big);
     if (def.type === 'm') { ctx.rotate(f * Math.PI / 2 * fu); }
     else {
@@ -161,7 +161,7 @@ function drawEnt(ctx, e) {
       ctx.scale(1 + 0.05 * fu, sq);
       ctx.translate(f * 2 * fu, 2 * fu);
     }
-    const g = 1 - clamp((t - 0.6) / 1.5, 0, 0.35);
+    const g = e.down ? 1 : 1 - clamp((t - 0.6) / 1.5, 0, 0.35);
     drawSpr(ctx, fr, 0, 0, flip, e.alpha);
     if (t < 0.2) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, (0.2 - t) * 3); ctx.globalCompositeOperation = 'source-over'; }
     else if (g < 1) drawSpr(ctx, darkSpr(fr), 0, 0, flip, (1 - g) * e.alpha);
@@ -202,9 +202,9 @@ function drawPrompt(ctx, x, y, label, name) {
 }
 function entFrame(e) {
   const key = e.key, def = CHARS[key]; let dir = e.dir, flip = e.dir === 'side' ? e.flip : false;
-  if (def.type !== 'h') return { fr: charFrame(key, dir, e.dead ? 'idle' : e.anim, e.dead ? 0 : e.at), flip: e.flip };
+  if (def.type !== 'h') return { fr: charFrame(key, dir, (e.dead || e.down) ? 'idle' : e.anim, (e.dead || e.down) ? 0 : e.at), flip: e.flip };
   const pl = e === G.player; let anim = e.anim, t = e.at, it = pl ? heldItem() : (def.hold || (e.key === 'bandit' ? 'pistol' : 'fist'));
-  if (e.dead) { anim = 'die'; t = Math.min(3, e.deadT / 0.13); if (dir !== 'side') { dir = 'side'; flip = e.flip; } }
+  if (e.dead || e.down) { anim = 'die'; t = Math.min(3, (e.dead ? e.deadT : e.downT) / 0.13); if (dir !== 'side') { dir = 'side'; flip = e.flip; } }
   else if (pl && G.fishing) { anim = G.fishing.bit ? 'reel' : 'fish'; it = 'rod'; dir = 'up'; flip = false; t = G.t * (G.fishing.bit ? 12 : 2.5); }
   else if (anim === 'attack') { it = pl ? (e.atkItem || it) : it; anim = 'atk'; const a = SPR[key][dir]['atk:' + it]; const n = a ? a.length : 1; t = Math.min(n - 1, Math.floor((e.atkP || 0) * n)); }
   else if (e.hit > 0.04 || (pl && G.redT > 0.2)) { anim = 'hurt'; t = 0; }

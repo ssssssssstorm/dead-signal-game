@@ -126,3 +126,10 @@ Object.assign(STR.en, {
   wh_c25: '25 coins', wh_c80: '80 coins', wh_med: 'Medkit', wh_food: 'Food and water',
   wh_ammo: 'Ammo', wh_rare: 'Rare item', wh_vrare: 'Very rare item', wh_xp: '+80 XP'
 });
+
+Object.assign(STR.ru, {
+  npcHelp: 'На помощь!', npcBark: 'Гав!', npcDefend: 'Прочь!', npcDown: 'Без сознания', npcThanks: 'Спасибо за защиту!'
+});
+Object.assign(STR.en, {
+  npcHelp: 'Help!', npcBark: 'Woof!', npcDefend: 'Back off!', npcDown: 'Knocked out', npcThanks: 'Thanks for the rescue!'
+});
