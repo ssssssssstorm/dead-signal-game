@@ -4,7 +4,7 @@
 function statAdd(k, n = 1) { if (!G.stats) G.stats = {}; G.stats[k] = (G.stats[k] || 0) + n; }
 const ST = (k) => (G.stats && G.stats[k]) || 0;
 const ACH = [
-  { id: 'blood', ic: '🩸', f: () => G.killsTotal >= 1 },
+  { id: 'blood', ic: '⚔', f: () => G.killsTotal >= 1 },
   { id: 'hunter', ic: '🎯', f: () => G.killsTotal >= 50, pr: () => [G.killsTotal, 50] },
   { id: 'slayer', ic: '💀', f: () => G.killsTotal >= 250, pr: () => [G.killsTotal, 250] },
   { id: 'boss1', ic: '👹', f: () => ST('bosses') >= 1 },

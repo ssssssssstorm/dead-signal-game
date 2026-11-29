@@ -108,6 +108,7 @@ body.hud-off #hud{display:none}
 #clock .leds i.on{background:#ff4a2a;box-shadow:0 0 .35em #ff4a2a}
 #clock .leds i.g.on{background:#7ae04a;box-shadow:0 0 .35em #7ae04a}
 #clock .tools{display:flex;gap:.28em}
+#clock .adbtns{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:.28em;flex-wrap:wrap}
 #clock .adbtn{font-size:.74em}
 /* top-centre: pocket compass pointing at the current target */
 #compass{position:absolute;left:50%;top:max(.55em,env(safe-area-inset-top));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:.15em}
@@ -401,7 +402,8 @@ body.touch.narrow #bottom{bottom:9.8em}
 .langtg{font-family:var(--stamp);font-weight:600;font-size:.85em;letter-spacing:.06em}
 
 /* ---------------- fade / scene cards ---------------- */
-#fade{position:fixed;inset:0;background:#07060a;opacity:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;font-size:var(--u)}
+#fade{position:fixed;inset:0;background:#07060a;opacity:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;font-size:var(--u);transition:opacity .35s ease}
+#fade.on{opacity:1;pointer-events:auto}
 #fade>div{display:none;flex-direction:column;align-items:center;gap:1em}
 #fade.card>div{display:flex}
 .fake-ad{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;color:#ddd;font:600 18px/1.4 sans-serif}

@@ -72,23 +72,26 @@ function playerAttack(aimX, aimY) {
 function hurtEnemy(e, dmg, src) {
   if (e.dead) return; if (src === G.player) dmg = Math.round(dmg * dmgMul()); e.hp -= dmg; e.hit = 0.18; const dx = e.x - src.x, dy = e.y - src.y, d = Math.hypot(dx, dy) || 1; moveEnt(e, dx / d * 6, dy / d * 6);
   e.aggroed = true; if (e.state === 'idle' || e.state === 'return') { e.state = 'chase'; }
-  const big = e.def.boss ? 2 : 1; G.floats.push({ x: e.x, y: e.y - charTop(e.key) * 0.9 * big, txt: '-' + dmg, col: '#ffd060', life: 0.9 }); ev(e.def.group === 'animal' ? 'hitAnimal' : 'hit', e.x, e.y); G.shake = Math.max(G.shake, 0.12);
-  const green = e.key === 'mutant' || e.key === 'boss' || e.key === 'mutdog';
-  for (let i = 0; i < 6; i++) G.parts.push({ k: 'blood', x: e.x, y: e.y - 10, vx: (Math.random() - 0.5) * 60 + dx / d * 30, vy: -Math.random() * 50, life: 0.6, max: 0.6, col: green ? '#8ac040' : '#8a1a14' });
-  // pack: nearby kin join the fight
-  for (const o of G.ents) if (o !== e && o.kind === 'enemy' && !o.dead && o.def.group === e.def.group && Math.hypot(o.x - e.x, o.y - e.y) < 140) { o.aggroed = true; if (o.state === 'idle') o.state = 'alert', o.alertT = 0.2; }
-  if (e.hp <= 0) killEnemy(e, dx / d, green);
+  const big = e.def.boss ? 2 : 1; G.floats.push({ x: e.x, y: e.y - charTop(e.key) * 0.9 * big, txt: '-' + dmg, col: '#ffd060', life: 0.9 }); ev(e.def.group === 'animal' ? 'hitAnimal' : 'hit', e.x, e.y); G.shake = Math.max(G.shake, (src && src.kind === 'enemy') ? 0.04 : 0.12);
+  for (let i = 0; i < 6; i++) G.parts.push({ k: 'dust', x: e.x + (Math.random() - 0.5) * 8, y: e.y - 8 - Math.random() * 6, vx: (Math.random() - 0.5) * 50 + dx / d * 20, vy: -8 - Math.random() * 28, life: 0.45, max: 0.45 });
+  // pack: nearby kin join the fight (against the attacker)
+  for (const o of G.ents) if (o !== e && o.kind === 'enemy' && !o.dead && o.def && o.def.group === e.def.group && Math.hypot(o.x - e.x, o.y - e.y) < 140) { o.aggroed = true; o._tgt = src; o._tgtT = 0.4; if (o.state === 'idle') o.state = 'alert', o.alertT = 0.2; }
+  if (e.hp <= 0) killEnemy(e, dx / d, src);
 }
-function killEnemy(e, dirx, green) {
-  e.dead = true; e.deadT = 0; e.fall = dirx >= 0 ? 1 : -1; e.blood = green ? '#3e5a1c' : '#5a0e0a'; G.kills++; G.killsTotal++; ev('die', e.x, e.y, { key: e.key });
+function killEnemy(e, dirx, src) {
+  e.dead = true; e.deadT = 0; e.fall = dirx >= 0 ? 1 : -1; ev('die', e.x, e.y, { key: e.key });
   if (e.id && !e.wave && G.scene === WORLD) G.deaths[e.id] = nowMin();
-  if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += e.def.coin; }
-  gainXP(e.elite ? 2 * Math.round(e.def.hp / 9) : e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
-  if (e.def.boss && Math.random() < antennaChance('boss')) dropItem('antenna', 1, e.x, e.y + 14);
-  PLATFORM.submitScore('kills', G.killsTotal);
-  const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
-  if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
-  questEvent('kill', e.def.group);
+  const byPlayer = !src || src.kind !== 'enemy';
+  if (byPlayer) {
+    G.kills++; G.killsTotal++;
+    if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += e.def.coin; }
+    gainXP(e.elite ? 2 * Math.round(e.def.hp / 9) : e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
+    if (e.def.boss && Math.random() < antennaChance('boss')) dropItem('antenna', 1, e.x, e.y + 14);
+    PLATFORM.submitScore('kills', G.killsTotal);
+    const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
+    if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
+    questEvent('kill', e.def.group);
+  }
   checkCleared(); saveSoon();
 }
 function dropItem(id, n, x, y) { const e = { kind: 'drop', key: null, item: id, n, x, y, age: 0, alpha: 1, ph: Math.random() * 6 }; G.ents.push(e); let k = 0; while (solidAt(e.x, e.y) && k++ < 12) { e.x += (Math.random() - 0.5) * 16; e.y += (Math.random() - 0.5) * 16; } return e; }

@@ -257,7 +257,7 @@ const SHUM = { tip: null };
       o.idle = o['idle:' + d0]; o.walk = o['walk:' + d0]; o.run = o['run:' + d0]; o.attack = o['atk:' + d0] || o.idle;
     }
     const lying = (pool) => lazy((x) => { if (pool) { D.ell(x, -14, 1.2, 9, 2.6, '#6a1210', null); D.ell(x, -16, 0.8, 5, 1.4, '#8a1c16', null); } x.save(); x.transform(0, -1, 1, 0, 0, -5); frame(x, key, c, p, 'side', 'hurt', 'fist', 1, 2); x.restore(); });
-    const die = [F('side', 'hurt', def.hold || 'fist', 1, 2), F('side', 'sit', 'fist', 0, 4), lying(false), lying(key !== 'player')];
+    const die = [F('side', 'hurt', def.hold || 'fist', 1, 2), F('side', 'sit', 'fist', 0, 4), lying(false), lying(false)];
     for (const dir of ['down', 'up', 'side']) out[dir].die = die;
     SPR[key] = out; return out;
   };
@@ -265,7 +265,7 @@ const SHUM = { tip: null };
   function monsterExtras(key, r) {
     const def = CHARS[key], big = def.c.scale || 1;
     for (const d of Object.keys(r)) { const o = r[d]; o.atk = o.attack; o.hurt = [o.idle[0]]; }
-    const lying = lazy((x) => { x.save(); x.transform(0, -1, 1, 0, 0, -5 * big); x.scale(0.92, 0.92); human(x, def.c, 'side', 'idle', 0); x.restore(); D.ell(x, -12 * big, 1, 8 * big, 2.2, 'rgba(70,90,30,0.55)', null); });
+    const lying = lazy((x) => { x.save(); x.transform(0, -1, 1, 0, 0, -5 * big); x.scale(0.92, 0.92); human(x, def.c, 'side', 'idle', 0); x.restore(); });
     const die = [r.side.idle[0], lying, lying, lying]; for (const d of Object.keys(r)) r[d].die = die;
   }
   const base = bakeChar;

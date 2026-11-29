@@ -281,11 +281,11 @@ const HUM = { OUT: '#1a1216', COLORS: new Set(), ITEMS: ['fist', 'bat', 'spikeba
       if (def.sit) o.sit = [0, 1, 2, 3].map(f => make(c, dir, 'sit', 'fist', f, 4));
       o.idle = o['idle:' + d0]; o.walk = o['walk:' + d0]; o.run = o['run:' + d0]; o.attack = o['atk:' + d0] || o.idle;
     }
-    // death: hurt pose, kneel, lying, lying + pool (side view; also used for down/up)
+    // death: hurt pose, kneel, lying (side view; also used for down/up)
     const die = [];
     FR.tip = null; FR.head = null; frame(c, 'side', 'hurt', def.hold || 'fist', 1, 2); die.push(spr(finish(), null, FR.head));
     FR.head = null; frame(c, 'side', 'sit', 'fist', 0, 4); die.push(spr(finish(), null, FR.head));
-    frame(c, 'side', 'idle', 'fist', 0, 4); const g = finish(); die.push(spr(lying(g, false))); die.push(spr(lying(g, key !== 'player')));
+    frame(c, 'side', 'idle', 'fist', 0, 4); const g = finish(); die.push(spr(lying(g, false))); die.push(spr(lying(g, false)));
     for (const dir of ['down', 'up', 'side']) out[dir].die = die;
     SPR[key] = out; return out;
   };

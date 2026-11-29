@@ -17,7 +17,7 @@ If an adapter's `init()` throws or takes longer than 6 s the game falls back to 
 | `ready()` | after assets are baked and the world is generated | Yandex: `LoadingAPI.ready()` |
 | `gameplayStart()` / `gameplayStop()` | leaving / entering menu, pause, death | Yandex: `GameplayAPI` |
 | `showInterstitial()` → Promise | "Start over" on the death screen | must resolve even on error |
-| `showRewarded()` → Promise<bool> | revive with items, +50 coins, free medkit | resolve `true` only when the reward is earned |
+| `showRewarded()` → Promise<bool> | revive with items, +50 coins, free medkit, Home teleport | resolve `true` only when the reward is earned |
 | `loadCloud()` → Promise<obj\|null> | boot (newest of cloud / local save wins) | |
 | `saveCloud(obj)` | at most every 30 s, and on tab hide / death / quest completion | |
 | `submitScore(board, value)` | each kill (`'kills'`, total kills) | |

@@ -19,10 +19,36 @@ async function reviveWithAd() {
   UI.hideDeath(); UI.toast(T('adThanks'), 'gold'); ev('heal'); UI.refresh(); saveNow(); return true;
 }
 async function restartWithAd() { UI.hideDeath(); await PLATFORM.showInterstitial(); newGame(); UI.welcome(); }
+function homeAdBusy() {
+  if (G.dead || !G.started) return 'adHomeFight';
+  if (G.story && G.story.step === 4) return 'adHomeBusy';
+  const p = G.player; if (!p) return 'adHomeFight';
+  for (const e of G.ents) {
+    if (e.kind !== 'enemy' || e.dead || e.state !== 'chase') continue;
+    if (e._tgt && e._tgt !== p && e._tgt.kind !== 'player') continue;
+    if (Math.hypot(e.x - p.x, e.y - p.y) < 180) return 'adHomeFight';
+  }
+  return null;
+}
+function goHome() {
+  const H = WG.home; if (!H || !H.b) return false;
+  if (G.scene !== WORLD) exitScene();
+  const b = H.b, p = G.player;
+  p.x = b.x + (b.door || b.w / 2); p.y = b.y + b.h + 16; p.dir = 'up'; p.anim = 'idle';
+  G.camSnap = 1; G.camInit = undefined; G.fishing = null;
+  preloadChunks(true); syncWorldEnts(); return true;
+}
 async function adReward(kind) {
+  if (kind === 'home') { const busy = homeAdBusy(); if (busy) { UI.toast(T(busy), ''); ev('deny'); return; } }
   if (G.adCd > 0) { UI.toast((LANG === 'ru' ? 'Подожди ' : 'Wait ') + Math.ceil(G.adCd) + (LANG === 'ru' ? ' с' : 's'), ''); return; }
   const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return; }
-  G.adCd = 45; if (kind === 'coins') { G.coins += 50; ev('coin'); UI.toast(T('adThanks') + ' +50 ¢', 'gold'); } else { invAdd('medkit', 1); ev('heal'); UI.toast(T('adThanks') + ' +' + NM(ITEMS.medkit), 'gold'); }
+  G.adCd = 45;
+  if (kind === 'home') {
+    if (!WG.home || !WG.home.b) { UI.toast(T('adFail'), 'red'); UI.refresh(); return; }
+    await UI.fade(() => goHome());
+    UI.toast(T('adHomeOk'), 'gold'); ev('open', G.player.x, G.player.y); UI.refresh(); saveSoon(); return;
+  }
+  if (kind === 'coins') { G.coins += 50; ev('coin'); UI.toast(T('adThanks') + ' +50 ¢', 'gold'); } else { invAdd('medkit', 1); ev('heal'); UI.toast(T('adThanks') + ' +' + NM(ITEMS.medkit), 'gold'); }
   UI.refresh(); saveSoon();
 }
 // new game: new world seed -> new world and a new random start place; keeps settings and the lifetime kill count

@@ -20,7 +20,7 @@ function pust(ctx, x, y, r, col = '#b8ff50') { D.ell(ctx, x, y, r, r, shade(col,
 
 // ---------------- anatomical quadruped ----------------
 function beast(ctx, q, anim, f) {
-  const p = f * TAU, walk = anim === 'walk', idle = anim === 'idle', att = anim === 'attack' ? Math.floor(f * 4) % 4 : -1;
+  const p = f * TAU, walk = anim === 'walk', idle = anim === 'idle', sit = anim === 'sit', att = anim === 'attack' ? Math.floor(f * 4) % 4 : -1;
   const len = q.len, hs = q.hs, hh = q.hh, dep = q.depth, lw = q.legW;
   const bob = walk ? -Math.abs(Math.sin(p)) * 0.8 : idle ? Math.sin(p) * 0.35 : 0;
   const breathe = idle ? Math.sin(p) * 0.25 : 0;
@@ -29,7 +29,7 @@ function beast(ctx, q, anim, f) {
   const rear = q.rears && att >= 0 ? [0.12, 0.42, 0.3, 0.08][att] : 0;
   const shX = len / 2, hipX = -len / 2;
   if (rear) { ctx.translate(hipX, 0); ctx.rotate(-rear); ctx.translate(-hipX, 0); }
-  ctx.translate(0, bob);
+  ctx.translate(0, bob + (sit ? Math.min(hs, hh) * 0.28 : 0));
   const g = q.dark || shade(q.col, -0.35);
   // legs
   const legSet = (front, far, ph) => {
@@ -37,8 +37,9 @@ function beast(ctx, q, anim, f) {
     const gh = front ? hs - dep : hh - dep * 0.8;
     let pts = front ? [top, [shX - 1.2, -gh + 0.6], [shX - 0.4, -gh * 0.28], [shX + 1.4, -0.6]] : [top, [hipX + 3.8, -gh + 0.4], [hipX - 1.6, -gh * 0.42], [hipX - 0.2, -0.6]];
     let a = walk ? Math.sin(p + ph) * 0.42 : att >= 0 && front ? [0.25, 0.45, -0.55, -0.2][att] : 0;
+    if (sit) a = front ? 0.12 : 1.15;
     if (rear && front) a = -0.9;
-    const lift = walk ? Math.max(0, Math.cos(p + ph)) * 2.2 : 0;
+    const lift = walk ? Math.max(0, Math.cos(p + ph)) * 2.2 : (sit && !front ? 1.2 : 0);
     pts = pts.map((pt, i) => { if (i === 0) return pt; const r = rot2([pt[0] - top[0], pt[1] - top[1]], -a); let o = [top[0] + r[0], top[1] + r[1]]; if (i >= 2) { o[1] -= lift * (i === 3 ? 1 : 0.6); if (front) o[0] += lift * 0.5; else o[0] -= lift * 0.3; } return o; });
     const ws = front ? [lw * 1.7, lw * 1.1, lw * 0.8, lw * 0.95] : [lw * 2.4, lw * 1.35, lw * 0.78, lw * 0.95];
     if (far) ctx.translate(1.2, -0.6);
@@ -129,6 +130,30 @@ const HEADS = {
     for (const [x, y] of [[3.2, -2.2], [5.1, -1.6], [6.8, -1]]) eyeG(ctx, x, y, '#ff5a2a', 0.7);
     for (let i = 0; i < 3; i++) D.line(ctx, [[-1 + i * 1.6, -3 + i * 0.4], [0.2 + i * 1.6, 1.6]], rgba('#3a1010', 0.5), 0.5);
   },
+  dog(ctx, q, jaw) {
+    // pointy ears, short friendly muzzle
+    D.blob(ctx, [[-0.2, -2.4], [0.2, -6.4], [2.2, -2.6]], shade(q.col, -0.25), OUT, 0.8);
+    D.blob(ctx, [[1.0, -2.6], [1.4, -6.8], [3.2, -2.4]], q.col, OUT, 0.8); D.blob(ctx, [[1.4, -2.8], [1.6, -5.4], [2.6, -2.6]], '#4a2e22', null);
+    shapeP(ctx, [[-2.2, 2.4], [-2, -1.8], [0.6, -3.2], [3.2, -2.6], [5.4, -0.8], [7.4, 0.2], [7.6, 1.4], [6.6, 2 - jaw * 0.4], [3.6, 2.6], [0.6, 3.2], [-1.4, 3.2]], q.col, 1.1);
+    D.sblob(ctx, [[3.4, 0.2], [7.4, 0.3], [6.8, 1.8 - jaw * 0.4], [3.2, 2.4], [1.2, 2.6]], q.muzzle, null);
+    D.ell(ctx, 7.4, 0.3, 0.7, 0.55, '#141012', OUT, 0.4); eyeG(ctx, 3.6, -1.0, q.eyeGlow, 0.65);
+  },
+  cat(ctx, q, jaw) {
+    D.blob(ctx, [[-0.4, -1.6], [0.2, -6.2], [1.8, -1.8]], shade(q.col, -0.2), OUT, 0.7);
+    D.blob(ctx, [[1.2, -1.8], [2.0, -6.6], [3.2, -1.6]], q.col, OUT, 0.7); D.blob(ctx, [[1.5, -2], [2.0, -5.2], [2.7, -1.8]], '#f0d8b0', null);
+    shapeP(ctx, [[-1.8, 2.2], [-1.6, -1.4], [1.2, -2.8], [3.4, -2], [5.2, -0.4], [5.6, 0.9], [4.6, 1.8], [2.4, 2.6], [-0.4, 2.8]], q.col, 1.0);
+    D.sblob(ctx, [[2.6, 0.2], [5.4, 0.3], [4.8, 1.6], [2.2, 2.0]], q.muzzle || q.belly, null);
+    D.ell(ctx, 5.4, 0.25, 0.45, 0.4, '#141012', OUT, 0.3); eyeG(ctx, 2.8, -0.7, q.eyeGlow || '#d8c040', 0.55);
+    D.line(ctx, [[5.2, 0.8], [7.4, 0.2]], 'rgba(40,20,10,0.45)', 0.3); D.line(ctx, [[5.2, 1.0], [7.2, 1.2]], 'rgba(40,20,10,0.45)', 0.3);
+  },
+  cow(ctx, q, jaw) {
+    D.ell(ctx, -0.6, -1.6, 2.2, 0.9, q.col, OUT, 0.8, -0.5);
+    D.line(ctx, [[0.6, -2.4], [1.4, -6.2]], OUT, 1.8); D.line(ctx, [[0.6, -2.4], [1.4, -6.2]], '#e8dcb8', 1.0);
+    D.line(ctx, [[2.4, -2.6], [3.6, -6.0]], OUT, 1.8); D.line(ctx, [[2.4, -2.6], [3.6, -6.0]], '#e8dcb8', 1.0);
+    shapeP(ctx, [[-2.8, 3.2], [-2.6, -2.2], [1.2, -3.8], [4.8, -3.2], [7.2, -1], [8.6, 0.6], [8.8, 2.2], [6.8, 3.2], [3, 4.2], [-0.6, 4.6]], q.col, 1.2);
+    D.sblob(ctx, [[4.6, 0.2], [8.8, 0.8], [8.4, 2.4], [5.2, 3.0], [2.8, 2.4]], q.muzzle, null);
+    D.ell(ctx, 8.6, 0.9, 0.9, 0.7, '#141012', OUT, 0.4); eyeG(ctx, 4.2, -1.2, null, 0.6);
+  },
 };
 const TAILS = {
   wolf(ctx, q) { shapeP(ctx, [[0.6, -1.2], [-4, 0.4], [-8, 4.2], [-9.4, 8], [-7, 8.6], [-4.6, 5.6], [-1, 2], [0.8, 1]], q.saddle || q.col, 1); D.blob(ctx, [[-8.6, 7.2], [-9.4, 8.2], [-7.4, 8.6]], '#2a2628', null); },
@@ -177,10 +202,10 @@ const MONSTER = {
     const tor = [add2(hip, [-3.4, 1]), add2(hip, [3, 0.6]), add2(sh, [4.2, 1.6]), add2(sh, [2.4, -1.4]), add2(sh, [-2.8, -0.6]), add2(hip, [-3.8, -4])];
     shapeP(ctx, tor, shirt, 1.25);
     clipDo(ctx, spoly(ctx, tor), () => {
-      // torn shirt showing skin + ribs, blood stain
+      // torn shirt showing skin + ribs, dirt stain
       D.sblob(ctx, [add2(sh, [0.5, 3]), add2(sh, [4, 3.5]), add2(hip, [3.4, -2]), add2(hip, [0.6, -3])], skin, null);
       for (let i = 0; i < 3; i++) D.line(ctx, [add2(sh, [1.2, 4 + i * 1.4]), add2(sh, [3.6, 4.6 + i * 1.4])], shade(skin, -0.45), 0.5);
-      D.sblob(ctx, [add2(sh, [-2, 2]), add2(sh, [1, 1.4]), add2(sh, [0.4, 5]), add2(sh, [-2.6, 4.4])], '#6a1a18', null);
+      D.sblob(ctx, [add2(sh, [-2, 2]), add2(sh, [1, 1.4]), add2(sh, [0.4, 5]), add2(sh, [-2.6, 4.4])], 'rgba(40,34,28,0.55)', null);
       D.blob(ctx, [add2(hip, [-3.6, 0.5]), add2(hip, [-2.4, -1.8]), add2(hip, [-1.4, 0.6]), add2(hip, [0, -1.2]), add2(hip, [1.2, 1])], 'rgba(0,0,0,0)', null);
     });
     // ragged hem
@@ -298,6 +323,16 @@ const MONSTER = {
   },
 };
 
+
+Object.assign(TAILS, {
+  dog(ctx, q) { D.line(ctx, [[0, 0], [-3.4, -1.4], [-6.2, -3.6]], OUT, 2.2); D.line(ctx, [[0, 0], [-3.4, -1.4], [-6.2, -3.6]], q.col, 1.3); D.ell(ctx, -6.3, -3.7, 0.7, 0.7, shade(q.col, -0.2), null); },
+  cat(ctx, q) { D.line(ctx, [[0, 0], [-2.4, -3.2], [-3.2, -7.2], [-1.6, -9.4]], OUT, 2.0); D.line(ctx, [[0, 0], [-2.4, -3.2], [-3.2, -7.2], [-1.6, -9.4]], q.col, 1.15); },
+  cow(ctx, q) { D.line(ctx, [[0, 0], [-1.6, 4.4], [-1.8, 8]], OUT, 1.6); D.line(ctx, [[0, 0], [-1.6, 4.4], [-1.8, 8]], q.col, 0.9); D.ell(ctx, -1.8, 8.6, 1.0, 1.4, '#2a2420', OUT, 0.5); },
+});
+Object.assign(MARKS, {
+  cat(ctx, q, b) { D.sblob(ctx, [[b.shX - 1, -b.hs + 1], [b.shX + 3, -b.hs + 2], [b.shX + 2, -b.hs + b.dep * 0.6], [b.shX - 2, -b.hs + b.dep * 0.5]], '#3a2a22', null); },
+  cow(ctx, q, b) { const r = R.make(21); for (let i = 0; i < 4; i++) { const x = b.hipX + 2 + i * 5, y = -b.hs + r.range(1, b.dep * 0.6), w = r.range(2.2, 3.6); D.sblob(ctx, [[x - w, y], [x, y - w * 0.7], [x + w, y], [x, y + w * 0.8]], '#221c1c', null); } },
+});
 // ---------------- catalogue overrides ----------------
 Object.assign(CHARS, {
   zombie: { type: 'm', name: ['Зомби', 'Zombie'], box: [40, 36], shadow: 8, top: 32, eye: [8, -27], m: { kind: 'zombie', skin: '#8ea27a', shirt: '#566078', pants: '#3a3e4c', hair: '#2a2a22', eye: '#e8f0a0' } },
@@ -308,6 +343,9 @@ Object.assign(CHARS, {
   tiger: { type: 'b', name: ['Тигр', 'Tiger'], box: [70, 34], shadow: 15, top: 24, q: { len: 22, hs: 14.5, hh: 14, depth: 7.5, legW: 2.8, col: '#e08a30', belly: '#f4e6cc', fur: 30, headS: 1, headDy: 0.5, neckRise: 0.5, claws: true, headFn: HEADS.tiger, tailFn: TAILS.tiger, markFn: MARKS.tiger, tailRaise: -0.2, seed: 6 } },
   boar: { type: 'b', name: ['Кабан', 'Boar'], box: [52, 30], shadow: 12, top: 22, q: { len: 15, hs: 12.5, hh: 11, depth: 8, legW: 2.2, col: '#5a4434', leg: '#4a382c', bristle: '#2a1e18', hump: 1.6, headDy: 3, neckRise: -2, headTilt: 0.15, fur: 60, headFn: HEADS.boar, tailFn: TAILS.boar, backFn: BACKS.boar, seed: 7 } },
   mutdog: { type: 'b', name: ['Мутант четырёхногий', 'Mutant (quadruped)'], box: [62, 38], shadow: 13, top: 28, eye: [18, -16.6], q: { len: 17, hs: 15, hh: 15, depth: 7, tuck: 3, legW: 2.2, col: '#b08484', leg: '#9a7070', claws: true, headFn: HEADS.mutdog, tailFn: TAILS.mutdog, markFn: MARKS.mutdog, backFn: BACKS.mutdog, fur: 0, neckRise: 0.5, headDy: 1, seed: 8 } },
+  dog: { type: 'b', name: ['Собака', 'Dog'], box: [52, 26], shadow: 10, top: 20, q: { len: 12, hs: 11, hh: 10.5, depth: 5.2, legW: 1.9, col: '#b07a44', belly: '#e8d0a8', muzzle: '#e8d0a8', fur: 18, neckRise: 0.8, headFn: HEADS.dog, tailFn: TAILS.dog, tailRaise: -0.5, seed: 11 } },
+  cat: { type: 'b', name: ['Кошка', 'Cat'], box: [42, 22], shadow: 8, top: 16, q: { len: 9, hs: 8.2, hh: 7.8, depth: 4, legW: 1.35, col: '#d8843a', belly: '#f0d8b0', muzzle: '#f0d8b0', fur: 8, neckRise: 1, headFn: HEADS.cat, tailFn: TAILS.cat, markFn: MARKS.cat, tailRaise: -1.0, seed: 12 } },
+  cow: { type: 'b', name: ['Корова', 'Cow'], box: [72, 40], shadow: 16, top: 32, q: { len: 20, hs: 16.5, hh: 15.5, depth: 9, legW: 2.7, col: '#ece4d8', belly: '#e0d4c4', muzzle: '#e8a8a0', paw: '#3a2a22', fur: 8, neckRise: -0.8, headDy: 2, headFn: HEADS.cow, tailFn: TAILS.cow, markFn: MARKS.cow, seed: 13 } },
 });
 function bakeChar(key) {
   const def = CHARS[key]; const out = {};

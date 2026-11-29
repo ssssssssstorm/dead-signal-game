@@ -16,7 +16,7 @@ const UI = {
       <div id="compass" class="pe-none"><div class="dial"><i></i></div><span></span></div>
       <div id="clock"><div class="cpanel"><div class="leds"><i class="g on"></i><i class="dng"></i></div><div class="tm"><span class="moon"></span><span class="tt"><b>08:00</b><small></small></span></div></div>
         <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
-        <button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button></div>
+        <div class="adbtns"><button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button><button class="btn sm adbtn" id="b-home">${SVG.play2}<span></span></button></div></div>
       <div id="toasts" class="pe-none"></div>
       <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat">${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
       <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act">${SVG.hand}</button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
@@ -48,6 +48,7 @@ const UI = {
     $('#b-menu').onclick = () => { ev('click'); UI.openModal('pause'); };
     $('#p-resume').onclick = () => { ev('click'); UI.closePanel(); }; $('#p-settings').onclick = () => { ev('click'); UI.openModal('settings'); }; $('#p-menu').onclick = () => { ev('click'); UI.closePanel(); saveNow(); UI.openMenu(); };
     $('#b-ad').onclick = () => { ev('click'); adReward(G.hp < G.maxHp * 0.5 ? 'medkit' : 'coins'); };
+    $('#b-home').onclick = () => { ev('click'); adReward('home'); };
     $('#mn-lang').onclick = () => UI.setLang(LANG === 'ru' ? 'en' : 'ru');
     $('#mn-gear').onclick = () => { ev('click'); UI.toggle('settings'); };
     $('#mn-start').onclick = () => UI.startGame();
@@ -95,6 +96,15 @@ const UI = {
   renderPanel(n) { if (n === 'inv') UI.renderInv(); if (n === 'journal') UI.renderJournal(); if (n === 'trader') UI.renderTrader(); if (n === 'bestiary') UI.renderBestiary(); if (n === 'settings') UI.renderSettings(); if (n === 'craft') UI.renderCraft(); if (n === 'stash') UI.renderStash(); },
   slotHTML(id, n, extra = '') { if (!id) return `<div class="slot empty ${extra}"></div>`; const it = ITEMS[id]; return `<div class="slot r${it.r} ${extra}" title="${NM(it)}"><img src="${ICON_URL[id]}" alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`; },
   toast(txt, cls = '') { if (!UI.$) return; const box = UI.$('#toasts'); const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = glyphs(txt); d._exp = G.t + 2.6; box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); },
+  fade(fn) {
+    const el = document.getElementById('fade');
+    if (!el) { if (fn) fn(); return Promise.resolve(); }
+    el.classList.add('on');
+    return new Promise((res) => {
+      setTimeout(() => { if (fn) fn(); requestAnimationFrame(() => { el.classList.remove('on'); setTimeout(res, 360); }); }, 360);
+    });
+  },
+
   refresh() {
     if (!UI.$ || !G.player) return; const $ = UI.$;
     const ul = $('#obj ul'); ul.innerHTML = glyphsHTML(storyLi()) + G.quests.slice(0, G.story && G.story.step < 5 ? 3 : 4).map(q => { const Q = QBY[q.id]; const pr = Q.n ? `${Math.min(q.prog || 0, Q.n)}/${Q.n}` : (q.done ? '' : '+' + Q.reward); return `<li class="${q.done ? 'done' : ''}"><span class="cb">${q.done ? ico('check') : QICON[Q.t]}</span><span>${NM(Q)}</span><span class="pr">${pr}</span></li>`; }).join('') || `<li style="color:var(--dim)">${T('empty')}</li>`;
@@ -122,6 +132,7 @@ const UI = {
     if (tq) { const p = G.player, dx = tq.x - p.x, dy = tq.y - p.y, d = Math.hypot(dx, dy); if (d > 90) { cp.style.display = 'flex'; cp.querySelector('i').style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; const lab = (tq.story ? 'signal' : tq.giver ? 'box' : 'swords') + '|' + Math.round(d / 10); if (cp._l !== lab) { cp._l = lab; cp.querySelector('span').innerHTML = ico(tq.story ? 'signal' : tq.giver ? 'box' : 'swords') + Math.round(d / 10) + ' ' + T('mU'); } } else cp.style.display = 'none'; } else cp.style.display = 'none';
     // ad button
     const ab = $('#b-ad'); const lowHp = G.hp < G.maxHp * 0.5; const lab = (G.adCd > 0 ? Math.ceil(G.adCd) + T('secU') : lowHp ? '+' + NM(ITEMS.medkit) : T('adCoins')); if (ab._l !== lab) { ab._l = lab; ab.querySelector('span').textContent = lab; ab.classList.toggle('cd', G.adCd > 0); }
+    const hb = $('#b-home'); if (hb) { const busy = homeAdBusy(); const hlab = (G.adCd > 0 ? Math.ceil(G.adCd) + T('secU') : T('adHome')); if (hb._l !== hlab) { hb._l = hlab; hb.querySelector('span').textContent = hlab; } hb.classList.toggle('cd', G.adCd > 0 || !!busy); hb.disabled = false; }
     const dng = G.ents.some(e => e.kind === 'enemy' && !e.dead && e.state === 'chase'); if (dng !== UI._dng) { UI._dng = dng; $('#clock .leds .dng').classList.toggle('on', dng); }
     if (G.uiOpen === 'menu') { const lk = KIT.scope(UI._scope || (UI._scope = $('#menu .scope')), G.t); const f = 0.5 + Math.sin(G.t * 0.21) * 0.32 + Math.sin(G.t * 0.77) * 0.05; $('#menu .freq i').style.transform = `translateX(${(f - 0.5) * 16}em)`;
       const st = lk > 0.6 ? 'sigFound' : 'scanning'; if (UI._sst !== st) { UI._sst = st; $('#menu .fs').textContent = T(st); } if (G.frame % 8 === 0) $('#menu .fq').textContent = (88 + f * 20).toFixed(1) + ' MHz'; }

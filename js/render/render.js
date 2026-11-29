@@ -62,8 +62,6 @@ function render() {
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);
   ambGround(ctx, vis, chunks); drawTraps(ctx); drawHazards(ctx);
-  // blood pools under dead bodies
-  for (const e of G.ents) if (e.dead && e.deadT > 0.3 && e.alpha > 0 && vis(e.x, e.y)) { const k = clamp((e.deadT - 0.3) / 2.2, 0, 1), rr = charShadow(e.key) * (0.6 + k * 0.8) * (e.def && e.def.boss ? 1.4 : 1); ctx.globalAlpha = e.alpha * 0.8; D.ell(ctx, e.x + (e.fall || 0) * 6, e.y + 1, rr, rr * 0.38, e.blood || '#5a0e0a', null); ctx.globalAlpha = 1; }
   // ---------- shadows (one batched path) ----------
   ctx.fillStyle = 'rgba(8,10,14,0.32)'; ctx.beginPath();
   for (const o of objs) if (o.shadow && o.k !== 'decal' && !hidden(o)) { ctx.moveTo(o.x + o.shadow, o.y - 1); ctx.ellipse(o.x, o.y - 1, o.shadow, o.shadow * 0.32, 0, 0, TAU); }
@@ -152,11 +150,17 @@ function drawEnt(ctx, e) {
   const x = e.x, y = e.y, rec = e.hit > 0 && !e.dead ? (flip ? 1 : -1) : 0, big = 1;
   ctx.save();
   if (e.dead && def.type !== 'h') {
-    // procedural death: stagger back, eased fall with a bounce, then lie still (the blood pool grows underneath, body fades after ~9 s)
+    // procedural death: stagger back, eased fall with a bounce, then lie still (the body eases down and fades after ~9 s)
     const t = e.deadT, f = e.fall || 1, st = clamp(t / 0.14, 0, 1), u = clamp((t - 0.1) / 0.55, 0, 1), fu = easeOutBounce(u);
     ctx.translate(x - f * 5 * Math.sin(st * Math.PI * 0.5), y); ctx.scale(big, big);
     if (def.type === 'm') { ctx.rotate(f * Math.PI / 2 * fu); }
-    else { const sq = 1 - 0.4 * fu; ctx.rotate(f * 0.3 * fu); ctx.scale(1 + 0.12 * fu, sq); }
+    else {
+      // side-view quadrupeds already face sideways: tip and settle so legs stay readable (no 90° roll)
+      const sq = 1 - 0.18 * fu;
+      ctx.rotate(f * 0.62 * fu);
+      ctx.scale(1 + 0.05 * fu, sq);
+      ctx.translate(f * 2 * fu, 2 * fu);
+    }
     const g = 1 - clamp((t - 0.6) / 1.5, 0, 0.35);
     drawSpr(ctx, fr, 0, 0, flip, e.alpha);
     if (t < 0.2) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, (0.2 - t) * 3); ctx.globalCompositeOperation = 'source-over'; }
