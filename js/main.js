@@ -68,7 +68,7 @@ function setupInput() {
     if (e.code === 'Space') { e.preventDefault(); if (G.dialog) UI.closeDialog(); else playerAttack(); }
     if (e.code === 'KeyI' || e.code === 'Tab') UI.toggle('inv');
     if (e.code === 'KeyJ') UI.toggle('journal'); if (e.code === 'KeyB') UI.toggle('bestiary');
-    if (e.code === 'KeyM') UI.setMute(!UI.muted);
+    if (e.code === 'KeyM') UI.toggle('map');
     if (e.code === 'KeyQ') selectSlot((G.sel + HOTBAR - 1) % HOTBAR);
     if (/^Digit[1-8]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.sel === i && ITEMS[heldId()] && (ITEMS[heldId()].food || ITEMS[heldId()].hp)) playerAttack(); else selectSlot(i); }
   });

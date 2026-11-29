@@ -58,6 +58,7 @@ function paintChunk(c) {
   ctx.restore();
   c.ground = g;
   if (!SMOOTH && typeof pixelGround === 'function') c.ground = pixelGround(g);
+  if (typeof mapCapture === 'function') mapCapture(c);
   delete c.paint;
 }
 function roadLines(c) { // polylines of road centre-lines crossing this chunk (+ margin)

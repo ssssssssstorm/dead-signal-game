@@ -414,6 +414,48 @@ body.rec *{animation:none!important;transition:none!important}
 body.rec #loading{display:none}
 
 /* ---------------- small screens ---------------- */
+
+/* ---------------- minimap (left stack under objectives) + full map ---------------- */
+#hud-left{position:absolute;left:max(.7em,env(safe-area-inset-left));top:max(.7em,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:.45em;pointer-events:none;max-height:calc(100% - 8.4em);z-index:3}
+body.touch #hud-left{max-height:calc(100% - 10.5em)}
+body.short #hud-left{max-height:calc(100% - 7.6em)}
+body.touch.short #hud-left{max-height:calc(100% - 10.8em)}
+#hud-left #obj{position:relative;left:auto;top:auto;flex:0 1 auto;max-height:55%;overflow:hidden}
+#minimap{position:relative;pointer-events:auto;width:9.6em;height:9.6em;flex:0 0 auto;border-radius:.55em;background:var(--tx-metal),linear-gradient(180deg,#6a6050,#2e2a22);border:1px solid #0e0c08;box-shadow:inset 0 1px 0 rgba(255,230,180,.28),0 .18em 0 #0a0908,0 .4em .9em rgba(0,0,0,.5);padding:.28em}
+#minimap canvas{display:block;width:100%;height:100%;border-radius:.35em;background:#16140f;box-shadow:inset 0 0 0 1px #000;cursor:pointer;touch-action:none}
+#minimap .mini-hide{position:absolute;top:.15em;right:.15em;width:1.2em;height:1.2em;padding:0;border-radius:.2em;border:1px solid #1a140c;background:linear-gradient(180deg,#d8b060,#8a5a18);color:#2a1604;font:700 .85em/1 var(--stamp);cursor:pointer;z-index:2;box-shadow:inset 0 1px 0 rgba(255,240,200,.5)}
+#minimap .mini-icon{display:none;width:100%;height:100%;border-radius:.35em;pointer-events:auto}
+#minimap.collapsed{width:2.3em;height:2.3em;padding:.2em;opacity:1}
+#minimap.collapsed canvas,#minimap.collapsed .mini-hide{display:none}
+#minimap.collapsed .mini-icon{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#4b5256,#2a2f32);color:var(--amber)}
+#minimap.collapsed .mini-icon .ic{width:1.35em;height:1.35em}
+#minimap.off{display:none}
+body.touch #minimap{width:6.6em;height:6.6em;min-width:82px;min-height:82px;opacity:.84}
+body.touch.short #minimap,body.touch.narrow #minimap{width:6.5em;height:6.5em;min-width:82px;min-height:82px;opacity:.8}
+body.touch #b-map{display:none}
+body.touch #minimap.collapsed{width:2.15em;height:2.15em;opacity:1}
+#mapsheet.panel{width:min(56em,96vw);height:min(42em,88vh);display:flex;flex-direction:column;background:var(--tx-paper),var(--paper);color:var(--paper-ink)}
+#mapsheet .ph{background:transparent}
+#mapsheet .mapbody{position:relative;flex:1;min-height:0;margin:.2em .7em .7em;border:1px solid #5a4a30;box-shadow:inset 0 0 0 3px rgba(180,150,90,.25);background:#cbb892;overflow:hidden}
+#map-cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#map-cv:active{cursor:grabbing}
+#mapsheet .maptools{position:absolute;right:.45em;top:.45em;display:flex;flex-direction:column;gap:.28em;z-index:2;pointer-events:auto}
+#mapsheet .maptools .ibtn{width:2em;height:2em;font:700 1.1em/1 var(--stamp);color:var(--tape-ink)}
+#mapsheet .mapleg{position:absolute;left:.4em;bottom:.4em;margin:0;padding:.35em .55em;list-style:none;background:var(--tx-paper),var(--paper);border:1px solid #5a4a30;box-shadow:0 .15em .4em rgba(0,0,0,.35);font-family:var(--stamp);font-size:.68em;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;display:flex;flex-direction:column;gap:.2em}
+#mapsheet .mapleg li{display:flex;align-items:center;gap:.4em;color:var(--paper-ink)}
+#mapsheet .mapleg i{width:.7em;height:.7em;border:1px solid #2a1a08;flex:0 0 auto}
+#mapsheet .mapleg [data-k=you] i{background:#ffe08a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#mapsheet .mapleg [data-k=home] i{background:#e8c060}
+#mapsheet .mapleg [data-k=tower] i{background:#d8a040;border-radius:50%}
+#mapsheet .mapleg [data-k=trader] i{background:#f0c040;border-radius:50%}
+#mapsheet .mapleg [data-k=cave] i{background:#6a6e72;clip-path:polygon(0 100%,40% 0,70% 50%,100% 100%)}
+#mapsheet .mapleg [data-k=camp] i{background:#c06030;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#mapsheet .mapleg [data-k=quest] i{background:#ff4a3a;border-radius:50%}
+@media (max-height:500px){
+  #mapsheet.panel{height:min(42em,94vh)}
+  #mapsheet .mapleg{font-size:.6em;padding:.25em .4em}
+}
+
 @media (max-height:500px){ #obj{width:13.5em} #obj li:nth-child(n+4){display:none} .logo .l1{font-size:3.6em} .logo .l2{font-size:1.35em} .logo .lbar{width:5.4em;margin:.12em 0 .18em} .tune canvas{height:2.4em} #menu .center{gap:.55em} #menu .mb{gap:.4em} #menu .mb .btn{padding:.5em 1em .45em} }
 @media (max-height:380px){ .tune{display:none} }
 body.short #obj{width:13em;font-size:.9em}

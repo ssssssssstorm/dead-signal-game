@@ -3,7 +3,7 @@
 const STR = {
   ru: {
     title: 'PG WORLD', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',
-    settings: 'Настройки', sound: 'Звук', on: 'Вкл', off: 'Выкл', reset: 'Сбросить прогресс', resetQ: 'Начать заново? Весь прогресс будет удалён.', yes: 'Да', no: 'Нет', lang: 'Язык', close: 'Закрыть',
+    settings: 'Настройки', sound: 'Звук', on: 'Вкл', off: 'Выкл', reset: 'Сбросить прогресс', resetQ: 'Начать заново? Весь прогресс будет удалён.', yes: 'Да', no: 'Нет', lang: 'Язык', close: 'Закрыть', map: 'Карта', minimap: 'Миникарта', mapYou: 'Вы', mapHome: 'Дом', mapTower: 'Вышка', mapTrader: 'Торговец', mapCave: 'Пещера', mapCamp: 'Лагерь', mapQuest: 'Задание',
     welcomeTitle: 'Добро пожаловать', welcome: 'Добро пожаловать в мир, где неизвестный вирус уничтожил мировую систему, где многие люди превратились в монстров. Теперь каждый сам за себя! Пришло время отправиться в путешествие, чтобы выжить! Удачи тебе!', go: 'В путь',
     objectives: 'Задания', inventory: 'Инвентарь', journal: 'Журнал заданий', active: 'Активные', allq: 'Все задания (20)', doneq: 'Выполнено', trader: 'Торговец', buy: 'Купить', sell: 'Продать', budget: 'Бюджет торговца', yourItems: 'Ваши предметы', goods: 'Товары',
     bestiary: 'Бестиарий', chars: 'Персонажи', animals: 'Животные', monsters: 'Монстры', items: 'Предметы', reward: 'Награда', del: 'Удалить', delQ: 'Удалить задание из журнала?', empty: 'Нет активных заданий. Ищи гражданских в домах — у них есть работа.',
@@ -20,7 +20,7 @@ const STR = {
   },
   en: {
     title: 'PG WORLD', tagline: 'Survive in a world without signal', start: 'Start game', cont: 'Continue', author: 'Ideas by: Dmitry Starodymov',
-    settings: 'Settings', sound: 'Sound', on: 'On', off: 'Off', reset: 'Reset progress', resetQ: 'Start over? All progress will be lost.', yes: 'Yes', no: 'No', lang: 'Language', close: 'Close',
+    settings: 'Settings', sound: 'Sound', on: 'On', off: 'Off', reset: 'Reset progress', resetQ: 'Start over? All progress will be lost.', yes: 'Yes', no: 'No', lang: 'Language', close: 'Close', map: 'Map', minimap: 'Minimap', mapYou: 'You', mapHome: 'Home', mapTower: 'Tower', mapTrader: 'Trader', mapCave: 'Cave', mapCamp: 'Camp', mapQuest: 'Quest',
     welcomeTitle: 'Welcome', welcome: 'Welcome to a world where an unknown virus has destroyed the world order and many people have turned into monsters. Now it is every man for himself! It is time to set out on a journey to survive! Good luck!', go: 'Let\'s go',
     objectives: 'Objectives', inventory: 'Inventory', journal: 'Quest journal', active: 'Active', allq: 'All quests (20)', doneq: 'Completed', trader: 'Trader', buy: 'Buy', sell: 'Sell', budget: 'Trader budget', yourItems: 'Your items', goods: 'Goods',
     bestiary: 'Bestiary', chars: 'Characters', animals: 'Animals', monsters: 'Monsters', items: 'Items', reward: 'Reward', del: 'Delete', delQ: 'Remove this quest from the journal?', empty: 'No active quests. Look for civilians in houses — they have work.',
