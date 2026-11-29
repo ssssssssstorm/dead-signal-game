@@ -87,7 +87,9 @@ function mapNewWorld() { G.explored = new Set(); mapResetThumbs(); }
 function mapWanted() { return G.minimap !== false; }
 function mapApplyVis() {
   const wrap = document.getElementById('minimap'); if (!wrap) return;
-  const on = mapWanted() && G.started && !document.body.classList.contains('hud-off');
+  // Show during gameplay (dialogs included). Hide only if the setting is off
+  // or the whole HUD is down (main menu). Full-screen modals sit on top.
+  const on = mapWanted() && !document.body.classList.contains('hud-off');
   wrap.classList.toggle('off', !on);
   wrap.classList.toggle('collapsed', on && !!(G.mapCollapsed));
   wrap.setAttribute('aria-hidden', on ? 'false' : 'true');

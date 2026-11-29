@@ -27,6 +27,7 @@ button,input{font-family:inherit}
 #ui img,#ui canvas{image-rendering:auto}
 .ic{width:1.15em;height:1.15em;fill:currentColor;flex:0 0 auto;vertical-align:-.18em}
 /* loading */
+.ld-ver{font-family:var(--stamp);font-size:11px;letter-spacing:.16em;color:rgba(230,215,190,.45);margin-top:6px}
 #loading{position:fixed;inset:0;background:#0b0a08;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:50;transition:opacity .5s}
 #loading.hide{opacity:0;pointer-events:none}
 .ld-logo{font:700 34px/1 'Oswald',Impact,sans-serif;letter-spacing:.22em;color:var(--amber);text-transform:uppercase}
@@ -110,6 +111,7 @@ body.hud-off #hud{display:none}
 #clock .tools{display:flex;gap:.28em}
 #clock .adbtns{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:.28em;flex-wrap:wrap}
 #clock .adbtn{font-size:.74em}
+#clock .build,#pausep .build{font-family:var(--stamp);font-size:.62em;letter-spacing:.14em;color:rgba(230,215,190,.42);text-shadow:none;pointer-events:none;margin-top:.15em}
 /* top-centre: pocket compass pointing at the current target */
 #compass{position:absolute;left:50%;top:max(.55em,env(safe-area-inset-top));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:.15em}
 #compass .dial{position:relative;width:3.1em;height:3.1em;border-radius:50%;background:
@@ -416,12 +418,12 @@ body.rec #loading{display:none}
 /* ---------------- small screens ---------------- */
 
 /* ---------------- minimap (left stack under objectives) + full map ---------------- */
-#hud-left{position:absolute;left:max(.7em,env(safe-area-inset-left));top:max(.7em,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:.45em;pointer-events:none;max-height:calc(100% - 8.4em);z-index:3}
+#hud-left{position:absolute;left:max(.7em,env(safe-area-inset-left));top:max(.7em,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:.45em;pointer-events:none;max-height:calc(100% - 8.4em);overflow:visible;z-index:5}
 body.touch #hud-left{max-height:calc(100% - 10.5em)}
 body.short #hud-left{max-height:calc(100% - 7.6em)}
 body.touch.short #hud-left{max-height:calc(100% - 10.8em)}
 #hud-left #obj{position:relative;left:auto;top:auto;flex:0 1 auto;max-height:55%;overflow:hidden}
-#minimap{position:relative;pointer-events:auto;width:9.6em;height:9.6em;flex:0 0 auto;border-radius:.55em;background:var(--tx-metal),linear-gradient(180deg,#6a6050,#2e2a22);border:1px solid #0e0c08;box-shadow:inset 0 1px 0 rgba(255,230,180,.28),0 .18em 0 #0a0908,0 .4em .9em rgba(0,0,0,.5);padding:.28em}
+#minimap{position:relative;pointer-events:auto;width:9.6em;height:9.6em;flex:0 0 auto;flex-shrink:0;border-radius:.55em;background:var(--tx-metal),linear-gradient(180deg,#6a6050,#2e2a22);border:1px solid #0e0c08;box-shadow:inset 0 1px 0 rgba(255,230,180,.28),0 .18em 0 #0a0908,0 .4em .9em rgba(0,0,0,.5);padding:.28em}
 #minimap canvas{display:block;width:100%;height:100%;border-radius:.35em;background:#16140f;box-shadow:inset 0 0 0 1px #000;cursor:pointer;touch-action:none}
 #minimap .mini-hide{position:absolute;top:.15em;right:.15em;width:1.2em;height:1.2em;padding:0;border-radius:.2em;border:1px solid #1a140c;background:linear-gradient(180deg,#d8b060,#8a5a18);color:#2a1604;font:700 .85em/1 var(--stamp);cursor:pointer;z-index:2;box-shadow:inset 0 1px 0 rgba(255,240,200,.5)}
 #minimap .mini-icon{display:none;width:100%;height:100%;border-radius:.35em;pointer-events:auto}
@@ -433,6 +435,8 @@ body.touch.short #hud-left{max-height:calc(100% - 10.8em)}
 body.touch #minimap{width:6.6em;height:6.6em;min-width:82px;min-height:82px;opacity:.84}
 body.touch.short #minimap,body.touch.narrow #minimap{width:6.5em;height:6.5em;min-width:82px;min-height:82px;opacity:.8}
 body.touch #b-map{display:none}
+@media (max-height:560px){ #minimap{width:7.4em;height:7.4em} }
+@media (max-height:430px){ #minimap{width:6.6em;height:6.6em;min-width:80px;min-height:80px} }
 body.touch #minimap.collapsed{width:2.15em;height:2.15em;opacity:1}
 #mapsheet.panel{width:min(56em,96vw);height:min(42em,88vh);display:flex;flex-direction:column;background:var(--tx-paper),var(--paper);color:var(--paper-ink)}
 #mapsheet .ph{background:transparent}
