@@ -5,7 +5,13 @@ function steer(e, tx, ty, sp, dt) {
   const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy) || 1; let a = Math.atan2(dy, dx); const k = sp * dt;
   if (e.steerT > 0) { e.steerT -= dt; a += e.steerA; }
   let m = moveEnt(e, Math.cos(a) * k, Math.sin(a) * k);
-  if (m < k * 0.3) { for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) { const b = Math.atan2(dy, dx) + off; m = moveEnt(e, Math.cos(b) * k, Math.sin(b) * k); if (m > k * 0.5) { e.steerA = off; e.steerT = 0.5; a = b; break; } } }
+  if (m < k * 0.3) {
+    for (const off of [0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 1.57, -1.57]) {
+      const b = Math.atan2(dy, dx) + off; const t = moveEnt(e, Math.cos(b) * k, Math.sin(b) * k);
+      if (t > m) { m = t; a = b; }
+      if (t > k * 0.5) { e.steerA = off; e.steerT = 0.55; break; }
+    }
+  }
   faceTo(e, Math.cos(a), Math.sin(a)); return m;
 }
 function updateEnt(e, dt) {
@@ -74,7 +80,7 @@ function updateEnemy(e, dt, def, p) {
     if (!e.dealt && e.atk < 0.32) { e.dealt = true; if (tgt && !tgt.dead && !tgt.down && (d < d0.range + 10 || (d0.ranged && d < d0.range + 40))) { const dmg = Math.round(d0.dmg * e.dmgK); if (vsPlayer) { if (playerOk) hurtPlayer(dmg, e); } else if (isAlly(tgt)) hurtAlly(tgt, dmg, e); else hurtEnemy(tgt, dmg, e); } }
     if (d0.ranged && !e.shot && e.atk < 0.35) { e.shot = true; ev('shot', e.x, e.y); const aim = (tgt && !tgt.dead) ? tgt : p; const mx = e.x + (e.flip ? -14 : 14), my = e.y - 16; G.parts.push({ k: 'tracer', x: mx, y: my, x2: aim.x + (Math.random() - 0.5) * 10, y2: aim.y - 12, life: 0.08, max: 0.08 }); G.parts.push({ k: 'muzzle', x: mx, y: my, life: 0.06, max: 0.06 }); G.parts.push({ k: 'shell', x: e.x + (e.flip ? 3 : -3), y: e.y - 15, vx: (e.flip ? 1 : -1) * 24, vy: -55, gy: e.y + 3, life: 1.2, max: 1.2 }); }
     return; }
-  if (e.charge > 0) { e.charge -= dt; const k = d0.sp * 2.3 * dt; const m = moveEnt(e, e.cvx * k, e.cvy * k); e.anim = 'walk'; e.run = true; e.at += dt * 16; if (tgt && !tgt.dead && !tgt.down && d < 20 && !e.dealt) { e.dealt = true; const dmg = Math.round(d0.dmg * 1.3 * e.dmgK); if (vsPlayer) { if (playerOk) hurtPlayer(dmg, e); } else if (isAlly(tgt)) hurtAlly(tgt, dmg, e); else hurtEnemy(tgt, dmg, e); } if (m < k * 0.3) e.charge = 0; return; }
+  if (e.charge > 0) { e.charge -= dt; const k = d0.sp * 2.3 * dt; const m = moveEnt(e, e.cvx * k, e.cvy * k); if (d0.boss) { stuckWatch(e, dt, m); clampWalkable(e); } e.anim = 'walk'; e.run = true; e.at += dt * 16; if (tgt && !tgt.dead && !tgt.down && d < 20 && !e.dealt) { e.dealt = true; const dmg = Math.round(d0.dmg * 1.3 * e.dmgK); if (vsPlayer) { if (playerOk) hurtPlayer(dmg, e); } else if (isAlly(tgt)) hurtAlly(tgt, dmg, e); else hurtEnemy(tgt, dmg, e); } if (m < k * 0.3) e.charge = 0; return; }
   if (d0.boss && e.state === 'chase' && vsPlayer && playerOk && bossAI(e, dt, d, dx, dy)) return;
   switch (e.state) {
     case 'idle': {
@@ -86,10 +92,11 @@ function updateEnemy(e, dt, def, p) {
     case 'chase': {
       const leash = indoor ? 1e9 : (e.roamer ? 900 : 560);
       if (!target) { e.state = 'return'; e.aggroed = false; break; }
-      if (vsPlayer && !e.wave && (d > sense * 2.4 || homeD > leash)) { e.state = 'return'; e.aggroed = false; e._tgt = null; break; }
+      if (vsPlayer && !e.wave && !(d0.boss && indoor) && (d > sense * 2.4 || homeD > leash)) { e.state = 'return'; e.aggroed = false; e._tgt = null; break; }
       if (!vsPlayer && (d > 280 || (!indoor && homeD > 560))) { e._tgt = null; e._tgtT = 0; break; }
       if (vsPlayer && d0.group === 'animal' && !d0.pack && e.key !== 'bear' && e.key !== 'tiger' && e.hp < e.maxHp * 0.25 && !e.fled) { e.fled = true; e.state = 'flee'; e.fleeT = 2.5; break; }
       if (d0.charge && e.cd <= 0 && d < 130 && d > 40) { e.charge = 0.7; e.cvx = dx / d; e.cvy = dy / d; e.dealt = false; e.cd = 2.4; faceTo(e, dx, dy); ev('roar', e.x, e.y, { key: e.key }); break; }
+      if (e.wp && e.wp.t > 0) { e.wp.t -= dt; const wd = Math.hypot(e.wp.x - e.x, e.wp.y - e.y); const wm = steer(e, e.wp.x, e.wp.y, d0.sp, dt); e.anim = 'walk'; e.at += dt * (6 + d0.sp * 0.12); if (d0.boss) { stuckWatch(e, dt, wm); clampWalkable(e); } if (wd < 12) e.wp = null; break; }
       const ax = tgt.x, ay = tgt.y;
       if (d0.ranged) { // keep distance, strafe while reloading
         if (d < d0.range && e.cd <= 0) { faceTo(e, dx, dy); e.atk = 0.6; e.cd = d0.cd + Math.random() * 0.6; e.dealt = false; e.shot = false; break; }
@@ -98,7 +105,7 @@ function updateEnemy(e, dt, def, p) {
         steer(e, ax, ay, d0.sp, dt); e.anim = 'walk'; e.at += dt * (6 + d0.sp * 0.12); break; }
       if (d < d0.range) { faceTo(e, dx, dy); if (e.cd <= 0) { e.atk = 0.6; e.cd = d0.cd; e.dealt = false; e.shot = false; ev(d0.group === 'animal' ? 'roar' : 'growl', e.x, e.y, { key: e.key }); } else { e.anim = 'idle'; e.at += dt * 3; } break; }
       // flank a little so packs surround the player instead of queueing
-      const fl = d0.pack ? ((hash2(e.hx | 0, e.hy | 0, 4) - 0.5) * 50) : 0; steer(e, ax - dy / d * fl, ay + dx / d * fl, d0.sp * (e.key === 'zombie' && nk > 0.5 ? 1.25 : 1), dt); e.anim = 'walk'; e.run = d0.sp > 45; e.at += dt * (6 + d0.sp * 0.12); break; }
+      const fl = d0.pack ? ((hash2(e.hx | 0, e.hy | 0, 4) - 0.5) * 50) : 0; const sm = steer(e, ax - dy / d * fl, ay + dx / d * fl, d0.sp * (e.key === 'zombie' && nk > 0.5 ? 1.25 : 1), dt); e.anim = 'walk'; e.run = d0.sp > 45; e.at += dt * (6 + d0.sp * 0.12); if (d0.boss) { stuckWatch(e, dt, sm); clampWalkable(e); } break; }
   }
 }
 // keep enemies from stacking on top of each other

@@ -24,7 +24,7 @@ function bossAI(e, dt, d, dx, dy) {
   if (e.phase === 1 && e.hp < e.maxHp * 0.5) { e.phase = 2; e.ab = 1.2; G.shake = 0.6; ev('roar', e.x, e.y, { key: e.key }); UI.toast(T('bossRage'), 'red');
     for (let k = 0; k < 2; k++) { const a = Math.random() * TAU; const m = spawnEnt({ key: 'mutdog', kind: 'enemy', x: e.x + Math.cos(a) * 40, y: e.y + Math.sin(a) * 30, id: (e.id || 'boss') + 'add' + k }); m.aggroed = true; m.state = 'chase'; if (!G.scene.boss) m.noSave = 1; } }
   const rage = e.phase === 2;
-  if (e.busy > 0) { e.busy -= dt; e.anim = 'idle'; e.at += dt * 8; e.x += (Math.random() - 0.5) * 0.6; return true; }
+  if (e.busy > 0) { e.busy -= dt; e.anim = 'idle'; e.at += dt * 8; moveEnt(e, (Math.random() - 0.5) * 0.6, 0); clampWalkable(e); return true; }
   e.ab -= dt; if (e.ab > 0) return false;
   const r = Math.random();
   if (d < 95 && (r < 0.6 || !rage)) { addHazard({ k: 'slam', x: e.x, y: e.y, r: 78, t: rage ? 0.75 : 0.95, dmg: Math.round(26 * e.dmgK), owner: e }); e.busy = rage ? 0.8 : 1.0; e.ab = rage ? 2.2 : 3.4; ev('growl', e.x, e.y, { key: e.key }); faceTo(e, dx, dy); return true; }

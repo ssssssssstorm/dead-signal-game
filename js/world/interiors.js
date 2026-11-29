@@ -114,6 +114,8 @@ function buildCave(s) {
   x2.putImageData(id2, 0, 0);
   S.ground = paintCave(W, H, S._mask2 || m2, r, floor, U, ex * U + U / 2, ey * U); delete S._mask2; if (!SMOOTH) S.ground = pixelGround(S.ground, W, H);
   const P = (c) => [c[0] * U + U / 2, c[1] * U + U / 2];
+  let sx = 0, sy = 0; for (const c of floor) { sx += c[0]; sy += c[1]; }
+  S.mid = floor.length ? { x: sx / floor.length * U + U / 2, y: sy / floor.length * U + U / 2 } : { x: W / 2, y: H / 2 };
   S.exit = { x: ex * U + U / 2, y: ey * U };
   S.inter.push({ k: 'exit', x: ex * U + U / 2, y: (CHc - 2) * U + 4, lab: 'exit' });
   S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 210, col: [255, 236, 200], k: 1.15, cave: 1, exit: 1 });
@@ -128,11 +130,49 @@ function buildCave(s) {
   if (!cleared) {
     const pool = ['zombie', 'zombie', 'mutant', 'mutdog', 'wolf', 'bear', 'mutant'];
     const n = r.int(4, 7); for (let k = 0; k < n; k++) { const c = r.pick(fl.filter(c => c[2] > 12)) || far; const [px, py] = P(c); S.spawns.push({ key: r.pick(pool), x: px, y: py, kind: 'enemy', wander: 40, id: s.id + 'e' + k, guard: s.id }); }
-    S.spawns.push({ key: s.mini && !s.boss ? 'boss' : 'boss', x: fx, y: fy - 20, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id, mini: s.mini ? 1 : 0 });
+    const bp = placeCaveBoss(S, floor, P, far, U, fx, fy);
+    S.spawns.push({ key: s.mini && !s.boss ? 'boss' : 'boss', x: bp.x, y: bp.y, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id, mini: s.mini ? 1 : 0 });
   }
   S.amb = () => [0.11, 0.12, 0.15]; S.dark = 1;
   return S;
 }
+
+function caveFootFree(S, x, y, rad = 10) {
+  if (x < 12 || y < 12 || x > S.w - 12 || y > S.h - 12) return false;
+  if (sceneSolidAt(S, x, y)) return false;
+  for (const [dx, dy] of [[-rad, 0], [rad, 0], [0, -rad * 0.6], [0, rad * 0.6], [-rad, -rad * 0.5], [rad, -rad * 0.5], [-rad, rad * 0.5], [rad, rad * 0.5]]) {
+    if (sceneSolidAt(S, x + dx, y + dy)) return false;
+  }
+  return true;
+}
+function placeCaveBoss(S, floor, P, far, U, fx, fy) {
+  const mid = S.mid || { x: S.w / 2, y: S.h / 2 };
+  const chestMin = 36, minDepth = Math.max(8, (far[2] || 0) * 0.32);
+  const scored = [];
+  for (const c of floor) {
+    if (c[2] < minDepth) continue;
+    const [x, y] = P(c);
+    if (Math.hypot(x - fx, y - fy) < chestMin) continue;
+    if (!caveFootFree(S, x, y, 10)) continue;
+    const edge = Math.min(x, y, S.w - x, S.h - y);
+    if (edge < 80) continue; // stay off the AABB rim and the far corners
+    const open = (caveFootFree(S, x, y, 16) ? 24 : 0) + (caveFootFree(S, x, y, 22) ? 16 : 0);
+    const depth = Math.min(c[2], (far[2] || 0) * 0.72) * 1.4;
+    const toward = -Math.hypot(x - mid.x, y - mid.y) * 0.18;
+    scored.push({ x, y, s: depth + open + toward + Math.min(edge, 120) * 0.35 });
+  }
+  if (scored.length) { scored.sort((a, b) => b.s - a.s); return scored[0]; }
+  if (caveFootFree(S, mid.x, mid.y, 8)) return { x: mid.x, y: mid.y };
+  const ddx = mid.x - fx, ddy = mid.y - fy, len = Math.hypot(ddx, ddy) || 1;
+  for (let t = 16; t <= 240; t += 6) {
+    const x = fx + ddx / len * t, y = fy + ddy / len * t;
+    if (Math.hypot(x - fx, y - fy) >= chestMin && caveFootFree(S, x, y, 8) && Math.min(x, y, S.w - x, S.h - y) >= 48) return { x, y };
+  }
+  for (const c of floor) { const [x, y] = P(c); if (caveFootFree(S, x, y, 8) && Math.min(x, y, S.w - x, S.h - y) >= 48) return { x, y }; }
+  for (const c of floor) { const [x, y] = P(c); if (caveFootFree(S, x, y, 6)) return { x, y }; }
+  return { x: mid.x, y: mid.y };
+}
+
 function paintCave(W, H, mask, r, floor, U, exitX, exitY) {
   const K = 1.5, [g, ctx] = mkCanvas(W * K, H * K); ctx.scale(K, K);
   ctx.fillStyle = '#4a4239'; ctx.fillRect(0, 0, W, H);

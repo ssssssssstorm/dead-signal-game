@@ -37,7 +37,7 @@ function nightSpawner(dt) {
 }
 function enterScene(S, door) {
   G.worldEnts = G.ents; G.worldPos = door; G.scene = S; G.ents = [G.player]; G.parts.length = 0; G.fishing = null;
-  for (const d of S.spawns) { const e = spawnEnt(d); if (S.kind === 'cave' && e.kind === 'enemy') e.state = 'idle'; }
+  for (const d of S.spawns) { const e = spawnEnt(d); if (S.kind === 'cave' && e.kind === 'enemy') e.state = 'idle'; if (e.def && e.def.boss) { nudgeToFree(e, S.mid); clampWalkable(e); e.hx = e.x; e.hy = e.y; } }
   const p = G.player; p.x = S.exit.x; p.y = S.exit.y - 6; p.dir = 'up'; G.camSnap = 1; G.camInit = undefined; ev(S.kind === 'cave' ? 'cavewind' : 'open', p.x, p.y);
   if (S.kind === 'cave' && G.story && !G.story.lairSeen) { G.story.lairSeen = 1; UI.toast('☠ ' + T('st_lair_ok'), 'gold'); }
   UI.toast(S.b && S.b.role === 'home' ? '🏠 ' + T('homeName') : S.kind === 'cave' ? '⛰ ' + T('caveName') : '🏠 ' + (S.b && S.b.village ? NM({ ru: S.b.village.name[0], en: S.b.village.name[1] }) : T('house')), 'gold');

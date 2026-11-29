@@ -1,7 +1,86 @@
 'use strict';
 // ===== Player: movement, held items, combat =====
 function boxFree(x, y) { for (const [dx, dy] of [[-4, -2], [4, -2], [-4, 2], [4, 2], [0, -2], [0, 2]]) if (solidAt(x + dx, y + dy)) return false; return true; }
-function moveEnt(e, dx, dy) { let m = 0; if (boxFree(e.x + dx, e.y)) { e.x += dx; m += Math.abs(dx); } if (boxFree(e.x, e.y + dy)) { e.y += dy; m += Math.abs(dy); } return m; }
+function moveEnt(e, dx, dy) {
+  let m = 0;
+  if (boxFree(e.x + dx, e.y)) { e.x += dx; m += Math.abs(dx); }
+  else if (Math.abs(dx) > 0.01) { // wall-slide: shorten the blocked axis and keep the free one
+    for (const k of [0.5, 0.25]) { const s = dx * k; if (boxFree(e.x + s, e.y)) { e.x += s; m += Math.abs(s); break; } }
+  }
+  if (boxFree(e.x, e.y + dy)) { e.y += dy; m += Math.abs(dy); }
+  else if (Math.abs(dy) > 0.01) {
+    for (const k of [0.5, 0.25]) { const s = dy * k; if (boxFree(e.x, e.y + s)) { e.y += s; m += Math.abs(s); break; } }
+  }
+  return m;
+}
+function sceneMid() {
+  const S = G.scene; if (!S || S === WORLD) return null;
+  if (S.mid) return S.mid;
+  return { x: S.w * 0.5, y: S.h * 0.5 };
+}
+function nudgeToFree(e, prefer) {
+  const mid = prefer || sceneMid() || { x: e.hx, y: e.hy };
+  if (boxFree(e.x, e.y) && e.x > 8 && e.y > 8 && (!G.scene.w || (e.x < G.scene.w - 8 && e.y < G.scene.h - 8))) return false;
+  const base = Math.atan2(mid.y - e.y, mid.x - e.x);
+  for (let rad = 4; rad <= 96; rad += 4) {
+    const n = 8 + (rad / 4 | 0);
+    for (let i = 0; i < n; i++) {
+      const a = base + i / n * TAU;
+      const x = e.x + Math.cos(a) * rad, y = e.y + Math.sin(a) * rad * 0.75;
+      if (G.scene && G.scene.w && (x < 8 || y < 8 || x > G.scene.w - 8 || y > G.scene.h - 8)) continue;
+      if (boxFree(x, y)) { e.x = x; e.y = y; return true; }
+    }
+  }
+  return false;
+}
+function clampWalkable(e) {
+  if (!e || G.scene === WORLD) return;
+  const S = G.scene; if (!S || !S.w) return;
+  if (e.x < 8 || e.y < 8 || e.x > S.w - 8 || e.y > S.h - 8 || !boxFree(e.x, e.y)) nudgeToFree(e, sceneMid());
+}
+function nudgeTowardOpen(e, prefer, maxRad) {
+  const S = G.scene, mid = prefer || sceneMid() || { x: e.hx, y: e.hy };
+  if (!S || !S.w) return false;
+  const d0 = Math.hypot(e.x - mid.x, e.y - mid.y);
+  const ddx = mid.x - e.x, ddy = mid.y - e.y, len = Math.hypot(ddx, ddy) || 1;
+  let lastFree = null;
+  for (let t = 6; t <= (maxRad || 96); t += 6) {
+    const x = e.x + ddx / len * t, y = e.y + ddy / len * t;
+    if (x < 12 || y < 12 || x > S.w - 12 || y > S.h - 12) break;
+    if (boxFree(x, y)) lastFree = { x, y }; else break;
+  }
+  if (lastFree && Math.hypot(lastFree.x - e.x, lastFree.y - e.y) >= 8) { e.x = lastFree.x; e.y = lastFree.y; return true; }
+  let best = null, bestS = d0;
+  for (let rad = 8; rad <= (maxRad || 96); rad += 6) {
+    const n = 10 + (rad / 6 | 0);
+    for (let i = 0; i < n; i++) {
+      const a = Math.atan2(ddy, ddx) + i / n * TAU;
+      const x = e.x + Math.cos(a) * rad, y = e.y + Math.sin(a) * rad * 0.75;
+      if (x < 12 || y < 12 || x > S.w - 12 || y > S.h - 12 || !boxFree(x, y)) continue;
+      const d = Math.hypot(x - mid.x, y - mid.y);
+      if (d < bestS - 4) { bestS = d; best = { x, y }; }
+    }
+    if (best && rad >= 20) break;
+  }
+  if (best) { e.x = best.x; e.y = best.y; return true; }
+  return false;
+}
+function stuckWatch(e, dt, moved) {
+  if (!(e.def && e.def.boss)) return;
+  const px = e._sx, py = e._sy;
+  if (moved > 0.35 || (px != null && Math.hypot(e.x - px, e.y - py) > 8)) { e.stuckT = 0; e._sx = e.x; e._sy = e.y; return; }
+  e.stuckT = (e.stuckT || 0) + dt;
+  if (e.stuckT < 1.5) return;
+  e.stuckT = 0; e._sx = e.x; e._sy = e.y;
+  const mid = sceneMid() || { x: e.hx, y: e.hy };
+  const p = G.player;
+  const aim = p && !p.dead ? { x: (p.x + mid.x) * 0.5, y: (p.y + mid.y) * 0.5 } : mid;
+  nudgeToFree(e, aim);
+  nudgeTowardOpen(e, aim, 96);
+  // re-path through open space / the room centre, then resume chasing
+  e.wp = { x: aim.x, y: aim.y, t: 2.2 };
+  clampWalkable(e);
+}
 function faceTo(e, dx, dy) { if (Math.abs(dx) > Math.abs(dy) * 0.9) { e.dir = 'side'; e.flip = dx < 0; } else e.dir = dy > 0 ? 'down' : 'up'; if (CHARS[e.key].type !== 'h' && Math.abs(dx) > 0.01) e.flip = dx < 0; }
 function surfaceAt(x, y) { if (G.scene.kind === 'house') return 'wood'; if (G.scene.kind === 'cave') return 'dirt'; const d = roadDist(x, y); if (d < ROAD_HW) return waterRaw(x, y) > 0 ? 'wood' : 'road'; return 'grass'; }
 function updatePlayer(dt, inp) {
