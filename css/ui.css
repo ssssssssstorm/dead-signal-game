@@ -9,6 +9,12 @@
 @font-face{font-family:'Caveat';src:url(../fonts/Caveat.ttf) format('truetype');font-weight:400 700;font-display:swap}
 @font-face{font-family:'Rubik';src:url(../fonts/Rubik.ttf) format('truetype');font-weight:300 900;font-display:block}
 :root{--u:15px;
+  --vvw:100vw;--vvh:100vh;--vv-top:0px;--vv-left:0px;
+  --safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);
+  --panel-pad:0.4rem;
+  --panel-max-w:calc(var(--vvw) - var(--safe-l) - var(--safe-r) - var(--panel-pad)*2);
+  --panel-max-h:calc(var(--vvh) - var(--safe-t) - var(--safe-b) - var(--panel-pad)*2);
   --ink:#16150f;--olive:#3a3d2d;--olive-d:#262819;--olive-l:#545839;--metal:#3b4043;--metal-l:#6b7276;--metal-d:#1c1f21;
   --tape:#d8c595;--tape-ink:#2b2214;--paper:#e6dcc0;--paper-ink:#2a2822;--pencil:#3b4a6b;
   --amber:#ffb23e;--amber-d:#c2720e;--amber-glow:rgba(255,170,50,.45);--lcd-bg:#140e05;
@@ -17,11 +23,12 @@
   --stamp:'Oswald','Arial Narrow',Impact,sans-serif;--hand:'Caveat','Segoe Print','Comic Sans MS',cursive;--body:'Rubik','Segoe UI',Roboto,sans-serif;
   /* placeholders until kit.js paints the real tiles */
   --tx-canvas:none;--tx-metal:none;--tx-paper:none;--tx-tape:none;--tx-noise:none;--tx-grunge:none;--tx-wood:none}
+@supports (height:100dvh){:root{--vvh:100dvh}}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;height:100%;background:#0b0a08;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:var(--body);color:var(--txt)}
 button,input{font-family:inherit}
-#screen{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;image-rendering:auto}
-#ui{position:fixed;inset:0;pointer-events:none;font-size:var(--u);z-index:5;text-shadow:0 1px 1px rgba(0,0,0,.55)}
+#screen{position:fixed;top:var(--vv-top,0px);left:var(--vv-left,0px);width:var(--vvw,100%);height:var(--vvh,100%);display:block;touch-action:none;image-rendering:auto}
+#ui{position:fixed;top:var(--vv-top,0px);left:var(--vv-left,0px);width:var(--vvw,100%);height:var(--vvh,100%);pointer-events:none;font-size:var(--u);z-index:5;text-shadow:0 1px 1px rgba(0,0,0,.55);overflow:hidden}
 #ui *{pointer-events:auto}
 #ui .pe-none,#ui .pe-none *{pointer-events:none}
 #ui img,#ui canvas{image-rendering:auto}
@@ -210,10 +217,10 @@ body.touch #bottom{bottom:max(.5em,env(safe-area-inset-bottom))}
 body.touch.narrow #bottom{bottom:9.8em}
 
 /* ---------------- modals ---------------- */
-.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(8,7,5,.35),rgba(4,3,2,.72))}
+.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(8,7,5,.35),rgba(4,3,2,.72));z-index:20;padding:max(var(--panel-pad),var(--safe-t)) max(var(--panel-pad),var(--safe-r)) max(var(--panel-pad),var(--safe-b)) max(var(--panel-pad),var(--safe-l));box-sizing:border-box;overflow:hidden}
 .modal.open{display:flex}
-.modal>.panel{max-width:96vw;max-height:92vh;display:flex;flex-direction:column;animation:pin .2s ease-out}
-@keyframes pin{from{opacity:0;transform:translateY(.6em) rotate(-.4deg)}to{opacity:1;transform:none}}
+.modal>.panel{max-width:min(var(--panel-max-w),100%);max-height:min(var(--panel-max-h),100%);display:flex;flex-direction:column;animation:pin .2s ease-out;overflow:hidden;min-height:0;min-width:0}
+@keyframes pin{from{opacity:0}to{opacity:1}}
 .pbody{padding:.6em .9em .9em;overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#6a6448 transparent}
 /* folder tabs */
 .tabs{display:flex;gap:.25em;padding:.2em .9em 0;border-bottom:.14em solid rgba(0,0,0,.45)}
@@ -550,3 +557,100 @@ body.touch #b-wheel .badge, body.touch #b-skills .badge{transform:scale(.95)}
 .skhd{font:700 .95em var(--stamp);letter-spacing:.06em;text-transform:uppercase;color:#2a1a10;background:#e8d9a8;display:inline-block;padding:.12em .5em .08em;margin:0 0 .4em;transform:rotate(-1.5deg);box-shadow:1px 1px 0 #0002,0 0 0 1px rgba(40,24,8,.15)}
 .skcol .skrow{margin-bottom:.3em}
 @media (max-width:700px){ .skcols{grid-template-columns:1fr} }
+
+/* =====================================================================================================
+   v1.7.4 — portrait / short-viewport safe layout (Yandex iframe, Android visualViewport, safe-area)
+   ===================================================================================================== */
+body.panel-open #hud{visibility:hidden;pointer-events:none}
+body.dialog-open #touch,body.dialog-open #bottom,body.dialog-open #compass{visibility:hidden;pointer-events:none}
+#dialog{z-index:16;max-width:var(--panel-max-w);width:min(40em,var(--panel-max-w));max-height:min(22em,calc(var(--vvh) - var(--safe-t) - var(--safe-b) - 8.4em));overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;bottom:max(0.7em,var(--safe-b))}
+body.touch #dialog,body.narrow #dialog,body.portrait #dialog,body.short #dialog{bottom:max(0.7em,var(--safe-b));max-height:min(18em,calc(var(--vvh) - var(--safe-t) - var(--safe-b) - 8.6em))}
+#dialog .dt{min-height:0;overflow:auto}
+#dialog .db .btn,#dialog .db button{min-width:40px;min-height:40px}
+
+#death{position:absolute;inset:0;z-index:22;padding:max(var(--panel-pad),var(--safe-t)) max(var(--panel-pad),var(--safe-r)) max(var(--panel-pad),var(--safe-b)) max(var(--panel-pad),var(--safe-l));box-sizing:border-box}
+#death .dbox{max-width:var(--panel-max-w);max-height:var(--panel-max-h);overflow:auto;width:min(28em,100%);box-sizing:border-box}
+#death h1{font-size:clamp(1.35em,11vw,3em);max-width:100%}
+#death .lost{letter-spacing:.22em;font-size:clamp(.62em,3.6vw,.85em)}
+#death .btn{min-width:0;width:min(16em,100%);min-height:40px}
+
+#menu{z-index:18}
+
+.modal,.modal .panel,#dialog,#death .dbox{touch-action:manipulation}
+.pbody,.inv-main,.det,.mapbody,#journal .pbody,#best .pbody{touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.ph,.tabs{flex-shrink:0}
+.ph>span:first-child{min-width:0;max-width:calc(100% - 3.4em);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph .x,.modal .tab,.modal .btn,.modal .ibtn,#death .btn,#menu .btn,#menu .ibtn,#mapsheet .maptools .ibtn{
+  min-width:40px;min-height:40px;box-sizing:border-box}
+.modal .btn.sm{min-height:40px;padding:.45em .7em}
+.grid .slot{min-width:40px;min-height:40px}
+
+#inv,#stashp,#trade,#journal,#craft,#settings,#pausep,#welcome,#skillp,#wheelp,#best,#mapsheet{
+  max-width:var(--panel-max-w)!important;max-height:var(--panel-max-h)!important}
+#inv{width:min(42em,var(--panel-max-w))}
+#best,#mapsheet{width:min(64em,var(--panel-max-w));height:auto;max-height:var(--panel-max-h)!important}
+#best .pbody,#mapsheet .mapbody,#journal .pbody,#craft .pbody,#skillp .pbody,#wheelp .pbody{flex:1;min-height:0;overflow:auto}
+#inv .pbody{flex:1;min-height:0;overflow:hidden}
+.inv-main{min-width:0;min-height:0}
+#welcome .wb{overflow:auto;max-height:calc(var(--panel-max-h) - 3em)}
+
+/* inventory: stacked sheet on narrow / portrait — detail never covers the grid */
+body.portrait #inv .pbody,body.narrow #inv .pbody,body.compact #inv .pbody,
+body.portrait #stashp .pbody,body.narrow #stashp .pbody,
+body.portrait #trade .pbody,body.narrow #trade .pbody{flex-direction:column;overflow:hidden}
+body.portrait #inv .inv-main,body.narrow #inv .inv-main,body.compact #inv .inv-main{flex:1 1 auto;min-height:0;overflow:auto}
+body.portrait #inv .det,body.narrow #inv .det,body.compact #inv .det{
+  width:100%;max-width:100%;transform:none;align-self:stretch;flex:0 1 auto;max-height:48%;overflow:auto;
+  margin-top:.45em;box-sizing:border-box}
+body.compact #inv .det{max-height:44%}
+body.short #inv .det{max-height:46%;padding:.45em .7em .5em}
+body.compact #inv .det .big,body.short #inv .det .big,body.portrait #inv .det .big{width:4.2em;height:4.2em}
+body.portrait .tcol,body.narrow .tcol,body.portrait .det,body.narrow .det{width:100%}
+body.portrait .grid,body.narrow .grid,body.compact .grid{grid-template-columns:repeat(5,minmax(2.5em,1fr));width:100%;max-width:22em}
+body.portrait .grid .slot,body.narrow .grid .slot,body.compact .grid .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:40px;min-height:40px;justify-self:stretch}
+
+/* bestiary: 2 columns on phones, scroll inside the panel, margin from the frame */
+body.portrait .cards,body.narrow .cards,body.compact .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em}
+body.portrait .card.boss,body.narrow .card.boss{grid-column:span 2;grid-row:auto}
+body.portrait #best .pbody,body.narrow #best .pbody,body.compact #best .pbody{padding:.5em .6em .7em}
+body.portrait .card b,body.narrow .card b{font-size:1.05em;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.portrait .card,body.narrow .card{min-width:0;transform:none}
+body.short .card canvas{max-height:7em}
+
+/* skills / wheel already stack; keep them inside the safe box */
+body.portrait #skillp.panel,body.narrow #skillp.panel{width:min(34em,var(--panel-max-w))}
+body.portrait #wheelp.panel,body.narrow #wheelp.panel{width:min(26em,var(--panel-max-w))}
+body.portrait #wh-cv,body.narrow #wh-cv{width:min(14em,70vw,calc(var(--panel-max-h)*0.42));height:min(14em,70vw,calc(var(--panel-max-h)*0.42));max-height:min(14em,42vh,calc(var(--panel-max-h)*0.42))}
+body.short #skillp.panel{width:min(46em,var(--panel-max-w))}
+body.short #wheelp.panel{width:min(36em,var(--panel-max-w))}
+body.short #wh-cv{width:min(11em,42vh,calc(var(--panel-max-h)*0.55));height:min(11em,42vh,calc(var(--panel-max-h)*0.55));max-height:calc(var(--panel-max-h)*0.55)}
+
+body.portrait .skcols,body.narrow .skcols{grid-template-columns:1fr}
+
+/* journal tabs wrap rather than clip */
+.tabs{flex-wrap:wrap;row-gap:.15em}
+body.portrait .tab,body.narrow .tab,body.compact .tab{flex:1 1 auto;text-align:center;padding:.45em .4em}
+
+/* map fills the safe box */
+#mapsheet{width:min(64em,var(--panel-max-w));height:min(44em,var(--panel-max-h))}
+#mapsheet .mapbody{flex:1;min-height:0}
+
+/* settings / pause / welcome scroll if the copy is long */
+#settings .pbody,#pausep .pbody{overflow:auto;max-height:none}
+
+/* keep HUD tool buttons usable at 40px when there is room; wrap on phones */
+body.touch #clock .tools,body.narrow #clock .tools{flex-wrap:wrap;justify-content:flex-end;max-width:14em}
+body.touch #clock .tools .ibtn,body.narrow #clock .tools .ibtn,body.short #clock .tools .ibtn{width:40px;height:40px;min-width:40px;min-height:40px}
+/* keep the two HUD columns from colliding on very narrow phones */
+body.narrow #hud-left,body.compact #hud-left{max-width:calc(var(--vvw)*0.5 - 0.5em)}
+body.narrow #obj,body.compact #obj{width:min(11.6em,calc(var(--vvw)*0.5 - 0.8em));max-width:calc(var(--vvw)*0.5 - 0.8em)}
+body.narrow #clock,body.compact #clock{max-width:calc(var(--vvw)*0.5 - 0.5em)}
+body.narrow #clock .cpanel,body.compact #clock .cpanel{max-width:100%}
+body.narrow #clock .tools,body.compact #clock .tools{max-width:100%}
+body.narrow #clock .adbtns,body.compact #clock .adbtns{max-width:100%}
+/* 320-class widths: keep the hotbar inside the viewport (4×2, 40px taps) */
+body.tiny #bottom,body.tiny #stats,body.tiny #slots{max-width:calc(var(--vvw) - var(--safe-l) - var(--safe-r) - 0.4em);box-sizing:border-box}
+body.tiny #stats{flex-wrap:wrap;justify-content:center;gap:.25em;padding:.25em .4em}
+body.tiny .hp .bar{width:4.4em} body.tiny .hp.food .bar{width:3.2em}
+body.tiny #slots{display:grid;grid-template-columns:repeat(4,minmax(40px,1fr));gap:.2em;width:min(17em,100%);justify-content:center}
+body.tiny #slots .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:40px;min-height:40px;justify-self:stretch}

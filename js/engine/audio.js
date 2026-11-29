@@ -62,7 +62,7 @@ class SoundEngine {
   play(e, w) {
     const r = this.r, o = e.o || {}, pan = (e.pan || 0) * 0.8, vol = e.vol === undefined ? 1 : e.vol;
     switch (e.name) {
-      case 'step': { const s = o.surf, k = (o.run ? 1.2 : 1) * (0.8 + r() * 0.3), p = 0.9 + r() * 0.2, b = this.bus(w, 0.5 * k, 0, 0.04);
+      case 'step': { const s = o.surf, k = (o.run ? 1.2 : 1) * (0.8 + r() * 0.3), p = 0.9 + r() * 0.2, b = this.bus(w, 0.25 * k, 0, 0.04);
         if (s === 'grass') { this.burst(w, 0.08, 'bandpass', 2400 * p, 0.7, b, 0.2); this.burst(w, 0.05, 'lowpass', 380, 0.7, b, 0.14); }
         else if (s === 'road') { this.burst(w, 0.05, 'bandpass', 1500 * p, 1.4, b, 0.2); this.tone('sine', w, 0.06, 120 * p, 60, b, 0.22); this.burst(w, 0.06, 'highpass', 4500, 0.6, b, 0.06); }
         else if (s === 'dirt') { this.burst(w, 0.08, 'lowpass', 900 * p, 0.7, b, 0.3); this.tone('sine', w, 0.07, 90 * p, 50, b, 0.2); }

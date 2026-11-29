@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.7.3';
+const GAME_VER = 'v1.7.4';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -28,8 +28,8 @@ const UI = {
       <div id="toasts" class="pe-none"></div>
       <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl" title="K">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat">${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
       <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act">${SVG.hand}</button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
-      <div id="dialog"><div class="por"><canvas width="96" height="84"></canvas></div><div style="flex:1;min-width:0"><div class="dn"></div><div class="dt"></div><div class="db"></div></div></div>
     </div>
+    <div id="dialog"><div class="por"><canvas width="96" height="84"></canvas></div><div style="flex:1;min-width:0"><div class="dn"></div><div class="dt"></div><div class="db"></div></div></div>
     <div class="modal" id="m-inv"><div class="panel" id="inv"><div class="ph"><span data-t="inventory"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-journal"><div class="panel" id="journal" style="width:min(34em,96vw)"><div class="ph"><span data-t="journal"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs"><div class="tab on" data-jt="a" data-t="active"></div><div class="tab" data-jt="all" data-t="allq"></div><div class="tab" data-jt="ach" data-t="achTab"></div></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-craft"><div class="panel" id="craft" style="width:min(31em,96vw)"><div class="ph"><span data-t="workbench"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs"><div class="tab on" data-ct="c" data-t="craftT"></div><div class="tab" data-ct="u" data-t="upgT"></div></div><div class="pbody"></div></div></div>
@@ -81,8 +81,15 @@ const UI = {
     G.touchMode = touch; document.body.classList.toggle('touch', touch);
     document.getElementById('loading').classList.add('hide');
   },
-  resize(v) { const s = Math.min(v.cssW, v.cssH); const dpr = v.pw / v.cssW; let u = clamp(9 + s * 0.009, 13, 22); if (dpr < 1.5) u = s >= 860 ? 20 : s >= 620 ? 16 : 14; if (v.cssH < 430) u = Math.min(u, 12.5); document.documentElement.style.setProperty('--u', u + 'px');
-    const px = Math.max(1, (v.P || 3) / 2 / dpr); document.documentElement.style.setProperty('--px', (Math.round(px * 4) / 4) + 'px'); document.body.classList.toggle('narrow', v.cssW < 560); document.body.classList.toggle('short', v.cssH < 430); UI.pixelFrames(); },
+  resize(v) { const s = Math.min(v.cssW, v.cssH); const dpr = v.pw / v.cssW; let u = clamp(9 + s * 0.009, 13, 22); if (dpr < 1.5) u = s >= 860 ? 20 : s >= 620 ? 16 : 14; if (v.cssH < 430) u = Math.min(u, 12.5); if (v.cssW <= 360 && v.cssH < 700) u = Math.min(u, 13);
+    document.documentElement.style.setProperty('--u', u + 'px');
+    const px = Math.max(1, (v.P || 3) / 2 / dpr); document.documentElement.style.setProperty('--px', (Math.round(px * 4) / 4) + 'px');
+    const st = document.documentElement.style;
+    st.setProperty('--vvw', v.cssW + 'px'); st.setProperty('--vvh', v.cssH + 'px');
+    st.setProperty('--vv-left', (v.offX || 0) + 'px'); st.setProperty('--vv-top', (v.offY || 0) + 'px');
+    document.body.classList.toggle('narrow', v.cssW < 560); document.body.classList.toggle('short', v.cssH < 430);
+    document.body.classList.toggle('portrait', v.cssH > v.cssW + 1); document.body.classList.toggle('compact', v.cssH < 640 || v.cssW < 380); document.body.classList.toggle('tiny', v.cssW < 348);
+    UI.pixelFrames(); },
   pixelFrames() { if (UI._pf) return; UI._pf = 1; const mk = (n, outer, hi, lo, fill, inner) => { const c = document.createElement('canvas'); c.width = c.height = n * 2 + 1; const x = c.getContext('2d'); const W = c.width; x.fillStyle = fill; x.fillRect(1, 1, W - 2, W - 2);
       x.fillStyle = outer; x.fillRect(1, 0, W - 2, 1); x.fillRect(1, W - 1, W - 2, 1); x.fillRect(0, 1, 1, W - 2); x.fillRect(W - 1, 1, 1, W - 2);
       x.fillStyle = hi; x.fillRect(1, 1, W - 2, 1); x.fillRect(1, 1, 1, W - 2); x.fillStyle = lo; x.fillRect(1, W - 2, W - 2, 1); x.fillRect(W - 2, 2, 1, W - 3);
@@ -109,9 +116,10 @@ const UI = {
     UI.$('#menu .mstat').innerHTML = G.killsTotal ? `${SVG.skull}<span>${T('kills')}: <b>${G.killsTotal}</b></span>` : ''; PLATFORM.gameplayStop(); },
   startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => UI.welcome()); saveSoon(); },
   welcome() { UI.openModal('welcome'); ev('paper'); },
-  openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); },
+  syncChrome() { const open = !!(G.uiOpen && G.uiOpen !== 'menu'); document.body.classList.toggle('panel-open', open); document.body.classList.toggle('dialog-open', !!G.dialog); },
+  openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); UI.syncChrome(); },
   toggle(name) { if (G.uiOpen === name) { UI.closePanel(); return; } if (G.dead) return; if (G.uiOpen === 'menu' && name !== 'settings' && name !== 'bestiary' && name !== 'wheel') return; UI.prevMenu = G.uiOpen === 'menu'; if (UI.prevMenu) UI.$('#menu').classList.remove('open'); UI.openModal(name); ev('open'); },
-  closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } else if (G.started && !G.dead && typeof PLATFORM !== 'undefined') PLATFORM.gameplayStart(); },
+  closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } else if (G.started && !G.dead && typeof PLATFORM !== 'undefined') PLATFORM.gameplayStart(); UI.syncChrome(); },
   renderPanel(n) { if (n === 'inv') UI.renderInv(); if (n === 'journal') UI.renderJournal(); if (n === 'trader') UI.renderTrader(); if (n === 'bestiary') UI.renderBestiary(); if (n === 'settings') UI.renderSettings(); if (n === 'craft') UI.renderCraft(); if (n === 'stash') UI.renderStash(); if (n === 'map') UI.renderMap(); if (n === 'skills') UI.renderSkills(); if (n === 'wheel') WHEEL.render(); },
   slotHTML(id, n, extra = '') { if (!id) return `<div class="slot empty ${extra}"></div>`; const it = ITEMS[id]; return `<div class="slot r${it.r} ${extra}" title="${NM(it)}"><img src="${ICON_URL[id]}" alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`; },
   toast(txt, cls = '') { if (!UI.$) return; const box = UI.$('#toasts'); const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = glyphs(txt); d._exp = G.t + 2.6; box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); },
@@ -165,11 +173,11 @@ const UI = {
     }
   },
   // ---------- dialog ----------
-  dialog(name, text, opts, key) { const d = UI.$('#dialog'); d.classList.add('open'); G.dialog = { opts }; d.querySelector('.dn').innerHTML = glyphs(name); d.querySelector('.db').innerHTML = ''; UI.dlgPortrait = key; UI.typeText(d.querySelector('.dt'), text);
+  dialog(name, text, opts, key) { const d = UI.$('#dialog'); d.classList.add('open'); G.dialog = { opts }; UI.syncChrome(); d.querySelector('.dn').innerHTML = glyphs(name); d.querySelector('.db').innerHTML = ''; UI.dlgPortrait = key; UI.typeText(d.querySelector('.dt'), text);
     opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'btn sm' + (i === 0 ? ' pri' : ''); b.textContent = o.t; b.onclick = () => { ev('click'); UI.closeDialog(); o.f(); }; d.querySelector('.db').appendChild(b); }); },
   typeText(el, text) { clearInterval(UI._tt); const plain = text.replace(EMO_RE, '').replace(/^ +/gm, ''); let i = 0; el.textContent = ''; const fin = () => { clearInterval(UI._tt); el.innerHTML = glyphs(text); };
     if (RECORD) { fin(); return; } UI._tt = setInterval(() => { i += 2; el.textContent = plain.slice(0, i); if (i % 6 === 0) ev('blip'); if (i >= plain.length) fin(); }, 18); },
-  closeDialog() { if (!UI.$) return; UI.$('#dialog').classList.remove('open'); G.dialog = null; UI.dlgPortrait = null; },
+  closeDialog() { if (!UI.$) return; UI.$('#dialog').classList.remove('open'); G.dialog = null; UI.dlgPortrait = null; UI.syncChrome(); },
   drawPortrait() { const cv = UI.$('#dialog canvas'), x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); const fr = charFrame(UI.dlgPortrait, 'down', 'idle', G.t * 2.5); x.imageSmoothingEnabled = SMOOTH; x.imageSmoothingQuality = 'high'; const s = CHARS[UI.dlgPortrait].type === 'h' ? 4 : 2, rows = Math.min(fr.h, CHARS[UI.dlgPortrait].type === 'h' ? 22 : 40); x.drawImage(fr.c, 0, 0, fr.c.width, rows * fr.c.height / fr.h, Math.round(48 - fr.ax * s), cv.height - 2 - rows * s, fr.w * s, rows * s); },
   skillName(id) { return ({ f_dmg: T('sk_f_dmg'), f_crit: T('sk_f_crit'), f_spd: T('sk_f_spd'), f_stun: T('sk_f_stun'), f_ammo: T('sk_f_ammo'), s_hp: T('sk_s_hp'), s_hunger: T('sk_s_hunger'), s_regen: T('sk_s_regen'), s_forage: T('sk_s_forage'), s_move: T('sk_s_move'), t_price: T('sk_t_price'), t_loot: T('sk_t_loot'), t_rare: T('sk_t_rare'), t_bag: T('sk_t_bag') })[id] || id; },
   skillDesc(id) { return ({ f_dmg: T('sk_f_dmg_d'), f_crit: T('sk_f_crit_d'), f_spd: T('sk_f_spd_d'), f_stun: T('sk_f_stun_d'), f_ammo: T('sk_f_ammo_d'), s_hp: T('sk_s_hp_d'), s_hunger: T('sk_s_hunger_d'), s_regen: T('sk_s_regen_d'), s_forage: T('sk_s_forage_d'), s_move: T('sk_s_move_d'), t_price: T('sk_t_price_d'), t_loot: T('sk_t_loot_d'), t_rare: T('sk_t_rare_d'), t_bag: T('sk_t_bag_d') })[id] || ''; },
@@ -208,7 +216,7 @@ const UI = {
       if (UI.sel >= HOTBAR && (it.w || it.tool || it.food || it.hp)) btns.push(`<button class="btn sm" data-a="hot">${T('inHand')} ▲</button>`);
       btns.push(`<button class="btn sm danger" data-a="drop">${T('drop')}</button>`);
       det = `<div class="big" style="border-color:${R2.col}"><img src="${ICON_URL[s.id]}"></div><h3 style="color:${R2.col}">${NM(it)}</h3><div class="rar" style="color:${R2.col}">${NM(R2)}${s.id === G.armor ? ' · ' + T('equipped') : ''}</div><p>${LANG === 'ru' ? it.dru : it.den}</p>${it.w ? `<div class="row"><span>${T('dmg')}</span><span>${it.w.dmg}${it.w.burst ? ' ×' + it.w.burst : ''}</span></div>` : ''}${it.armor ? `<div class="row"><span>${T('defense')}</span><span>${Math.round(it.armor * 100)}%</span></div>` : ''}<div class="row"><span>${T('price')}</span><span class="coinline">${SVG.coin}${it.p}</span></div><div class="ibtns">${btns.join('')}</div>`; }
-    b.innerHTML = `<div><div class="grid">${slots.join('')}</div><div class="legend">${RARITY.map(r => `<span><i style="border-color:${r.col};background:${rgba(r.col, 0.25)}"></i>${NM(r)}</span>`).join('')}</div><div class="adrow"><button class="btn sm adbtn" data-ad="coins">${SVG.play2}${T('adCoins')}</button><button class="btn sm adbtn" data-ad="medkit">${SVG.play2}+${NM(ITEMS.medkit)}</button></div></div><div class="det">${det}</div>`;
+    b.innerHTML = `<div class="inv-main"><div class="grid">${slots.join('')}</div><div class="legend">${RARITY.map(r => `<span><i style="border-color:${r.col};background:${rgba(r.col, 0.25)}"></i>${NM(r)}</span>`).join('')}</div><div class="adrow"><button class="btn sm adbtn" data-ad="coins">${SVG.play2}${T('adCoins')}</button><button class="btn sm adbtn" data-ad="medkit">${SVG.play2}+${NM(ITEMS.medkit)}</button></div></div><div class="det${s ? ' on' : ''}">${det}</div>`;
     b.querySelectorAll('[data-i]').forEach(e => e.onclick = () => { const i = +e.dataset.i; if (UI.sel === i && i < HOTBAR) { selectSlot(i); } UI.sel = i; ev('click'); UI.renderInv(); });
     b.querySelectorAll('[data-ad]').forEach(e => e.onclick = () => adReward(e.dataset.ad));
     b.querySelectorAll('[data-a]').forEach(e => e.onclick = () => { const a = e.dataset.a; ev('click');
@@ -262,8 +270,8 @@ const UI = {
     b.querySelector('#st-reset').onclick = () => { b.querySelector('#st-confirm').innerHTML = `<p style="font-size:.85em;color:#ffb0a0;margin:.4em 0">${T('resetQ')}</p><div style="display:flex;gap:.5em"><button class="btn sm danger" id="st-y">${T('yes')}</button><button class="btn sm" id="st-n">${T('no')}</button></div>`;
       b.querySelector('#st-y').onclick = () => { resetProgress(); UI.hideDeath(); UI.closePanel(); UI.prevMenu = false; UI.openMenu(); UI.toast('✔ ' + T('reset'), 'gold'); }; b.querySelector('#st-n').onclick = () => UI.renderSettings(); }; },
   // ---------- death ----------
-  deathScreen() { UI.closePanel(); const d = UI.$('#death'); d.classList.add('open'); G.uiOpen = 'death'; d.querySelector('.dstat').innerHTML = `${ico('sun')} ${T('day')} ${G.day} &nbsp;${ico('skull')} ${G.kills} &nbsp;${SVG.coin}${G.coins}`; PLATFORM.gameplayStop(); },
-  hideDeath() { UI.$('#death').classList.remove('open'); if (G.uiOpen === 'death') G.uiOpen = null; PLATFORM.gameplayStart(); },
+  deathScreen() { UI.closePanel(); const d = UI.$('#death'); d.classList.add('open'); G.uiOpen = 'death'; d.querySelector('.dstat').innerHTML = `${ico('sun')} ${T('day')} ${G.day} &nbsp;${ico('skull')} ${G.kills} &nbsp;${SVG.coin}${G.coins}`; PLATFORM.gameplayStop(); UI.syncChrome(); },
+  hideDeath() { UI.$('#death').classList.remove('open'); if (G.uiOpen === 'death') G.uiOpen = null; PLATFORM.gameplayStart(); UI.syncChrome(); },
   // ---------- bestiary ----------
   renderBestiary() { const b = UI.$('#best .pbody'); UI.root.querySelectorAll('[data-bt]').forEach(t => t.classList.toggle('on', t.dataset.bt === UI.btab));
     const groups = { chars: ['player', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat'], monsters: ['boss', 'zombie', 'mutant', 'mutdog'] };

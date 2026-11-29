@@ -13,11 +13,13 @@ const FPS = /[?&]fps=1/.test(location.search) ? (() => { const el = document.cre
     el.textContent = `${fps.toFixed(0)} FPS  ${(t / n * 1000).toFixed(1)} ms (max ${(mx * 1000).toFixed(0)})  JS ${(work / n).toFixed(1)} ms\n${STYLE} · ${LOW.width}×${LOW.height}${SMOOTH ? ' · res ' + Math.round(RES.k * 100) + '%' : ''} · dpr ${(window.devicePixelRatio || 1).toFixed(2)} · chunks ${CH.map.size} · ents ${G.ents.length}`;
     n = 0; t = 0; mx = 0; work = 0; } }; })() : null;
 function computeView() {
-  const cssW = Math.max(1, window.innerWidth), cssH = Math.max(1, window.innerHeight);
+  const vv = window.visualViewport;
+  const cssW = Math.max(1, vv ? vv.width : window.innerWidth), cssH = Math.max(1, vv ? vv.height : window.innerHeight);
+  const offX = vv ? vv.offsetLeft : 0, offY = vv ? vv.offsetTop : 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2); const maxPx = 3300000; if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
   const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr), short = Math.min(pw, ph), portrait = ph > pw;
   let P = portrait ? Math.round(pw / 230) : Math.round(short / 262); P = Math.max(1, P);
-  return { cssW, cssH, pw, ph, z: P, P };
+  return { cssW, cssH, pw, ph, z: P, P, offX, offY };
 }
 function setLoad(k) { const b = document.querySelector('#loading .ld-bar i'); if (b) b.style.width = Math.round(k * 100) + '%'; }
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -36,7 +38,10 @@ async function boot() {
   if (save && !seedQ) applySave(save); else newGame(seedQ ? +seedQ : undefined);
   setLoad(0.95); await nextFrame();
   console.log('boot ms', Math.round(performance.now() - t0), 'chunks', CH.map.size, 'seed', G.seed);
-  window.addEventListener('resize', () => { const v = computeView(); resizeRender(v.pw, v.ph, v.z); UI.resize(v); });
+  const onView = () => { const v = computeView(); resizeRender(v.pw, v.ph, v.z); UI.resize(v); };
+  window.addEventListener('resize', onView);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', onView); visualViewport.addEventListener('scroll', onView); }
+  if (RECORD) document.body.classList.add('rec');
   UI.init(v);
   PLATFORM.onPause(() => { G.adPause = true; G.keys = {}; applyAudioState(); });
   PLATFORM.onResume(() => { G.adPause = false; applyAudioState(); });
