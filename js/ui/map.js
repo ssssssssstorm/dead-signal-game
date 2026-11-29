@@ -1,7 +1,7 @@
 'use strict';
 // ===== Minimap + full map: cached chunk thumbnails, fog-of-war bitset, Field-kit HUD =====
 const MAP = {
-  TS: 32, thumbs: new Map(), queue: [],
+  TS: 64, thumbs: new Map(), queue: [],
   // full-map view (world pixels per canvas pixel inverted via zoom)
   z: 0.7, x: 0, y: 0, dragging: 0, pointers: new Map(),
 };
@@ -38,48 +38,39 @@ function unpackExplored(s) {
   } catch (e) {}
   return out;
 }
-function mapLift(t) {
-  const TS = t.width, x = t.getContext('2d'), id = x.getImageData(0, 0, TS, TS), d = id.data;
-  for (let i = 0; i < d.length; i += 4) {
-    d[i]     = Math.min(255, 28 + d[i] * 1.55);
-    d[i + 1] = Math.min(255, 28 + d[i + 1] * 1.55);
-    d[i + 2] = Math.min(255, 20 + d[i + 2] * 1.45);
-  }
-  x.putImageData(id, 0, 0);
-  return t;
-}
-function mapCapture(c) {
-  if (!c || !c.ground) return;
-  const TS = MAP.TS, [t, x] = mkCanvas(TS, TS);
-  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low';
-  x.drawImage(c.ground, 0, 0, TS, TS);
-  mapLift(t);
-  MAP.thumbs.set(mapKey(c.cx, c.cy), t);
-}
-function mapThumb(cx, cy) {
-  const k = mapKey(cx, cy);
-  const hit = MAP.thumbs.get(k); if (hit) return hit;
-  // cheap procedural fallback for explored (or radar) chunks whose ground was evicted
+function mapBake(cx, cy) {
   const TS = MAP.TS, [t, ctx] = mkCanvas(TS, TS), id = ctx.createImageData(TS, TS), d = id.data, step = CS / TS, X0 = cx * CS, Y0 = cy * CS;
+  const typ = new Uint8Array(TS * TS); // 1 = water, 0 = land
   for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
     const wx = X0 + (i + 0.5) * step, wy = Y0 + (j + 0.5) * step, o = (j * TS + i) * 4;
-    const wv = waterRaw(wx, wy), rd = roadDist(wx, wy);
+    const wv = waterV(wx, wy), rd = roadDist(wx, wy);
     let r, g, b;
-    if (wv > 0 && rd > ROAD_HW + 2) { r = 46; g = 92; b = 148; }
-    else if (rd < ROAD_HW) { r = 110; g = 108; b = 104; }
-    else if (rd < ROAD_HW + 10) { r = 150; g = 136; b = 92; }
+    if (wv > 0 && rd > ROAD_HW + 2) { r = 62; g = 114; b = 160; typ[j * TS + i] = 1; }
+    else if (wv > -0.04 && rd > ROAD_HW + 2) { r = 200; g = 190; b = 150; }
     else {
-      const bi = biome(wx, wy), forest = bi.forest, rocky = bi.rocky, autumn = bi.autumn;
-      r = 96 + autumn * 50 - forest * 18 + rocky * 22;
-      g = 124 - autumn * 16 - forest * 20 + rocky * 6;
-      b = 58 - forest * 6 + rocky * 18;
+      const bi = biome(wx, wy);
+      if (bi.rocky > 0.5) { r = 154; g = 148; b = 136; }
+      else if (bi.autumn > 0.55) { r = 196; g = 162; b = 78; }
+      else if (bi.forest > 0.45) { r = 90; g = 122; b = 58; }
+      else if (bi.dry > 0.5) { r = 196; g = 176; b = 122; }
+      else { r = 138; g = 168; b = 90; }
     }
     d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
   }
+  // outlined water: darken any water texel next to land (4-neighbour, wraps not needed)
+  for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+    if (!typ[j * TS + i]) continue;
+    const edge = (i === 0 || !typ[j * TS + i - 1]) || (i === TS - 1 || !typ[j * TS + i + 1]) || (j === 0 || !typ[(j - 1) * TS + i]) || (j === TS - 1 || !typ[(j + 1) * TS + i]);
+    if (!edge) continue;
+    const o = (j * TS + i) * 4; d[o] = 36; d[o + 1] = 64; d[o + 2] = 100;
+  }
   ctx.putImageData(id, 0, 0);
-  mapLift(t);
-  MAP.thumbs.set(k, t);
   return t;
+}
+function mapCapture(c) { if (!c) return; MAP.thumbs.set(mapKey(c.cx, c.cy), mapBake(c.cx, c.cy)); }
+function mapThumb(cx, cy) {
+  const k = mapKey(cx, cy); const hit = MAP.thumbs.get(k); if (hit) return hit;
+  const t = mapBake(cx, cy); MAP.thumbs.set(k, t); return t;
 }
 function mapResetThumbs() { MAP.thumbs.clear(); MAP.queue.length = 0; }
 function mapNewWorld() { G.explored = new Set(); mapResetThumbs(); }
@@ -167,23 +158,132 @@ function mapArrow(ctx, x, y, dir, flip, s) {
   let a = 0;
   if (dir === 'down') a = Math.PI; else if (dir === 'up') a = 0; else a = flip ? -Math.PI / 2 : Math.PI / 2;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
-  ctx.fillStyle = '#ffe08a'; ctx.strokeStyle = '#1a0e02'; ctx.lineWidth = Math.max(1.4, s * 0.18);
-  ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.7, s * 0.7); ctx.lineTo(0, s * 0.3); ctx.lineTo(-s * 0.7, s * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffe08a'; ctx.strokeStyle = '#1a0e02'; ctx.lineWidth = Math.max(1.5, s * 0.18);
+  ctx.beginPath(); ctx.moveTo(0, -s); ctx.lineTo(s * 0.72, s * 0.72); ctx.lineTo(0, s * 0.28); ctx.lineTo(-s * 0.72, s * 0.72); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
+function mapTileBox(cx, cy, x0, y0, scale) {
+  const x = Math.round((cx * CS - x0) * scale), y = Math.round((cy * CS - y0) * scale);
+  const w = Math.round(((cx + 1) * CS - x0) * scale) - x, h = Math.round(((cy + 1) * CS - y0) * scale) - y;
+  return [x, y, Math.max(1, w), Math.max(1, h)];
+}
+function mapHatch(ctx, x, y, w, h, col) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = x - h; i < x + w + 1; i += 5) { ctx.moveTo(i, y); ctx.lineTo(i + h, y + h); }
+  ctx.stroke(); ctx.restore();
+}
 function mapDrawTerrain(ctx, x0, y0, x1, y1, scale, fog, style) {
+  ctx.imageSmoothingEnabled = false;
   const cx0 = Math.floor(x0 / CS), cy0 = Math.floor(y0 / CS), cx1 = Math.floor(x1 / CS), cy1 = Math.floor(y1 / CS);
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
-    const dx = (cx * CS - x0) * scale, dy = (cy * CS - y0) * scale, dw = CS * scale, dh = CS * scale;
-    if (fog && !mapHas(cx, cy)) {
-      if (style === 'paper') continue; // leave stained paper
-      ctx.fillStyle = '#2e2a24';
-      ctx.fillRect(dx, dy, dw + 0.5, dh + 0.5);
-      continue;
-    }
+    const [dx, dy, dw, dh] = mapTileBox(cx, cy, x0, y0, scale);
+    if (!mapHas(cx, cy)) continue; // unexplored is paper hatch, drawn after roads
     const th = mapThumb(cx, cy);
-    if (th) ctx.drawImage(th, dx, dy, dw + 0.5, dh + 0.5);
+    if (th) ctx.drawImage(th, dx, dy, dw, dh);
+  }
+}
+function mapDrawRoads(ctx, x0, y0, x1, y1, scale) {
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const step = Math.max(12, 20 / Math.max(scale, 0.08));
+  const iA = Math.floor(x0 / RS) - 1, iB = Math.ceil(x1 / RS) + 1, jA = Math.floor(y0 / RS) - 1, jB = Math.ceil(y1 / RS) + 1;
+  const wAsphalt = Math.max(2, ROAD_HW * 2 * scale), wShoulder = wAsphalt + Math.max(1.2, 8 * scale);
+  const stroke = (width, color, fn) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); fn(); ctx.stroke(); };
+  for (let j = jA; j <= jB; j++) {
+    const run = () => {
+      let pen = 0;
+      for (let x = x0 - 30; x <= x1 + 30; x += step) {
+        if (!hRoadAt(j, x)) { pen = 0; continue; }
+        const px = (x - x0) * scale, py = (hRoadY(j, x) - y0) * scale;
+        if (!pen) { ctx.moveTo(px, py); pen = 1; } else ctx.lineTo(px, py);
+      }
+    };
+    stroke(wShoulder, '#8a6a3e', run); stroke(wAsphalt, '#5a5a5e', run); stroke(Math.max(1, 1.2 * scale), '#3a3a3e', run);
+  }
+  for (let i = iA; i <= iB; i++) {
+    const run = () => {
+      let pen = 0;
+      for (let y = y0 - 30; y <= y1 + 30; y += step) {
+        if (!vRoadAt(i, y)) { pen = 0; continue; }
+        const px = (vRoadX(i, y) - x0) * scale, py = (y - y0) * scale;
+        if (!pen) { ctx.moveTo(px, py); pen = 1; } else ctx.lineTo(px, py);
+      }
+    };
+    stroke(wShoulder, '#8a6a3e', run); stroke(wAsphalt, '#5a5a5e', run); stroke(Math.max(1, 1.2 * scale), '#3a3a3e', run);
+  }
+  ctx.restore();
+}
+function mapDrawTrees(ctx, x0, y0, x1, y1, scale) {
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const out = [];
+  const grid = scale < 0.12 ? 90 : scale < 0.25 ? 52 : 30;
+  scatter(grid, 20, x0, y0, x1, y1, (x, y, h1, h2) => {
+    const b = biome(x, y), p = 0.025 + b.forest * 0.62 * (1 - b.rocky * 0.6); if (h1 > p) return; if (blocked(x, y, 4)) return;
+    out.push({ kind: h2 < (b.t > 0.5 ? 0.8 : b.autumn > 0.5 ? 0.25 : 0.5) ? 'pine' : 'leaf', i: (h2 * 997 | 0) % 5, x, y });
+  });
+  const sPine = Math.max(2.2, 7 * scale), sLeaf = Math.max(1.8, 6 * scale);
+  for (let n = 0; n < out.length; n++) {
+    const t = out[n]; if (!mapHas(Math.floor(t.x / CS), Math.floor(t.y / CS))) continue;
+    const x = Math.round((t.x - x0) * scale), y = Math.round((t.y - y0) * scale);
+    if (t.kind === 'pine') {
+      ctx.fillStyle = '#2f5a28'; ctx.beginPath(); ctx.moveTo(x, y - sPine); ctx.lineTo(x + sPine * 0.55, y + sPine * 0.35); ctx.lineTo(x - sPine * 0.55, y + sPine * 0.35); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = t.i % 5 > 2 ? '#7a9a32' : '#3d6a2c';
+      ctx.beginPath(); ctx.arc(x, y - sLeaf * 0.15, sLeaf * 0.7, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function mapFootprint(ctx, x, y, w, h, x0, y0, scale, fill, stroke) {
+  const px = (x - x0) * scale, py = (y - y0) * scale, pw = Math.max(2, w * scale), ph = Math.max(2, h * scale);
+  if (!mapHas(Math.floor((x + w / 2) / CS), Math.floor((y + h / 2) / CS))) return;
+  ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1;
+  ctx.fillRect(px, py, pw, ph); ctx.strokeRect(Math.round(px) + 0.5, Math.round(py) + 0.5, Math.round(pw), Math.round(ph));
+}
+function mapDrawPlaces(ctx, x0, y0, x1, y1, scale) {
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  const iA = Math.floor(x0 / RS) - 1, iB = Math.ceil(x1 / RS) + 1, jA = Math.floor(y0 / RS) - 1, jB = Math.ceil(y1 / RS) + 1;
+  for (let j = jA; j <= jB; j++) for (let i = iA; i <= iB; i++) {
+    const V = village(i, j); if (!V) continue;
+    for (const b of V.buildings) mapFootprint(ctx, b.x, b.y, b.w, b.h, x0, y0, scale, '#b58a4a', '#3a2410');
+    if (V.farm) {
+      const F = V.farm;
+      mapFootprint(ctx, F.x, F.y, F.w, F.h, x0, y0, scale, '#8a9a4a', '#3a2a10');
+      // garden beds on the left ~180, pen on the right
+      const gx = (F.x - x0) * scale, gy = (F.y - y0) * scale, gw = 180 * scale, gh = F.h * scale;
+      if (mapHas(Math.floor((F.x + 90) / CS), Math.floor((F.y + F.h / 2) / CS)) && gw > 3) {
+        ctx.strokeStyle = '#6a4a20'; ctx.lineWidth = 1;
+        for (let k = 1; k <= 3; k++) { const yy = gy + gh * k / 4; ctx.beginPath(); ctx.moveTo(gx + 2, yy); ctx.lineTo(gx + gw - 2, yy); ctx.stroke(); }
+      }
+    }
+  }
+  if (WG.home && WG.home.b) {
+    const b = WG.home.b; mapFootprint(ctx, b.x, b.y, b.w, b.h, x0, y0, scale, '#d0a44a', '#3a2410');
+    const g = WG.home.garden; if (g && G.base && G.base.up && G.base.up.garden) {
+      mapFootprint(ctx, g.x, g.y, g.w, g.h, x0, y0, scale, '#8a9a4a', '#3a2a10');
+    }
+  }
+  const cx0 = Math.floor(x0 / CS), cy0 = Math.floor(y0 / CS), cx1 = Math.floor(x1 / CS), cy1 = Math.floor(y1 / CS);
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    if (!mapHas(cx, cy)) continue;
+    const s = site(cx, cy); if (!s) continue;
+    if (s.type === 'cabin' && s.b) mapFootprint(ctx, s.b.x, s.b.y, s.b.w, s.b.h, x0, y0, scale, '#b58a4a', '#3a2410');
+    if (s.type === 'cave') {
+      const x = (s.x - x0) * scale, y = (s.y - y0) * scale, r = Math.max(3, 10 * scale);
+      ctx.fillStyle = '#4a4e52'; ctx.strokeStyle = '#1a1814'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.4); ctx.lineTo(x - r * 0.2, y - r * 0.7); ctx.lineTo(x + r * 0.35, y - r * 0.15); ctx.lineTo(x + r, y + r * 0.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function mapDrawFog(ctx, x0, y0, x1, y1, scale, style) {
+  const cx0 = Math.floor(x0 / CS), cy0 = Math.floor(y0 / CS), cx1 = Math.floor(x1 / CS), cy1 = Math.floor(y1 / CS);
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    if (mapHas(cx, cy)) continue;
+    const [dx, dy, dw, dh] = mapTileBox(cx, cy, x0, y0, scale);
+    if (style === 'paper') { ctx.fillStyle = 'rgba(203,184,146,0.72)'; ctx.fillRect(dx, dy, dw, dh); mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.28)'); }
+    else { ctx.fillStyle = '#d2c4a0'; ctx.fillRect(dx, dy, dw, dh); mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.3)'); }
   }
 }
 
@@ -196,20 +296,21 @@ function mapDrawMini() {
   if (cv.width !== Math.round(css * dpr)) { cv.width = Math.round(css * dpr); cv.height = Math.round(css * dpr); }
   const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   const w = css, h = css;
   ctx.clearRect(0, 0, w, h);
-  const p = G.scene === WORLD ? G.player : (G.worldPos || G.player);
   const px = (G.scene === WORLD ? G.player.x : (G.worldPos ? G.worldPos.x : G.player.x));
   const py = (G.scene === WORLD ? G.player.y : (G.worldPos ? G.worldPos.y : G.player.y));
-  // ~11 tiles of world around the player (a chunk is 512)
   const view = 360, scale = w / (view * 2);
   const x0 = px - view, y0 = py - view, x1 = px + view, y1 = py + view;
   ctx.save();
   ctx.beginPath(); const rr = 8; ctx.moveTo(rr, 0); ctx.arcTo(w, 0, w, h, rr); ctx.arcTo(w, h, 0, h, rr); ctx.arcTo(0, h, 0, 0, rr); ctx.arcTo(0, 0, w, 0, rr); ctx.closePath(); ctx.clip();
-  ctx.fillStyle = '#1a1812'; ctx.fillRect(0, 0, w, h);
-  ctx.translate(0, 0);
-  // draw in canvas space: world -> (world-x0)*scale
-  mapDrawTerrain(ctx, x0, y0, x1, y1, scale, true, 'mini');
+  ctx.fillStyle = '#d2c4a0'; ctx.fillRect(0, 0, w, h);
+  mapDrawTerrain(ctx, x0, y0, x1, y1, scale, false, 'mini');
+  mapDrawRoads(ctx, x0, y0, x1, y1, scale);
+  mapDrawFog(ctx, x0, y0, x1, y1, scale, 'mini');
+  mapDrawTrees(ctx, x0, y0, x1, y1, scale);
+  mapDrawPlaces(ctx, x0, y0, x1, y1, scale);
   const pois = mapPoi(px, py, view * 1.15, false);
   for (const o of pois) {
     if (o.k !== 'quest' && !mapHas(Math.floor(o.x / CS), Math.floor(o.y / CS))) continue;
@@ -220,29 +321,34 @@ function mapDrawMini() {
       mapIcon(ctx, 'enemy', (e.x - x0) * scale, (e.y - y0) * scale, 3.4);
     }
   }
-  mapArrow(ctx, (px - x0) * scale, (py - y0) * scale, G.player.dir, G.player.flip, Math.max(7, w * 0.1));
+  mapArrow(ctx, Math.round((px - x0) * scale), Math.round((py - y0) * scale), G.player.dir, G.player.flip, Math.max(7, w * 0.1));
   ctx.restore();
 }
 
 function mapDrawFull() {
   const cv = document.getElementById('map-cv'); if (!cv || !G.player) return;
   const box = cv.parentElement, cssW = box.clientWidth, cssH = box.clientHeight;
+  if (!cssW || !cssH) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (cv.width !== Math.round(cssW * dpr) || cv.height !== Math.round(cssH * dpr)) { cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); }
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   const W = cssW, H = cssH;
   ctx.fillStyle = '#cbb892'; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(80,60,30,0.06)';
   for (let y = 0; y < H; y += 8) ctx.fillRect(0, y, W, 1);
   const z = MAP.z, x0 = MAP.x - W / 2 / z, y0 = MAP.y - H / 2 / z, x1 = MAP.x + W / 2 / z, y1 = MAP.y + H / 2 / z;
   ctx.save();
-  mapDrawTerrain(ctx, x0, y0, x1, y1, z, true, 'paper');
-  // grid of unexplored stays as stained paper (already filled)
+  mapDrawTerrain(ctx, x0, y0, x1, y1, z, false, 'paper');
+  mapDrawRoads(ctx, x0, y0, x1, y1, z);
+  mapDrawFog(ctx, x0, y0, x1, y1, z, 'paper');
+  mapDrawTrees(ctx, x0, y0, x1, y1, z);
+  mapDrawPlaces(ctx, x0, y0, x1, y1, z);
   const pois = mapPoi(MAP.x, MAP.y, Math.hypot(W, H) / z, true);
   for (const o of pois) mapIcon(ctx, o.k, (o.x - x0) * z, (o.y - y0) * z, o.k === 'quest' ? 8 : 7);
   const p = G.player, px = G.scene === WORLD ? p.x : (G.worldPos ? G.worldPos.x : p.x), py = G.scene === WORLD ? p.y : (G.worldPos ? G.worldPos.y : p.y);
-  mapArrow(ctx, (px - x0) * z, (py - y0) * z, p.dir, p.flip, 9);
+  mapArrow(ctx, Math.round((px - x0) * z), Math.round((py - y0) * z), p.dir, p.flip, 9);
   ctx.restore();
 }
 

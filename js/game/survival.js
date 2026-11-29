@@ -18,7 +18,7 @@ async function reviveWithAd() {
   for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 160) { e.state = 'return'; e.aggroed = false; }
   UI.hideDeath(); UI.toast(T('adThanks'), 'gold'); ev('heal'); UI.refresh(); saveNow(); return true;
 }
-async function restartWithAd() { UI.hideDeath(); await PLATFORM.showInterstitial(); newGame(); UI.welcome(); }
+async function restartWithAd() { await PLATFORM.showInterstitial(); UI.hideDeath(); newGame(); UI.welcome(); }
 function homeAdBusy() {
   if (G.dead || !G.started) return 'adHomeFight';
   if (G.story && G.story.step === 4) return 'adHomeBusy';

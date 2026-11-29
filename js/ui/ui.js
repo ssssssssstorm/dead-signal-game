@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.5.0';
+const GAME_VER = 'v1.6.0';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map') };
@@ -103,9 +103,9 @@ const UI = {
     UI.$('#menu .mstat').innerHTML = G.killsTotal ? `${SVG.skull}<span>${T('kills')}: <b>${G.killsTotal}</b></span>` : ''; PLATFORM.gameplayStop(); },
   startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => UI.welcome()); saveSoon(); },
   welcome() { UI.openModal('welcome'); ev('paper'); },
-  openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); },
+  openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); },
   toggle(name) { if (G.uiOpen === name) { UI.closePanel(); return; } if (G.dead) return; if (G.uiOpen === 'menu' && name !== 'settings' && name !== 'bestiary') return; UI.prevMenu = G.uiOpen === 'menu'; if (UI.prevMenu) UI.$('#menu').classList.remove('open'); UI.openModal(name); ev('open'); },
-  closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } },
+  closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } else if (G.started && !G.dead && typeof PLATFORM !== 'undefined') PLATFORM.gameplayStart(); },
   renderPanel(n) { if (n === 'inv') UI.renderInv(); if (n === 'journal') UI.renderJournal(); if (n === 'trader') UI.renderTrader(); if (n === 'bestiary') UI.renderBestiary(); if (n === 'settings') UI.renderSettings(); if (n === 'craft') UI.renderCraft(); if (n === 'stash') UI.renderStash(); if (n === 'map') UI.renderMap(); },
   slotHTML(id, n, extra = '') { if (!id) return `<div class="slot empty ${extra}"></div>`; const it = ITEMS[id]; return `<div class="slot r${it.r} ${extra}" title="${NM(it)}"><img src="${ICON_URL[id]}" alt="">${n > 1 ? `<span class="n">${n}</span>` : ''}</div>`; },
   toast(txt, cls = '') { if (!UI.$) return; const box = UI.$('#toasts'); const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = glyphs(txt); d._exp = G.t + 2.6; box.appendChild(d); while (box.children.length > 4) box.firstChild.remove(); },

@@ -7,7 +7,7 @@ The game never calls a portal SDK directly. Everything goes through the global `
 2. otherwise `yandex` if `window.YaGames` exists (the `<script src="/sdk.js">` in `index.html` only resolves on Yandex hosting);
 3. otherwise `local` – a stub with simulated ads and a localStorage leaderboard.
 
-If an adapter's `init()` throws or takes longer than 6 s the game falls back to `local`, so it always starts.
+If an adapter's `init()` throws or times out (15 s when `YaGames` is present, otherwise 6 s) the game falls back to `local`, so it always starts. On Yandex hosting the first timeout is retried once before that fallback, so a slow `YaGames.init()` does not silently drop real ads.
 
 ## Interface
 
@@ -15,7 +15,7 @@ If an adapter's `init()` throws or takes longer than 6 s the game falls back to 
 |---|---|---|
 | `init()` → Promise | once, before anything else | load / init the SDK, get the player |
 | `ready()` | after assets are baked and the world is generated | Yandex: `LoadingAPI.ready()` |
-| `gameplayStart()` / `gameplayStop()` | leaving / entering menu, pause, death | Yandex: `GameplayAPI` |
+| `gameplayStart()` / `gameplayStop()` | leaving / entering menu, full-screen modals, death, and immediately around every ad | Yandex: `GameplayAPI` |
 | `showInterstitial()` → Promise | "Start over" on the death screen | must resolve even on error |
 | `showRewarded()` → Promise<bool> | revive with items, +50 coins, free medkit, Home teleport | resolve `true` only when the reward is earned |
 | `loadCloud()` → Promise<obj\|null> | boot (newest of cloud / local save wins) | |

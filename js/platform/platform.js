@@ -45,10 +45,17 @@ PLATFORM_ADAPTERS.yandex = {
   ready() { try { this.ysdk.features.LoadingAPI && this.ysdk.features.LoadingAPI.ready(); } catch (e) {} },
   gameplayStart() { try { this.ysdk.features.GameplayAPI && this.ysdk.features.GameplayAPI.start(); } catch (e) {} },
   gameplayStop() { try { this.ysdk.features.GameplayAPI && this.ysdk.features.GameplayAPI.stop(); } catch (e) {} },
-  showInterstitial() { return new Promise((res) => { let done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } res(); };
-    try { this.ysdk.adv.showFullscreenAdv({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onClose: fin, onError: fin, onOffline: fin } }); } catch (e) { fin(); } }); },
-  showRewarded() { return new Promise((res) => { let rewarded = false, done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } res(rewarded); };
-    try { this.ysdk.adv.showRewardedVideo({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onRewarded: () => { rewarded = true; }, onClose: fin, onError: fin } }); } catch (e) { fin(); } }); },
+  _gameplay(on) {
+    try {
+      const api = this.ysdk && this.ysdk.features && this.ysdk.features.GameplayAPI; if (!api) return;
+      if (on) { if (typeof G !== 'undefined' && G.started && !G.dead && !document.body.classList.contains('hud-off')) api.start(); }
+      else api.stop();
+    } catch (e) {}
+  },
+  showInterstitial() { return new Promise((res) => { let done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } this._gameplay(true); res(); };
+    try { this._gameplay(false); this.ysdk.adv.showFullscreenAdv({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onClose: fin, onError: fin, onOffline: fin } }); } catch (e) { fin(); } }); },
+  showRewarded() { return new Promise((res) => { let rewarded = false, done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } this._gameplay(true); res(rewarded); };
+    try { this._gameplay(false); this.ysdk.adv.showRewardedVideo({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onRewarded: () => { rewarded = true; }, onClose: fin, onError: fin } }); } catch (e) { fin(); } }); },
   async loadCloud() { try { if (!this.player) return null; const d = await this.player.getData(['save']); return d && d.save ? d.save : null; } catch (e) { return null; } },
   async saveCloud(data) { try { if (this.player) await this.player.setData({ save: data }, false); } catch (e) {} },
   submitScore(board, v) { try { const y = this.ysdk; Promise.resolve(y.isAvailableMethod('leaderboards.setScore')).then(ok => { if (ok) y.leaderboards.setScore(board, v); }).catch(() => {}); } catch (e) {} },
@@ -61,7 +68,13 @@ let PLATFORM = PLATFORM_ADAPTERS.local;
 async function platformInit() {
   const want = (/[?&]platform=(\w+)/.exec(location.search) || [])[1];
   const cand = want && PLATFORM_ADAPTERS[want] ? PLATFORM_ADAPTERS[want] : (typeof YaGames !== 'undefined' ? PLATFORM_ADAPTERS.yandex : PLATFORM_ADAPTERS.local);
-  try { await Promise.race([cand.init(), new Promise((_, rej) => setTimeout(() => rej(new Error('sdk timeout')), 6000))]); PLATFORM = cand; }
-  catch (e) { console.warn('platform init failed, using local stub', e); PLATFORM = PLATFORM_ADAPTERS.local; }
+  const hasYa = typeof YaGames !== 'undefined';
+  try { await Promise.race([cand.init(), new Promise((_, rej) => setTimeout(() => rej(new Error('sdk timeout')), hasYa ? 15000 : 6000))]); PLATFORM = cand; }
+  catch (e) {
+    if (hasYa && cand === PLATFORM_ADAPTERS.yandex) {
+      console.warn('platform init retry', e);
+      try { await cand.init(); PLATFORM = cand; } catch (e2) { console.warn('platform init failed, using local stub', e2); PLATFORM = PLATFORM_ADAPTERS.local; }
+    } else { console.warn('platform init failed, using local stub', e); PLATFORM = PLATFORM_ADAPTERS.local; }
+  }
   console.log('platform:', PLATFORM.name);
 }
