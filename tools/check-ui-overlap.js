@@ -5,9 +5,9 @@ const path = require('path');
 const fs = require('fs');
 
 const SIZES = [
-  [360, 640], [360, 740], [393, 851], [412, 915], [320, 568], [360, 600], [740, 360]
+  [360, 640], [360, 740], [393, 851], [412, 915], [320, 568], [360, 600], [740, 360], [800, 360], [915, 412]
 ];
-const SHOT_DIR = '/workspace/survival-game-media/m6';
+const SHOT_DIR = '/workspace/survival-game-media/m8';
 const FILE = 'file:///workspace/dead-signal-game/index.html?record&new&seed=123&lang=ru&touch=1';
 
 const inspectFn = () => {
@@ -159,15 +159,14 @@ const PANELS = ['hud', 'inv', 'journal', 'craft', 'stash', 'trader', 'bestiary',
         } else {
           console.log('OK  ', w + 'x' + h, name, r.VW.toFixed(0) + 'x' + r.VH.toFixed(0));
         }
-        if (w === 360 && h === 740 && (name === 'inv' || name === 'bestiary' || name === 'skills' || name === 'wheel' || name === 'map' || name === 'death' || name === 'craft' || name === 'dialog' || name === 'welcome')) {
-          const fn = path.join(SHOT_DIR, 'portrait_' + name + '_after.png');
-          await p.screenshot({ path: fn });
+        if (w === 360 && h === 740 && (name === 'welcome' || name === 'hud' || name === 'trader' || name === 'dialog')) {
+          await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
         }
-        if (w === 360 && h === 600 && (name === 'inv' || name === 'bestiary')) {
-          await p.screenshot({ path: path.join(SHOT_DIR, 'portrait_yandexbar_' + name + '.png') });
+        if ((w === 800 && h === 360) && (name === 'hud' || name === 'welcome' || name === 'inv')) {
+          await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
         }
-        if (w === 740 && h === 360 && (name === 'inv' || name === 'bestiary' || name === 'skills')) {
-          await p.screenshot({ path: path.join(SHOT_DIR, 'portrait_land_' + name + '.png') });
+        if ((w === 915 && h === 412) && name === 'hud') {
+          await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
         }
       } catch (e) {
         fails++;

@@ -4,11 +4,11 @@ function npcQuest(e) { let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {}; if (
 const bringMatch = (Q, id) => Q.target === 'weapon' ? ['bat', 'spikebat', 'pistol', 'rifle', 'goldrifle'].includes(id) : id === Q.target;
 function bringItemId(Q) { return Q.target === 'weapon' ? ['bat', 'pistol', 'rifle', 'spikebat', 'goldrifle'].find(id => invHas(id)) : (invHas(Q.target) ? Q.target : null); }
 function talkCiv(e) {
-  ev('talk'); const s = npcQuest(e), Q = QBY[s.q], nm = NM({ ru: e.name[0], en: e.name[1] }), L = LINES[LANG].civ, line = L[(e.id.length + e.id.charCodeAt(1)) % L.length];
+  ev('talk'); const s = npcQuest(e), Q = QBY[s.q], nm = NM({ ru: e.name[0], en: e.name[1] }), g = e.gender || npcGender(e.id, e.talk), L = (LINES[LANG][g === 'f' ? 'civ_f' : 'civ_m'] || LINES[LANG].civ), line = L[(e.id.length + e.id.charCodeAt(1)) % L.length];
   const act = G.quests.find(q => q.giver === e.id && !q.done);
   if (s.done) { UI.dialog(nm, T('alreadyQ'), [{ t: T('close'), f: () => {} }], e.key); return; }
   if (act) {
-    if (Q.t === 'bring') { const id = bringItemId(Q); if (id) { UI.dialog(nm, (LANG === 'ru' ? 'Принёс? ' : 'Got it? ') + NM(ITEMS[id]) + '…', [{ t: T('giveItem') + ': ' + NM(ITEMS[id]), f: () => { invTake(id, 1); completeQuest(act); } }, { t: T('later'), f: () => {} }], e.key); return; } }
+    if (Q.t === 'bring') { const id = bringItemId(Q); if (id) { const acc = NMAcc(ITEMS[id]), nom = NM(ITEMS[id]), accQ = LANG === 'ru' ? acc.charAt(0).toLowerCase() + acc.slice(1) : acc; UI.dialog(nm, LANG === 'ru' ? ('Принёс ' + accQ + '?') : ('Got the ' + nom + '?'), [{ t: T('giveItem') + ': ' + acc, f: () => { invTake(id, 1); completeQuest(act); } }, { t: T('later'), f: () => {} }], e.key); return; } }
     UI.dialog(nm, T('busyQ') + '\n\n' + questIcon(Q) + ' ' + NM(Q), [{ t: T('close'), f: () => {} }], e.key); return;
   }
   UI.dialog(nm, line + '\n\n' + questIcon(Q) + ' ' + NM(Q) + '  ·  ' + T('reward') + ': ' + Q.reward + ' ¢', [{ t: T('take'), f: () => takeQuest(e, Q) }, { t: T('later'), f: () => {} }], e.key);
@@ -16,7 +16,7 @@ function talkCiv(e) {
 function questIcon(Q) { return { kill: '🎯', fish: '🎣', water: '💧', feed: '🥣', bring: '📦', harvest: '🍅', gather: '🍄', clear: '⚔️' }[Q.t]; }
 function takeQuest(e, Q) {
   const pos = G.scene === WORLD ? { x: e.x, y: e.y } : { x: G.worldPos.x, y: G.worldPos.y };
-  const q = { id: Q.id, giver: e.id, gname: e.name, gpos: pos, done: false, prog: 0, day: G.day };
+  const q = { id: Q.id, giver: e.id, gname: e.name, ggender: e.gender || npcGender(e.id, e.talk), gpos: pos, done: false, prog: 0, day: G.day };
   if (Q.t === 'clear') { const tgt = findClearTarget(Q.target, pos); if (tgt) q.target = tgt; }
   G.quests.unshift(q);
   if (Q.give) { if (Q.give === 'feed') invAdd('feed', 2); else if (!invHas(Q.give)) invAdd(Q.give, 1); UI.toast('+ ' + NM(ITEMS[Q.give]), 'r' + ITEMS[Q.give].r); }

@@ -50,15 +50,36 @@ function buildHouse(b) {
   S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: theme === 'clinic' ? [235, 235, 225] : [255, 196, 120], k: theme === 'ruin' ? 0.4 : 0.75, lamp: 1 });
   S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));
   // people
-  const nm = npcName(b.id);
-  if (role === 'trader') S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: nm, dir: 'down' });
-  else if (role === 'civ') { S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: nm, wander: 20 });
-    if (r() < 0.3) { const id2 = b.id + 'n2'; S.spawns.push({ key: r.pick(['civilian', 'survivorA', 'survivorB']), x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: npcName(id2), wander: 16 }); } }
+  const np = npcDesc(b.id, role === 'trader' ? 'trader' : 'civ');
+  if (role === 'trader') S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: np.name, gender: 'm', dir: 'down' });
+  else if (role === 'civ') { S.spawns.push({ key: np.key, x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: np.name, gender: np.gender, wander: 20 });
+    if (r() < 0.3) { const id2 = b.id + 'n2', n2 = npcDesc(id2, 'civ'); S.spawns.push({ key: n2.key, x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: n2.name, gender: n2.gender, wander: 16 }); } }
   else if ((role === 'bandit' || role === 'zombie') && !cleared) { const n = r.int(2, 3); for (let k = 0; k < n; k++) S.spawns.push({ key: role === 'bandit' ? 'bandit' : 'zombie', x: W * (0.3 + k * 0.2), y: H * 0.55 + (k % 2) * 20, kind: 'enemy', wander: 30, id: b.id + 'e' + k, guard: b.id }); }
   S.amb = () => { const n = nightK(); return [lerp(0.66, 0.34, n), lerp(0.62, 0.31, n), lerp(0.57, 0.33, n)]; };
   return S;
 }
-function npcName(id) { const h = hash2(id.length, [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7), 5); const f = h < 0.4; const L = f ? NAMES.f : NAMES.m; return L[(h * 1000 | 0) % L.length]; }
+const NPC_SPRITES = { m: ['survivorA'], f: ['civilian', 'survivorB'] };
+function npcGender(id, talk) {
+  if (talk === 'trader') return 'm';
+  const h = hash2(id.length, [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7), 5);
+  return h < 0.4 ? 'f' : 'm';
+}
+function npcName(id, gender) {
+  const g = gender || npcGender(id);
+  const L = g === 'f' ? NAMES.f : NAMES.m;
+  const h = hash2(id.length, [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7), 5);
+  return L[(h * 1000 | 0) % L.length];
+}
+function npcSprite(id, gender) {
+  const g = gender || npcGender(id);
+  const L = NPC_SPRITES[g];
+  const h = hash2(id.length * 3, [...id].reduce((a, ch) => a * 17 + ch.charCodeAt(0) | 0, 11), 9);
+  return L[(h * 1000 | 0) % L.length];
+}
+function npcDesc(id, talk) {
+  const gender = npcGender(id, talk);
+  return { gender, name: npcName(id, gender), key: talk === 'trader' ? 'trader' : npcSprite(id, gender) };
+}
 function paintHouse(W, H, r, b, theme) {
   const [g, ctx] = mkCanvas(W * GS, H * GS); ctx.scale(GS, GS);
   const base = theme === 'ruin' || theme === 'den' ? r.pick(['#5a4632', '#4e3e2e']) : r.pick(['#7a5a3c', '#6e5236', '#806040', '#5e4a36']);
@@ -121,7 +142,17 @@ function buildCave(s) {
   S.lights.push({ x: ex * U + U / 2, y: (CHc - 1) * U, rad: 210, col: [255, 236, 200], k: 1.15, cave: 1, exit: 1 });
   S.lights.push({ x: ex * U + U / 2, y: ey * U - 18, rad: 150, col: [210, 225, 255], k: 0.55, cave: 1, exit: 1 });
   // chest at the far end
-  const [fx, fy] = P(far); const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: s.boss || s.mini ? 4 : 3, chest: ch });
+  let [fx, fy] = P(far);
+  // keep the chest out of the top-left HUD corner of the room
+  if (fx < S.w * 0.28 && fy < S.h * 0.28) {
+    const mid = S.mid || { x: S.w / 2, y: S.h / 2 };
+    const len = Math.hypot(mid.x - fx, mid.y - fy) || 1;
+    for (let t0 = 8; t0 <= 160; t0 += 8) {
+      const x = fx + (mid.x - fx) / len * t0, y = fy + (mid.y - fy) / len * t0;
+      if (x >= S.w * 0.28 || y >= S.h * 0.28) { if (!sceneSolidAt(S, x, y + 6)) { fx = x; fy = y; break; } }
+    }
+  }
+  const ch = scProp(S, ENV.chest, fx, fy + 6, { rect: [-8, -8, 16, 8] }); ch.chestId = s.id + 'ch'; S.inter.push({ k: 'loot', id: s.id + 'ch', table: s.boss ? 'boss' : 'cave', x: fx, y: fy + 12, lab: 'open', n: s.boss || s.mini ? 4 : 3, chest: ch });
   // decor: glowing mushrooms, rocks
   const fl = floor.filter(c => c[2] > 6);
   for (let k = 0; k < 16; k++) { const c = r.pick(fl), [px, py] = P(c); if (sceneSolidAt(S, px, py + 4)) continue; if (k < 9) { scProp(S, ENV.mush[k % 2], px + r.range(-4, 4), py, { shadow: 0, glow: 1 }); S.lights.push({ x: px, y: py - 3, rad: 46, col: [120, 255, 160], k: 0.55, shroom: 1 }); } else scProp(S, ENV.rocks[r.int(1, 3)], px, py, { r: 4 }); }

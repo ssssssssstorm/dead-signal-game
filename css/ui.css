@@ -134,7 +134,7 @@ body.hud-off #hud{display:none}
 #bossbar .bb{height:.9em;margin-top:.15em;border:2px solid #111;background:repeating-linear-gradient(-45deg,#2a2206 0 .5em,#141004 .5em 1em);box-shadow:0 .2em .5em rgba(0,0,0,.6);overflow:hidden}
 #bossbar .bb i{display:block;height:100%;background:repeating-linear-gradient(90deg,transparent 0 .9em,rgba(0,0,0,.35) .9em 1em),linear-gradient(180deg,#ff6a3a,#b8240e)}
 /* toasts: telex strips */
-#toasts{position:absolute;left:50%;top:max(4.6em,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3em;pointer-events:none}
+#toasts{position:absolute;left:50%;top:max(4.6em,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3em;pointer-events:none;z-index:36}
 .toast{display:flex;align-items:center;gap:.4em;padding:.32em .9em .3em .75em;font-family:var(--stamp);font-weight:500;font-size:.86em;letter-spacing:.04em;color:var(--paper-ink);text-shadow:none;white-space:nowrap;
   background:var(--tx-paper),var(--paper);border-left:.32em solid #6a6252;box-shadow:0 .25em .7em rgba(0,0,0,.5);animation:tin .25s ease-out;
   clip-path:polygon(0 0,100% 0,99% 25%,100% 50%,99% 75%,100% 100%,0 100%)}
@@ -434,17 +434,24 @@ body.touch.short #hud-left{max-height:calc(100% - 10.8em)}
 #minimap canvas{display:block;width:100%;height:100%;border-radius:.35em;background:#16140f;box-shadow:inset 0 0 0 1px #000;cursor:pointer;touch-action:none}
 #minimap .mini-hide{position:absolute;top:.15em;right:.15em;width:1.2em;height:1.2em;padding:0;border-radius:.2em;border:1px solid #1a140c;background:linear-gradient(180deg,#d8b060,#8a5a18);color:#2a1604;font:700 .85em/1 var(--stamp);cursor:pointer;z-index:2;box-shadow:inset 0 1px 0 rgba(255,240,200,.5)}
 #minimap .mini-icon{display:none;width:100%;height:100%;border-radius:.35em;pointer-events:auto}
-#minimap.collapsed{width:2.3em;height:2.3em;padding:.2em;opacity:1}
-#minimap.collapsed canvas,#minimap.collapsed .mini-hide{display:none}
-#minimap.collapsed .mini-icon{display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#4b5256,#2a2f32);color:var(--amber)}
-#minimap.collapsed .mini-icon .ic{width:1.35em;height:1.35em}
 #minimap.off{display:none}
 body.touch #minimap{width:6.6em;height:6.6em;min-width:82px;min-height:82px;opacity:.84}
 body.touch.short #minimap,body.touch.narrow #minimap{width:6.5em;height:6.5em;min-width:82px;min-height:82px;opacity:.8}
 body.touch #b-map{display:none}
 @media (max-height:560px){ #minimap{width:7.4em;height:7.4em} }
 @media (max-height:430px){ #minimap{width:6.6em;height:6.6em;min-width:80px;min-height:80px} }
-body.touch #minimap.collapsed{width:2.15em;height:2.15em;opacity:1}
+/* collapsed must beat body.touch / short min-width so it stays a 40px chip, not a dark square */
+#minimap.collapsed,
+body.touch #minimap.collapsed,
+body.touch.short #minimap.collapsed,
+body.touch.narrow #minimap.collapsed,
+body.short #minimap.collapsed{
+  width:40px;height:40px;min-width:40px;min-height:40px;max-width:40px;max-height:40px;
+  padding:0;opacity:1;flex:0 0 40px;border-radius:.4em;
+}
+#minimap.collapsed canvas,#minimap.collapsed .mini-hide{display:none}
+#minimap.collapsed .mini-icon{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:.35em;background:linear-gradient(180deg,#4b5256,#2a2f32);color:var(--amber);cursor:pointer}
+#minimap.collapsed .mini-icon .ic{width:1.35em;height:1.35em}
 #mapsheet.panel{width:min(56em,96vw);height:min(42em,88vh);display:flex;flex-direction:column;background:var(--tx-paper),var(--paper);color:var(--paper-ink)}
 #mapsheet .ph{background:transparent}
 #mapsheet .mapbody{position:relative;flex:1;min-height:0;margin:.2em .7em .7em;border:1px solid #5a4a30;box-shadow:inset 0 0 0 3px rgba(180,150,90,.25);background:#cbb892;overflow:hidden}
@@ -654,3 +661,22 @@ body.tiny #stats{flex-wrap:wrap;justify-content:center;gap:.25em;padding:.25em .
 body.tiny .hp .bar{width:4.4em} body.tiny .hp.food .bar{width:3.2em}
 body.tiny #slots{display:grid;grid-template-columns:repeat(4,minmax(40px,1fr));gap:.2em;width:min(17em,100%);justify-content:center}
 body.tiny #slots .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:40px;min-height:40px;justify-self:stretch}
+
+/* v1.7.7 — HUD insets, compact short landscape, fly-to-inventory */
+#flyfx{position:fixed;inset:0;pointer-events:none;z-index:40}
+#flyfx .fly{position:absolute;width:40px;height:40px;margin:0;transform:translate(0,0) scale(1);opacity:1;transition:transform .55s cubic-bezier(.2,.75,.2,1),opacity .55s ease;filter:drop-shadow(0 2px 4px rgba(0,0,0,.65))}
+#flyfx .fly canvas{width:40px;height:40px;display:block;image-rendering:pixelated}
+#bottom{z-index:6}
+body.short #clock{
+  max-width:min(24em,calc(var(--vvw)*0.5 - 0.4em));
+  max-height:calc(var(--vvh) - var(--hud-b, 5.8em) - var(--safe-t, 0px) - 0.45em);
+  overflow:hidden;
+}
+body.short #clock .cpanel{padding:.22em .32em .22em .38em;gap:.32em}
+body.short #clock .tm b{font-size:1.2em}
+body.short #clock .tm small{font-size:.55em}
+body.short #clock .tools{max-width:100%;flex-wrap:wrap;justify-content:flex-end;gap:.14em}
+body.short #clock .adbtns{max-width:100%;gap:.16em}
+body.short #clock .adbtn{font-size:.66em;padding:.2em .4em;max-width:100%}
+body.short #clock .build{display:none}
+body.short #hud-left{max-height:calc(var(--vvh) - var(--hud-b, 5.8em) - 0.5em)}

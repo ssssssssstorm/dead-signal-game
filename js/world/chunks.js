@@ -193,7 +193,7 @@ function buildVillagePart(c, V, h) {
     cp(ENV.well, K.x - 90, K.y + 40, { r: 9 }); cp(ENV.clothes, K.x + 110, K.y - 40, { shadow: 0 });
     cp(ENV.barrel, K.x + 96, K.y + 4, { r: 5 }); cp(ENV.crate, K.x + 80, K.y - 14, { rect: [-6, -6, 12, 6] });
   }
-  for (const f of V.folk || []) if (h.inC(f.x, f.y) && roadDist(f.x, f.y) > ROAD_HW + 8) c.spawns.push({ key: f.key, x: f.x, y: f.y, kind: 'npc', talk: 'civ', id: f.id + 'npc', name: npcName(f.id), wander: 50, sp: 14, vid: V.id });
+  for (const f of V.folk || []) if (h.inC(f.x, f.y) && roadDist(f.x, f.y) > ROAD_HW + 8) c.spawns.push({ key: f.key || npcSprite(f.id, f.gender), x: f.x, y: f.y, kind: 'npc', talk: 'civ', id: f.id + 'npc', name: f.name || npcName(f.id, f.gender), gender: f.gender || npcGender(f.id), wander: 50, sp: 14, vid: V.id });
   for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, pen: p.pen, id: V.id + p.key, vid: V.id });
   if (h.inC(V.x, V.y)) c.inter.push({ k: 'vsign', V, x: V.x, y: V.y, hidden: 1 });
 }

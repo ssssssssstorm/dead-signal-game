@@ -94,7 +94,7 @@ function setMinimap(on) {
 function setMapCollapsed(on) {
   G.mapCollapsed = !!on;
   try { localStorage.setItem('ds_mapcol', on ? '1' : '0'); } catch (e) {}
-  mapApplyVis(); saveSoon();
+  mapApplyVis(); if (typeof UI !== 'undefined' && UI.measureHud) UI.measureHud(); saveSoon();
 }
 
 function mapPoi(wx, wy, rad, all) {

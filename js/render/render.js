@@ -33,16 +33,49 @@ function lightSpr(col, mid) { const key = col + '|' + mid; let c = LSPR.get(key)
   g.addColorStop(0, f(1)); if (mid >= 0) g.addColorStop(0.35, f(mid)); g.addColorStop(1, f(0)); x.fillStyle = g; x.fillRect(0, 0, R0 * 2, R0 * 2); LSPR.set(key, c); return c; }
 const easeOutBounce = (u) => { const n = 7.5625, d = 2.75; if (u < 1 / d) return n * u * u; if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75; if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375; return n * (u -= 2.625 / d) * u + 0.984375; };
 function objSpr(o) { if (o.tomato) return garden(o.tomato.g).picked > o.tomato.i ? ENV.tomato[3] : o.spr; return o.spr; }
+function hudAim(c, p) {
+  if (typeof UI !== 'undefined' && UI.measureHud) UI.measureHud();
+  const pad = G.hudPad || { t: 12, b: 88, l: 10, r: 10, boxes: [], vw: c.w * c.z, vh: c.h * c.z };
+  const VW = pad.vw || c.w * c.z, VH = pad.vh || c.h * c.z, z = c.z, margin = 16;
+  let sx = VW / 2, sy = VH * 0.52;
+  const maxY = VH - Math.max(pad.b || 80, 56) - margin;
+  const minY = Math.min(36, Math.max(16, maxY - 8));
+  sy = clamp(sy, minY, maxY);
+  const hit = (x, y) => (pad.boxes || []).some(b => x > b.l - margin && x < b.r + margin && y > b.t - margin && y < b.b + margin);
+  if (hit(sx, sy)) {
+    const tries = [];
+    for (const b of pad.boxes) tries.push([sx, b.b + margin + 6], [b.r + margin + 6, sy], [b.l - margin - 6, sy], [VW * 0.55, maxY], [VW * 0.45, maxY]);
+    tries.push([VW / 2, maxY], [VW * 0.58, VH * 0.58]);
+    let best = null, bd = 1e9;
+    for (const [x, y] of tries) {
+      if (x < 18 || x > VW - 18 || y < 14 || y > maxY + 4) continue;
+      if (hit(x, y)) continue;
+      const d = Math.hypot(x - VW / 2, y - VH * 0.52);
+      if (d < bd) { bd = d; best = [x, y]; }
+    }
+    if (best) { sx = best[0]; sy = best[1]; } else sy = maxY;
+  }
+  const cssZ = (VH / c.h) || z;
+  return { sx, sy, VW, VH, z, cssZ, bW: (pad.b || 80) / cssZ };
+}
 function render() {
   const c = G.cam, ctx = CTX, z = c.z, p = G.player, S = G.scene, inWorld = S === WORLD;
-  // ---------- camera ----------
-  let tx = p.x - c.w / 2, ty = p.y - 16 - c.h / 2;
+  // ---------- camera: keep the player and nearby interactables out from under HUD chrome ----------
+  const aim = hudAim(c, p);
+  const k = aim.cssZ || z;
+  let tx = p.x - aim.sx / k, ty = (p.y - 16) - aim.sy / k;
   // radio tower: lift the camera so the whole mast fits while the player is near it (player stays on screen)
   if (inWorld && WG.tower) { const T = WG.tower, d = Math.hypot(p.x - T.x, p.y - T.y); if (d < 460) { const top = T.y - 158, need = ty - top; if (need > 0) { const k = smoothstep(460, 260, d); ty -= Math.min(need, Math.max(0, c.h * 0.8 - 6 - (p.y - ty))) * k; } } }
   if (G.camOverride) { tx = G.camOverride[0] - c.w / 2; ty = G.camOverride[1] - c.h / 2; }
-  if (!inWorld) { tx = S.w < c.w ? (S.w - c.w) / 2 : clamp(tx, -20, S.w - c.w + 20); ty = S.h < c.h ? (S.h - c.h) / 2 : clamp(ty, -40, S.h - c.h + 20); }
+  if (!inWorld) {
+    const bW = aim.bW || 80 / k, extraY = Math.max(bW + 16, 80 / k), extraX = Math.max(48 / k, 40);
+    if (S.h <= c.h - 4) ty = S.h - c.h + bW + 10;
+    else ty = clamp(ty, -extraY, S.h - c.h + extraY);
+    if (S.w <= c.w - 4) tx = (S.w - c.w) / 2;
+    else tx = clamp(tx, -extraX, S.w - c.w + extraX);
+  }
   if (G.camInit === undefined || G.camSnap) { c.x = tx; c.y = ty; G.camInit = 1; G.camSnap = 0; }
-  c.x = lerp(c.x, tx, 0.12); c.y = lerp(c.y, ty, 0.12);
+  c.x = lerp(c.x, tx, 0.18); c.y = lerp(c.y, ty, 0.18);
   let sx = 0, sy = 0; if (G.shake > 0) { sx = (Math.random() - 0.5) * 3 * G.shake * 10; sy = (Math.random() - 0.5) * 3 * G.shake * 10; }
   const cx = Math.round((c.x + sx) * z) / z, cy = Math.round((c.y + sy) * z) / z;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = SMOOTH; ctx.imageSmoothingQuality = 'low'; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;

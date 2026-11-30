@@ -4,7 +4,7 @@ const STR = {
   ru: {
     title: 'PG WORLD', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',
     settings: 'Настройки', sound: 'Звук', on: 'Вкл', off: 'Выкл', reset: 'Сбросить прогресс', resetQ: 'Начать заново? Весь прогресс будет удалён.', yes: 'Да', no: 'Нет', lang: 'Язык', close: 'Закрыть', map: 'Карта', minimap: 'Миникарта', mapYou: 'Вы', mapHome: 'Дом', mapTower: 'Вышка', mapTrader: 'Торговец', mapCave: 'Пещера', mapCamp: 'Лагерь', mapQuest: 'Задание',
-    welcomeTitle: 'Добро пожаловать', welcome: 'Добро пожаловать в мир, где неизвестный вирус уничтожил мировую систему, где многие люди превратились в монстров. Теперь каждый сам за себя! Пришло время отправиться в путешествие, чтобы выжить! Удачи тебе!', go: 'В путь',
+    welcomeTitle: 'Информация', welcome: 'Добро пожаловать в мир, где неизвестный вирус уничтожил мировую систему, где многие люди превратились в монстров. Теперь каждый сам за себя! Пришло время отправиться в путешествие, чтобы выжить! Удачи тебе!', go: 'В путь',
     objectives: 'Задания', inventory: 'Инвентарь', journal: 'Журнал заданий', active: 'Активные', allq: 'Все задания (20)', doneq: 'Выполнено', trader: 'Торговец', buy: 'Купить', sell: 'Продать', budget: 'Бюджет торговца', yourItems: 'Ваши предметы', goods: 'Товары',
     bestiary: 'Бестиарий', chars: 'Персонажи', animals: 'Животные', monsters: 'Монстры', items: 'Предметы', reward: 'Награда', del: 'Удалить', delQ: 'Удалить задание из журнала?', empty: 'Нет активных заданий. Ищи гражданских в домах — у них есть работа.',
     talk: 'Говорить', open: 'Обыскать', fish: 'Рыбачить', feed: 'Покормить', waterG: 'Полить', pick: 'Собрать', enter: 'Войти', exit: 'Выйти', tradeA: 'Торговать', hp: 'Здоровье', hunger: 'Сытость', coins: 'Монеты', ammo: 'Патроны', day: 'День',
@@ -21,7 +21,7 @@ const STR = {
   en: {
     title: 'PG WORLD', tagline: 'Survive in a world without signal', start: 'Start game', cont: 'Continue', author: 'Ideas by: Dmitry Starodymov',
     settings: 'Settings', sound: 'Sound', on: 'On', off: 'Off', reset: 'Reset progress', resetQ: 'Start over? All progress will be lost.', yes: 'Yes', no: 'No', lang: 'Language', close: 'Close', map: 'Map', minimap: 'Minimap', mapYou: 'You', mapHome: 'Home', mapTower: 'Tower', mapTrader: 'Trader', mapCave: 'Cave', mapCamp: 'Camp', mapQuest: 'Quest',
-    welcomeTitle: 'Welcome', welcome: 'Welcome to a world where an unknown virus has destroyed the world order and many people have turned into monsters. Now it is every man for himself! It is time to set out on a journey to survive! Good luck!', go: 'Let\'s go',
+    welcomeTitle: 'Info', welcome: 'Welcome to a world where an unknown virus has destroyed the world order and many people have turned into monsters. Now it is every man for himself! It is time to set out on a journey to survive! Good luck!', go: 'Let\'s go',
     objectives: 'Objectives', inventory: 'Inventory', journal: 'Quest journal', active: 'Active', allq: 'All quests (20)', doneq: 'Completed', trader: 'Trader', buy: 'Buy', sell: 'Sell', budget: 'Trader budget', yourItems: 'Your items', goods: 'Goods',
     bestiary: 'Bestiary', chars: 'Characters', animals: 'Animals', monsters: 'Monsters', items: 'Items', reward: 'Reward', del: 'Delete', delQ: 'Remove this quest from the journal?', empty: 'No active quests. Look for civilians in houses — they have work.',
     talk: 'Talk', open: 'Search', fish: 'Fish', feed: 'Feed', waterG: 'Water', pick: 'Pick', enter: 'Enter', exit: 'Exit', tradeA: 'Trade', hp: 'Health', hunger: 'Food', coins: 'Coins', ammo: 'Ammo', day: 'Day',
@@ -42,14 +42,18 @@ const NAMES = {
   f: [['Марина', 'Marina'], ['Ольга', 'Olga'], ['Нина', 'Nina'], ['Вера', 'Vera'], ['Аня', 'Anya'], ['Люба', 'Lyuba'], ['Галина', 'Galina'], ['Света', 'Sveta']],
 };
 const LINES = {
-  ru: { civ: ['Ты не из бандитов? Слава богу... Поможешь мне? Заплачу монетами.', 'Сижу тут уже неделю. Есть одно дело, если не боишься.', 'Тише! Снаружи бродят твари. Слушай, мне нужна помощь.', 'Давно не видела живых людей. Выручишь?'],
+  ru: { civ_m: ['Ты не из бандитов? Слава богу... Поможешь мне? Заплачу монетами.', 'Сижу тут уже неделю. Есть одно дело, если не боишься.', 'Тише! Снаружи бродят твари. Слушай, мне нужна помощь.', 'Давно не видел живых людей. Выручишь?'],
+        civ_f: ['Ты не из бандитов? Слава богу... Поможешь мне? Заплачу монетами.', 'Сижу тут уже неделю. Есть одно дело, если не боишься.', 'Тише! Снаружи бродят твари. Слушай, мне нужна помощь.', 'Давно не видела живых людей. Выручишь?'],
         trader: ['Заходи, не стесняйся. Патроны, удочки, броня — всё есть. Хлам тоже беру, но недорого.', 'Монеты есть? Тогда поговорим.', 'Всё по честному: ты мне хабар, я тебе монеты.'] },
-  en: { civ: ['You\'re not with the bandits? Thank god... Will you help me? I\'ll pay in coins.', 'Been holed up here for a week. I have a job, if you\'re not scared.', 'Quiet! Those things roam outside. Listen, I need help.', 'Haven\'t seen a living soul in ages. Can you help me out?'],
+  en: { civ_m: ['You\'re not with the bandits? Thank god... Will you help me? I\'ll pay in coins.', 'Been holed up here for a week. I have a job, if you\'re not scared.', 'Quiet! Those things roam outside. Listen, I need help.', 'Haven\'t seen a living soul in ages. Can you help me out?'],
+        civ_f: ['You\'re not with the bandits? Thank god... Will you help me? I\'ll pay in coins.', 'Been holed up here for a week. I have a job, if you\'re not scared.', 'Quiet! Those things roam outside. Listen, I need help.', 'Haven\'t seen a living soul in ages. Can you help me out?'],
         trader: ['Come in, don\'t be shy. Ammo, fishing rods, armor — I\'ve got it all. I take junk too, but cheap.', 'Got coins? Then let\'s talk.', 'Fair and square: you bring loot, I pay coins.'] },
 };
+LINES.ru.civ = LINES.ru.civ_m; LINES.en.civ = LINES.en.civ_m;
 let LANG = 'ru';
 const LANG_FORCED = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1];
 try { const l = localStorage.getItem('ds_lang'); if (l === 'en' || l === 'ru') LANG = l; else if (!/^(ru|uk|be|kk|uz)/i.test(navigator.language || 'ru')) LANG = 'en'; } catch (e) {}
 if (LANG_FORCED) LANG = LANG_FORCED;
 const T = (k) => (STR[LANG][k] !== undefined ? STR[LANG][k] : k);
 const NM = (o) => LANG === 'ru' ? o.ru : o.en;
+const NMAcc = (o) => LANG === 'ru' ? (o.rau || o.ru) : o.en;

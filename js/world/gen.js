@@ -89,7 +89,7 @@ function makeVillage(i, j) {
   const second = r() < 0.5 ? 'gunsmith' : 'medic'; let nt = 0;
   V.buildings.forEach((b, k) => { b.role = roles[k]; if (b.role === 'trader') b.ttype = nt++ ? second : 'general'; });
   // villagers outside: 1-2 people around the camp / farm who also hand out quests
-  V.folk = []; const nf = 1 + (r() < 0.6 ? 1 : 0); for (let k = 0; k < nf; k++) { const base = k === 0 && V.camp ? V.camp : V.farm ? { x: V.farm.x + V.farm.w / 2, y: V.farm.y + V.farm.h + 40 } : { x: cx + 120, y: cy + 120 }; V.folk.push({ x: base.x + (k ? -40 : 50), y: base.y + 60, id: V.id + 'f' + k, key: r.pick(['civilian', 'survivorA', 'survivorB']) }); }
+  V.folk = []; const nf = 1 + (r() < 0.6 ? 1 : 0); for (let k = 0; k < nf; k++) { const base = k === 0 && V.camp ? V.camp : V.farm ? { x: V.farm.x + V.farm.w / 2, y: V.farm.y + V.farm.h + 40 } : { x: cx + 120, y: cy + 120 }; const id = V.id + 'f' + k, d = npcDesc(id, 'civ'); V.folk.push({ x: base.x + (k ? -40 : 50), y: base.y + 60, id, key: d.key, gender: d.gender, name: d.name }); }
   if (V.farm) { const F = V.farm; V.pets.push({ key: 'cow', x: F.x + F.w - 60, y: F.y + F.h / 2 + 10, wander: 24, pen: { x: F.x + 206, y: F.y + 10, w: F.w - 216, h: F.h - 20 } }); }
   if (V.camp) { V.pets.push({ key: 'dog', x: V.camp.x + 34, y: V.camp.y + 30, sit: 1 }); }
   const cb = V.buildings[V.buildings.length - 1]; if (cb) V.pets.push({ key: 'cat', x: cb.x + cb.door + 26, y: cb.y + cb.h + 14, sit: 1 });

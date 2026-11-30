@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.7.6';
+const GAME_VER = 'v1.7.7';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -25,10 +25,11 @@ const UI = {
       <div id="clock"><div class="cpanel"><div class="leds"><i class="g on"></i><i class="dng"></i></div><div class="tm"><span class="moon"></span><span class="tt"><b>08:00</b><small></small></span></div></div>
         <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" data-open="skills" title="K" id="b-skills">${SVG.skill}</button><button class="ibtn" data-open="wheel" title="" id="b-wheel">${SVG.wheel}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
         <div class="adbtns"><button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button><button class="btn sm adbtn" id="b-home">${SVG.play2}<span></span></button></div><div class="build" id="build">${GAME_VER}</div></div>
-      <div id="toasts" class="pe-none"></div>
       <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl" title="K">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat">${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
       <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act">${SVG.hand}</button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
     </div>
+    <div id="toasts" class="pe-none"></div>
+    <div id="flyfx" class="pe-none"></div>
     <div id="dialog"><div class="por"><canvas width="96" height="84"></canvas></div><div style="flex:1;min-width:0"><div class="dn"></div><div class="dt"></div><div class="db"></div></div></div>
     <div class="modal" id="m-inv"><div class="panel" id="inv"><div class="ph"><span data-t="inventory"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-journal"><div class="panel" id="journal" style="width:min(34em,96vw)"><div class="ph"><span data-t="journal"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs"><div class="tab on" data-jt="a" data-t="active"></div><div class="tab" data-jt="all" data-t="allq"></div><div class="tab" data-jt="ach" data-t="achTab"></div></div><div class="pbody"></div></div></div>
@@ -89,7 +90,7 @@ const UI = {
     st.setProperty('--vv-left', (v.offX || 0) + 'px'); st.setProperty('--vv-top', (v.offY || 0) + 'px');
     document.body.classList.toggle('narrow', v.cssW < 560); document.body.classList.toggle('short', v.cssH < 430);
     document.body.classList.toggle('portrait', v.cssH > v.cssW + 1); document.body.classList.toggle('compact', v.cssH < 640 || v.cssW < 380); document.body.classList.toggle('tiny', v.cssW < 348);
-    UI.pixelFrames(); },
+    UI.pixelFrames(); UI.measureHud(); },
   pixelFrames() { if (UI._pf) return; UI._pf = 1; const mk = (n, outer, hi, lo, fill, inner) => { const c = document.createElement('canvas'); c.width = c.height = n * 2 + 1; const x = c.getContext('2d'); const W = c.width; x.fillStyle = fill; x.fillRect(1, 1, W - 2, W - 2);
       x.fillStyle = outer; x.fillRect(1, 0, W - 2, 1); x.fillRect(1, W - 1, W - 2, 1); x.fillRect(0, 1, 1, W - 2); x.fillRect(W - 1, 1, 1, W - 2);
       x.fillStyle = hi; x.fillRect(1, 1, W - 2, 1); x.fillRect(1, 1, 1, W - 2); x.fillStyle = lo; x.fillRect(1, W - 2, W - 2, 1); x.fillRect(W - 2, 2, 1, W - 3);
@@ -109,6 +110,46 @@ const UI = {
     st.setProperty('--pfnb', mk(2, '#04060b', '#b8c0cc', '#353c4a', '#232a38'));
     st.setProperty('--pfno', mk(2, '#04060b', '#ffe2a0', '#7a5418', '#34301f'));
     st.setProperty('--pf3', mk(2, '#0b0807', '#f2a83a', '#5a3410', 'rgba(28,18,8,0.88)')); },
+  measureHud() {
+    const hud = document.getElementById('hud');
+    const vv = window.visualViewport;
+    const VW = vv ? vv.width : window.innerWidth, VH = vv ? vv.height : window.innerHeight;
+    const ox = vv ? vv.offsetLeft : 0, oy = vv ? vv.offsetTop : 0;
+    const hide = !hud || document.body.classList.contains('hud-off') || document.body.classList.contains('panel-open');
+    const vis = (el) => {
+      if (hide || !el) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
+      const r = el.getBoundingClientRect(); return r.width >= 4 && r.height >= 4;
+    };
+    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy }; };
+    const boxes = [];
+    let b = 10;
+    const skipDialog = document.body.classList.contains('dialog-open');
+    for (const sel of skipDialog ? ['#hud-left', '#clock', '#compass', '#bossbar'] : ['#hud-left', '#clock', '#compass', '#bossbar', '#bottom', '#joy-zone', '#tbtns']) {
+      const el = document.querySelector(sel);
+      if (!vis(el)) continue;
+      const x = box(el); boxes.push(x);
+      if (sel === '#bottom' || sel === '#joy-zone' || sel === '#tbtns') b = Math.max(b, VH - x.t + 8);
+    }
+    G.hudPad = { t: 12, b, l: 10, r: 10, boxes, vw: VW, vh: VH };
+    document.documentElement.style.setProperty('--hud-b', b + 'px');
+  },
+  flyIcon(id, fromEl) {
+    const layer = document.getElementById('flyfx'); if (!layer) return;
+    const dst = document.querySelector('#inv .tcol h4 .coinline') || document.querySelector('#clock [data-open="inv"]') || document.querySelector('#bottom') || document.querySelector('#s-coins');
+    const sr = (fromEl && fromEl.getBoundingClientRect) ? fromEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    const dr = dst ? dst.getBoundingClientRect() : { left: window.innerWidth - 48, top: 36, width: 36, height: 36 };
+    const el = document.createElement('div'); el.className = 'fly';
+    const ic = (typeof ICON !== 'undefined' && ICON[id]) ? ICON[id] : null;
+    if (ic) { const c = document.createElement('canvas'); c.width = 80; c.height = 80; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(ic, 0, 0, 80, 80); el.appendChild(c); }
+    el.style.left = (sr.left + sr.width / 2 - 20) + 'px'; el.style.top = (sr.top + sr.height / 2 - 20) + 'px';
+    layer.appendChild(el);
+    const dx = (dr.left + dr.width / 2) - (sr.left + sr.width / 2);
+    const dy = (dr.top + dr.height / 2) - (sr.top + sr.height / 2);
+    requestAnimationFrame(() => { el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)'; el.style.opacity = '0.15'; });
+    setTimeout(() => el.remove(), 620);
+  },
   applyLang() { UI.root.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); document.title = T('title'); document.documentElement.lang = LANG; UI.$('#mn-lang').textContent = LANG === 'ru' ? 'EN' : 'RU'; UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start'); UI._loc = null; UI.refresh(); if (G.uiOpen && G.uiOpen !== 'menu') UI.renderPanel(G.uiOpen); },
   setLang(l) { LANG = l; try { localStorage.setItem('ds_lang', l); } catch (e) {} ev('click'); UI.applyLang(); },
   setMute(m) { UI.muted = m; try { localStorage.setItem('ds_mute', m ? '1' : '0'); } catch (e) {} applyAudioState(); const ic = m ? SVG.sndOff : SVG.sndOn; UI.$('#b-snd').innerHTML = ic; UI.$('#mn-snd').innerHTML = ic; if (G.uiOpen === 'settings') UI.renderSettings(); },
@@ -116,7 +157,7 @@ const UI = {
     UI.$('#menu .mstat').innerHTML = G.killsTotal ? `${SVG.skull}<span>${T('kills')}: <b>${G.killsTotal}</b></span>` : ''; PLATFORM.gameplayStop(); },
   startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => UI.welcome()); saveSoon(); },
   welcome() { UI.openModal('welcome'); ev('paper'); },
-  syncChrome() { const open = !!(G.uiOpen && G.uiOpen !== 'menu'); document.body.classList.toggle('panel-open', open); document.body.classList.toggle('dialog-open', !!G.dialog); },
+  syncChrome() { const open = !!(G.uiOpen && G.uiOpen !== 'menu'); document.body.classList.toggle('panel-open', open); document.body.classList.toggle('dialog-open', !!G.dialog); UI.measureHud(); },
   openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); UI.syncChrome(); },
   toggle(name) { if (G.uiOpen === name) { UI.closePanel(); return; } if (G.dead) return; if (G.uiOpen === 'menu' && name !== 'settings' && name !== 'bestiary' && name !== 'wheel') return; UI.prevMenu = G.uiOpen === 'menu'; if (UI.prevMenu) UI.$('#menu').classList.remove('open'); UI.openModal(name); ev('open'); },
   closePanel() { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); G.uiOpen = null; UI.trader = null; if (UI.prevMenu) { UI.prevMenu = false; UI.openMenu(); } else if (G.started && !G.dead && typeof PLATFORM !== 'undefined') PLATFORM.gameplayStart(); UI.syncChrome(); },
@@ -227,7 +268,7 @@ const UI = {
   },
   // ---------- journal ----------
   renderJournal() { const b = UI.$('#journal .pbody'); UI.root.querySelectorAll('[data-jt]').forEach(t => t.classList.toggle('on', t.dataset.jt === UI.jtab));
-    if (UI.jtab === 'a') { b.innerHTML = glyphsHTML(storyCard()) + (G.quests.length ? G.quests.map((q, i) => { const Q = QBY[q.id]; const who = q.gname ? NM({ ru: q.gname[0], en: q.gname[1] }) : ''; const st = q.done ? '✔ ' + T('doneq') : (Q.n ? `${q.prog || 0}/${Q.n} · ` : '') + (LANG === 'ru' ? 'Выдал: ' : 'From: ') + who + (Q.t === 'bring' ? ' · ' + (LANG === 'ru' ? 'отнеси ему' : 'bring it back') : '') + (Q.t === 'clear' && q.target ? ' · ' + Math.round(Math.hypot(q.target.x - G.player.x, q.target.y - G.player.y) / 10) + T('mU') : '');
+    if (UI.jtab === 'a') { b.innerHTML = glyphsHTML(storyCard()) + (G.quests.length ? G.quests.map((q, i) => { const Q = QBY[q.id]; const who = q.gname ? NM({ ru: q.gname[0], en: q.gname[1] }) : ''; const st = q.done ? '✔ ' + T('doneq') : (Q.n ? `${q.prog || 0}/${Q.n} · ` : '') + (LANG === 'ru' ? 'Выдал: ' : 'From: ') + who + (Q.t === 'bring' ? ' · ' + (LANG === 'ru' ? (q.ggender === 'f' ? 'отнеси ей' : 'отнеси ему') : 'bring it back') : '') + (Q.t === 'clear' && q.target ? ' · ' + Math.round(Math.hypot(q.target.x - G.player.x, q.target.y - G.player.y) / 10) + T('mU') : '');
       return `<div class="q ${q.done ? 'done' : ''}"><div class="qi">${QICON[Q.t]}</div><div class="qt"><b>${NM(Q)}</b><small>${st}</small></div><div class="rw coinline">${SVG.coin}${Q.reward}</div><button class="ibtn del" data-del="${i}" title="${T('del')}">${SVG.trash}</button></div>`; }).join('') : `<div style="color:var(--dim);padding:1em">${T('empty')}</div>`);
       b.querySelectorAll('[data-del]').forEach(e => e.onclick = () => { const i = +e.dataset.del; if (UI._delArm !== i) { UI._delArm = i; e.classList.add('arm'); e.title = T('delQ'); UI.toast(T('delQ') + ' ⟶ 🗑', ''); return; } UI._delArm = null; G.quests.splice(i, 1); ev('trash'); UI.refresh(); UI.renderJournal(); saveSoon(); }); }
     else if (UI.jtab === 'ach') { const n = ACH.filter(a => G.ach && G.ach[a.id]).length; b.innerHTML = `<div class="achsum">${T('achTab')}: <b>${n} / ${ACH.length}</b></div><div class="achs">` + ACH.map(a => { const got = G.ach && G.ach[a.id]; const pr = !got && a.pr ? a.pr() : null; return `<div class="patch ${got ? '' : 'lock'}"><div class="pt">${glyphs(a.ic)}</div><b>${T('a_' + a.id)}</b><small>${T('a_' + a.id + '_d')}${pr ? ' · ' + Math.min(pr[0], pr[1]) + '/' + pr[1] : ''}</small></div>`; }).join('') + '</div>'; }
