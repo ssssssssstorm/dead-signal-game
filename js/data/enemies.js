@@ -22,5 +22,6 @@ const ENEMY = {
   alien:    { hp: 70, sp: 40, dmg: 11, range: 22, cd: 0.95, aggro: 150, coin: 12, group: 'alien', loot: 'cave', lootP: 0.4, alien: 1 },
   alien2:   { hp: 95, sp: 32, dmg: 15, range: 26, cd: 1.1, aggro: 160, coin: 16, group: 'alien', loot: 'cave', lootP: 0.5, alien: 1 },
   alien3:   { hp: 55, sp: 72, dmg: 10, range: 20, cd: 0.85, aggro: 180, coin: 14, group: 'alien', loot: 'cave', lootP: 0.4, alien: 1, fly: 1, swoop: 1 },
+  alienBoss:{ hp: 520, sp: 28, dmg: 22, range: 36, cd: 1.45, aggro: 240, coin: 120, group: 'alien', loot: 'boss', lootP: 0, alien: 1, boss: 1 },
 };
 

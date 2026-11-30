@@ -71,3 +71,8 @@ body.short:not(.portrait) #mg-cv{grid-column:2;grid-row:1 / span 2;height:100%}
 #mg.picking{grid-template-rows:1fr;grid-template-columns:1fr}
 
 .mg-hintbtn{min-height:40px}
+
+/* battle chrome: untruncated title, short rules line */
+#mg.battle .mg-title{white-space:normal;letter-spacing:.04em;line-height:1.15;font-size:.88em;overflow:visible;text-overflow:unset}
+body.portrait #mg.battle .mg-title,body.narrow #mg.battle .mg-title,body.compact #mg.battle .mg-title{font-size:.76em;letter-spacing:.03em}
+#mg.battle .mg-rules{font-size:.8em;padding:.18em .75em .22em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:2.2em}

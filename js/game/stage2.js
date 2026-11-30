@@ -478,7 +478,7 @@ function grantCollectionChance(e) {
     for (let i = 0; i < CARD_N; i++) if (!(G.cards && G.cards[i])) missing.push(i);
     if (missing.length) findCard(missing[(Math.random() * missing.length) | 0], e.x, e.y - 8, false);
   }
-  if ((boss && Math.random() < 0.7) || Math.random() < 0.08) {
+  if ((e.def.boss && Math.random() < 0.7) || Math.random() < 0.08) {
     const missing = [];
     for (let i = 0; i < STAMP_N; i++) if (!(G.stamps && G.stamps[i])) missing.push(i);
     if (missing.length) findStamp(missing[(Math.random() * missing.length) | 0], true);
@@ -982,7 +982,7 @@ UI.frame = function () {
 
 const _best = UI.renderBestiary.bind(UI);
 UI.renderBestiary = function () {
-  const groups = { chars: ['player', 'playerF', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB', 'military'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat', 'horse'], monsters: ['boss', 'zombie', 'mutant', 'mutdog', 'skeleton', 'gargoyle', 'ghoul', 'leshy', 'dino', 'robot', 'alien', 'alien2', 'alien3'] };
+  const groups = { chars: ['player', 'playerF', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB', 'military'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat', 'horse'], monsters: ['boss', 'zombie', 'mutant', 'mutdog', 'skeleton', 'gargoyle', 'ghoul', 'leshy', 'dino', 'robot', 'alien', 'alien2', 'alien3', 'alienBoss'] };
   // temporarily patch the local list by wrapping after render? We'll replace the groups object via a hook inside if we can.
   const prev = UI.renderBestiary;
   // direct monkey: mutate by intercepting Object in the function is hard; copy the original body pattern:

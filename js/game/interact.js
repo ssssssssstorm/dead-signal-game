@@ -17,7 +17,7 @@ function nearestInteract() {
   const p = G.player; if (G.dead) return null; let best = null, bd = 1e9;
   const cand = sceneInter().filter(i => !(i.k === 'mush' && mushPicked(i.id)) && !(i.k === 'loot' && lootedRecently(i.id) && !i.chest));
   for (const e of G.ents) if ((e.talk || e.kind === 'pet') && !e.dead && !e.down) cand.push({ k: e.talk || 'pet', e, x: e.x, y: e.y, lab: e.talk ? (e.talk === 'trader' ? 'tradeA' : 'talk') : 'feed' });
-  for (const c of cand) { const d = Math.hypot(c.x - p.x, (c.y - p.y) * 1.2); if (c.k === 'tower') c.lab = storyStep().k === 'tower' ? 'towerGo' : 'tower'; const lim = c.k === 'tower' ? 64 : c.k === 'cave' ? 46 : c.k === 'garden' || c.k === 'tomato' ? 62 : c.k === 'pet' && c.e.key === 'cow' ? 42 : c.k === 'trader' ? 66 : c.k === 'civ' || c.k === 'battle' ? 40 : c.k === 'exit' && G.scene.kind === 'cave' ? 44 : c.k === 'door' || c.k === 'exit' ? 30 : 28; if (d < lim && d - lim < bd) { bd = d - lim; best = c; } }
+  for (const c of cand) { const d = Math.hypot(c.x - p.x, (c.y - p.y) * 1.2); if (c.k === 'tower') c.lab = storyStep().k === 'tower' ? 'towerGo' : 'tower'; const lim = c.k === 'tower' ? 64 : c.k === 'cave' ? 46 : c.k === 'garden' || c.k === 'tomato' ? 62 : c.k === 'pet' && c.e.key === 'cow' ? 42 : c.k === 'trader' ? 66 : c.k === 'civ' || c.k === 'battle' || c.k === 'portal' || c.k === 'portalOut' || c.k === 'labbtn' ? 40 : c.k === 'exit' && G.scene.kind === 'cave' ? 44 : c.k === 'door' || c.k === 'exit' ? 30 : 28; if (d < lim && d - lim < bd) { bd = d - lim; best = c; } }
   if (!best && invHas('rod')) { const f = fishSpot(); if (f) best = { k: 'fish', x: f.x, y: f.y, lab: 'fish', f }; }
   return best;
 }
@@ -31,7 +31,9 @@ function interact() {
       else if (typeof offerCave === 'function') offerCave(it);
       else enterScene(buildCave(it.s), { x: it.x, y: it.y });
       break;
-    case 'exit': exitScene(); break;
+    case 'exit':
+      if (G.scene && G.scene.kind === 'lab' && !(G.alienStory && G.alienStory.portalOut)) { ev && ev('deny'); UI.toast(T('labBtnLock'), ''); break; }
+      exitScene(); break;
     case 'tower': towerInteract(); break;
     case 'sleep': sleepBed(); break;
     case 'craft': UI.openModal('craft'); ev('open'); break;
@@ -61,6 +63,9 @@ function interact() {
     case 'paper': ev('paper'); UI.openPaper(it.paper); break;
     case 'ufo': talkUfo(it.e); break;
     case 'fetch': talkFetch(it.e); break;
+    case 'portal': if (typeof enterAlienLab === 'function') enterAlienLab(it); break;
+    case 'labbtn': if (typeof pressLabButton === 'function') pressLabButton(it); break;
+    case 'portalOut': if (typeof leaveAlienLab === 'function') leaveAlienLab(it); break;
   }
 }
 // fishing: wait for a bite, then a timing bar: a marker sweeps back and forth, strike (attack / E) while it is inside the green zone.

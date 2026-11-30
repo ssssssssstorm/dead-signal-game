@@ -144,6 +144,12 @@ const MG = {
     const el = this.el && this.el.querySelector('#mg-rules');
     if (!el) return;
     const k = this.ruleKey();
+    if (this.isBattle() && typeof T === 'function') {
+      el.textContent = T('btHint');
+      const hp = this.el.querySelector('#mg-hint-p');
+      if (hp) hp.textContent = T('bt_r');
+      return;
+    }
     el.textContent = (this.kind && k && typeof T === 'function') ? T(k) : '';
     const hp = this.el.querySelector('#mg-hint-p');
     if (hp) hp.textContent = el.textContent;
@@ -221,6 +227,8 @@ const MG = {
     this.el.querySelector('#mg-win').classList.add('hidden');
     this.el.querySelector('#mg-ask').classList.add('hidden');
     this.el.querySelector('#mg-hint').classList.add('hidden');
+    this.el.classList.toggle('battle', this.isBattle());
+    this.el.classList.toggle('board', this.isBoard() && !this.isBattle());
     const titleKey = this.isBattle() ? 'btTitle' : ((id.indexOf('bg_') === 0 || this.isBoard()) ? id : ('mg_' + id));
     this.el.querySelector('#mg-title').textContent = T(titleKey);
     this.el.querySelector('#mg-undo').style.display = def.undo ? '' : 'none';

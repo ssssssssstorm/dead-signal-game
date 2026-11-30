@@ -144,77 +144,177 @@ function bgRemember(st, mv) {
 function drawChessPiece(ctx, p, cx, cy, ts, white) {
   const k = (p || '').toLowerCase();
   ctx.save();
-  ctx.translate(cx, cy);
-  const sc = ts / 110;
+  ctx.translate(cx, cy + ts * 0.02);
+  // Design box is 80 units tall; scale so the glyph fills ~80% of the square.
+  const sc = (ts * 0.80) / 80;
   ctx.scale(sc, sc);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.lineWidth = 5.2;
-  ctx.fillStyle = white ? '#f3ead4' : '#1a1410';
-  ctx.strokeStyle = white ? '#1a1410' : '#ece3d0';
-  const fillStroke = () => { ctx.fill(); ctx.stroke(); };
+  const fill = white ? '#f4ead6' : '#1c1612';
+  const stroke = white ? '#2a2218' : '#efe6d4';
+  ctx.lineWidth = 4.4;
+  const paint = () => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.stroke(); };
+  const foot = (w) => {
+    ctx.moveTo(-w, 40); ctx.lineTo(w, 40);
+    ctx.lineTo(w - 1.5, 33); ctx.lineTo(-w + 1.5, 33);
+    ctx.closePath();
+  };
+  const collar = (y, w, h) => {
+    ctx.moveTo(-w, y + h); ctx.lineTo(w, y + h);
+    ctx.quadraticCurveTo(w + 1, y, w - 2, y - h * 0.2);
+    ctx.lineTo(-w + 2, y - h * 0.2);
+    ctx.quadraticCurveTo(-w - 1, y, -w, y + h);
+    ctx.closePath();
+  };
   ctx.beginPath();
   if (k === 'p') {
-    ctx.moveTo(-20, 38); ctx.lineTo(20, 38); ctx.lineTo(16, 30);
-    ctx.quadraticCurveTo(14, 18, 8, 12);
-    ctx.arc(0, -6, 12, Math.PI * 0.8, Math.PI * 0.2, true);
-    ctx.quadraticCurveTo(-14, 18, -16, 30);
-    ctx.closePath(); fillStroke();
+    // Staunton pawn: flared base, slim stem, collar, sphere
+    foot(16);
+    paint();
+    ctx.beginPath();
+    collar(14, 9, 4);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-4.2, 16); ctx.lineTo(4.2, 16); ctx.lineTo(4.6, 6); ctx.lineTo(-4.6, 6);
+    ctx.closePath(); paint();
+    ctx.beginPath();
+    ctx.arc(0, -2, 9.4, 0, Math.PI * 2);
+    paint();
   } else if (k === 'r') {
-    ctx.moveTo(-24, 38); ctx.lineTo(24, 38); ctx.lineTo(20, 30);
-    ctx.lineTo(20, 8); ctx.lineTo(26, 8); ctx.lineTo(26, -22);
-    ctx.lineTo(16, -22); ctx.lineTo(16, -14); ctx.lineTo(6, -14);
-    ctx.lineTo(6, -22); ctx.lineTo(-6, -22); ctx.lineTo(-6, -14);
-    ctx.lineTo(-16, -14); ctx.lineTo(-16, -22); ctx.lineTo(-26, -22);
-    ctx.lineTo(-26, 8); ctx.lineTo(-20, 8); ctx.lineTo(-20, 30);
-    ctx.closePath(); fillStroke();
+    // Crenellated tower
+    foot(20);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-13, 33); ctx.lineTo(13, 33); ctx.lineTo(13, -8); ctx.lineTo(-13, -8);
+    ctx.closePath(); paint();
+    ctx.beginPath();
+    collar(8, 15, 3.5);
+    paint();
+    // merlons: three battlements, two gaps
+    const top = -22, mid = -8, tw = 6.2, gap = 3.2;
+    const xs = [-13, -13 + tw + gap, -13 + 2 * (tw + gap)];
+    ctx.beginPath();
+    ctx.moveTo(-13, mid);
+    ctx.lineTo(-13, top);
+    ctx.lineTo(-13 + tw, top); ctx.lineTo(-13 + tw, mid + 2);
+    ctx.lineTo(xs[1], mid + 2); ctx.lineTo(xs[1], top);
+    ctx.lineTo(xs[1] + tw, top); ctx.lineTo(xs[1] + tw, mid + 2);
+    ctx.lineTo(xs[2], mid + 2); ctx.lineTo(xs[2], top);
+    ctx.lineTo(13, top); ctx.lineTo(13, mid);
+    ctx.closePath(); paint();
   } else if (k === 'n') {
-    ctx.moveTo(-22, 38); ctx.lineTo(22, 38); ctx.lineTo(18, 28);
-    ctx.lineTo(14, 8); ctx.quadraticCurveTo(18, -4, 10, -18);
-    ctx.lineTo(16, -22); ctx.lineTo(8, -28); ctx.lineTo(4, -18);
-    ctx.lineTo(-2, -32); ctx.lineTo(-14, -24); ctx.quadraticCurveTo(-22, -8, -16, 8);
-    ctx.lineTo(-18, 28);
-    ctx.closePath(); fillStroke();
+    // Horse head in profile, facing right
+    foot(18);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-12, 33);
+    ctx.lineTo(10, 33);
+    ctx.lineTo(8, 16);
+    ctx.quadraticCurveTo(12, 6, 4, -6);
+    // ear
+    ctx.lineTo(6, -18);
+    ctx.lineTo(1, -26);
+    ctx.lineTo(-2, -16);
+    // mane / crest
+    ctx.lineTo(-8, -28);
+    ctx.lineTo(-16, -18);
+    ctx.quadraticCurveTo(-22, -4, -14, 10);
+    ctx.lineTo(-12, 22);
+    ctx.closePath(); paint();
+    // muzzle
+    ctx.beginPath();
+    ctx.moveTo(4, -6);
+    ctx.quadraticCurveTo(16, -10, 22, -2);
+    ctx.quadraticCurveTo(24, 4, 16, 6);
+    ctx.quadraticCurveTo(10, 2, 4, 2);
+    ctx.closePath(); paint();
     // eye
-    ctx.beginPath(); ctx.arc(-2, -10, 2.6, 0, Math.PI * 2);
-    ctx.fillStyle = white ? '#1a1410' : '#ece3d0'; ctx.fill();
+    ctx.beginPath(); ctx.arc(2, -8, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = stroke; ctx.fill();
+    ctx.beginPath(); ctx.arc(2.6, -8.4, 0.7, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
   } else if (k === 'b') {
-    ctx.moveTo(-20, 38); ctx.lineTo(20, 38); ctx.lineTo(14, 28);
-    ctx.quadraticCurveTo(16, 10, 8, -4);
-    ctx.quadraticCurveTo(14, -16, 0, -32);
-    ctx.quadraticCurveTo(-14, -16, -8, -4);
-    ctx.quadraticCurveTo(-16, 10, -14, 28);
-    ctx.closePath(); fillStroke();
-    // mitre slit
-    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, -8);
-    ctx.strokeStyle = white ? '#1a1410' : '#ece3d0'; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, -34, 4.2, 0, Math.PI * 2);
-    ctx.fillStyle = white ? '#f3ead4' : '#1a1410'; ctx.fill();
-    ctx.strokeStyle = white ? '#1a1410' : '#ece3d0'; ctx.lineWidth = 5.2; ctx.stroke();
+    // Mitre with a slit and a finial
+    foot(17);
+    paint();
+    ctx.beginPath();
+    collar(16, 10, 3.5);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-6, 18); ctx.lineTo(6, 18);
+    ctx.quadraticCurveTo(9, 4, 7, -6);
+    ctx.quadraticCurveTo(10, -18, 0, -30);
+    ctx.quadraticCurveTo(-10, -18, -7, -6);
+    ctx.quadraticCurveTo(-9, 4, -6, 18);
+    ctx.closePath(); paint();
+    // slit
+    ctx.beginPath();
+    ctx.moveTo(0, -24); ctx.lineTo(0, -6);
+    ctx.strokeStyle = stroke; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.lineWidth = 4.4;
+    // finial
+    ctx.beginPath(); ctx.arc(0, -32, 3.6, 0, Math.PI * 2); paint();
   } else if (k === 'q') {
-    ctx.moveTo(-22, 38); ctx.lineTo(22, 38); ctx.lineTo(16, 26);
-    ctx.lineTo(24, -8); ctx.lineTo(14, -2); ctx.lineTo(8, -22);
-    ctx.lineTo(0, -6); ctx.lineTo(-8, -22); ctx.lineTo(-14, -2);
-    ctx.lineTo(-24, -8); ctx.lineTo(-16, 26);
-    ctx.closePath(); fillStroke();
-    for (const [x, y] of [[-24, -8], [-8, -22], [0, -6], [8, -22], [24, -8]]) {
-      ctx.beginPath(); ctx.arc(x, y - 4, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = white ? '#f3ead4' : '#1a1410'; ctx.fill();
-      ctx.strokeStyle = white ? '#1a1410' : '#ece3d0'; ctx.stroke();
+    // Vase body + coronet with five balls
+    foot(19);
+    paint();
+    ctx.beginPath();
+    collar(16, 12, 3.5);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-8, 18);
+    ctx.lineTo(8, 18);
+    ctx.quadraticCurveTo(14, 6, 9, -6);
+    ctx.lineTo(14, -10);
+    ctx.lineTo(-14, -10);
+    ctx.lineTo(-9, -6);
+    ctx.quadraticCurveTo(-14, 6, -8, 18);
+    ctx.closePath(); paint();
+    // coronet spikes
+    const pts = [[-16, -10], [-8, -22], [0, -12], [8, -22], [16, -10]];
+    ctx.beginPath();
+    ctx.moveTo(-14, -10);
+    ctx.lineTo(-16, -18);
+    ctx.lineTo(-8, -10);
+    ctx.lineTo(-8, -26);
+    ctx.lineTo(0, -10);
+    ctx.lineTo(0, -18);
+    ctx.lineTo(8, -10);
+    ctx.lineTo(8, -26);
+    ctx.lineTo(16, -18);
+    ctx.lineTo(14, -10);
+    ctx.closePath(); paint();
+    for (const [x, y] of [[-16, -20], [-8, -28], [0, -20], [8, -28], [16, -20]]) {
+      ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); paint();
     }
   } else if (k === 'k') {
-    ctx.moveTo(-22, 38); ctx.lineTo(22, 38); ctx.lineTo(16, 26);
-    ctx.quadraticCurveTo(18, 8, 12, -4);
-    ctx.lineTo(8, -12); ctx.lineTo(-8, -12); ctx.lineTo(-12, -4);
-    ctx.quadraticCurveTo(-18, 8, -16, 26);
-    ctx.closePath(); fillStroke();
+    // Taller vase + cross
+    foot(19);
+    paint();
+    ctx.beginPath();
+    collar(16, 12, 3.5);
+    paint();
+    ctx.beginPath();
+    ctx.moveTo(-8, 18);
+    ctx.lineTo(8, 18);
+    ctx.quadraticCurveTo(13, 4, 8, -8);
+    ctx.lineTo(11, -14);
+    ctx.lineTo(-11, -14);
+    ctx.lineTo(-8, -8);
+    ctx.quadraticCurveTo(-13, 4, -8, 18);
+    ctx.closePath(); paint();
+    // cap
+    ctx.beginPath();
+    ctx.moveTo(-11, -14); ctx.lineTo(11, -14); ctx.lineTo(9, -20); ctx.lineTo(-9, -20);
+    ctx.closePath(); paint();
     // cross
     ctx.beginPath();
-    ctx.moveTo(0, -38); ctx.lineTo(0, -14);
-    ctx.moveTo(-10, -28); ctx.lineTo(10, -28);
-    ctx.lineWidth = 6; ctx.stroke();
+    ctx.moveTo(-2.4, -20); ctx.lineTo(2.4, -20); ctx.lineTo(2.4, -28); ctx.lineTo(7.5, -28);
+    ctx.lineTo(7.5, -33); ctx.lineTo(2.4, -33); ctx.lineTo(2.4, -40); ctx.lineTo(-2.4, -40);
+    ctx.lineTo(-2.4, -33); ctx.lineTo(-7.5, -33); ctx.lineTo(-7.5, -28); ctx.lineTo(-2.4, -28);
+    ctx.closePath(); paint();
   } else {
-    ctx.arc(0, 0, 22, 0, Math.PI * 2); fillStroke();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2); paint();
   }
   ctx.restore();
 }
@@ -723,7 +823,7 @@ MG.register('bg_nardy', {
   },
   draw(ctx, st, L) {
     const short = L.w > L.h * 1.25;
-    const padX = short ? 10 : 16, padTop = short ? 20 : 26, padBot = short ? 8 : 10;
+    const padX = short ? 16 : 22, padTop = short ? 20 : 26, padBot = short ? 8 : 10;
     const boardW = L.w - padX * 2, boardH = L.h - padTop - padBot;
     const x0 = padX, y0 = padTop;
     const bar = Math.max(36, Math.min(52, boardW * 0.08));
@@ -780,7 +880,9 @@ MG.register('bg_nardy', {
 
     // Fan-stack inside the triangle; badge when count > 5
     const maxShow = 5;
-    const chkR = Math.min(colW * 0.38, (rowH * 0.72) / (maxShow * 1.72));
+    const chkR = Math.min(colW * 0.34, (rowH * 0.68) / (maxShow * 1.72));
+    const xMin = x0 + chkR + 2, xMax = x0 + boardW - chkR - 2;
+    const yMin = y0 + chkR + 2, yMax = y0 + boardH - chkR - 2;
     const drawStack = (idx, p, n) => {
       const g = geomOf(idx);
       const show = Math.min(n, maxShow);
@@ -788,9 +890,9 @@ MG.register('bg_nardy', {
         const along = 8 + k * (chkR * 1.72);
         const t = Math.min(0.85, along / rowH);
         const half = (colW / 2 - 2) * (1 - t * 0.85);
-        const fan = (k % 2 ? 1 : -1) * Math.min(chkR * 0.16, Math.max(0, half - chkR));
-        const cx = g.x + colW / 2 + fan;
-        const cy = g.top ? (g.y + along) : (g.y + rowH - along);
+        const fan = (k % 2 ? 1 : -1) * Math.min(chkR * 0.12, Math.max(0, half - chkR));
+        const cx = Math.max(xMin, Math.min(xMax, g.x + colW / 2 + fan));
+        const cy = Math.max(yMin, Math.min(yMax, g.top ? (g.y + along) : (g.y + rowH - along)));
         ctx.beginPath(); ctx.arc(cx, cy, chkR, 0, Math.PI * 2);
         ctx.fillStyle = p === 0 ? '#f2e6cf' : '#1e1814';
         ctx.fill();

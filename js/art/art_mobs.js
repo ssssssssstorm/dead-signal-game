@@ -14,7 +14,8 @@ Object.assign(CHARS, {
   alien2:   { type: 'x', name: ['Пришелец-страж', 'Alien guard'], top: 42, shadow: 8 },
   alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 44, shadow: 8 },
   horse:    { type: 'x', name: ['Лошадь', 'Horse'], top: 56, shadow: 22 },
-  car:      { type: 'x', name: ['Машина', 'Car'], top: 40, shadow: 24 }
+  car:      { type: 'x', name: ['Машина', 'Car'], top: 40, shadow: 24 },
+  alienBoss:{ type: 'x', name: ['Повелитель улья', 'Hive overlord'], top: 72, shadow: 18 }
 });
 
 function hoof(ctx, x, y, flip) {
@@ -110,6 +111,34 @@ function mobXDraw(ctx, key, anim, f, dir) {
     }
     if (key === 'alien2') D.rr(ctx, -5, -17, 10, 3.4, 0.6, '#d4f060', OUT, 0.7);
     tlimb(ctx, [[4, -16], [att ? 12 : 9, att ? -24 : -14], [att ? 14 : 10, att ? -18 : -9]], [2, 1.6, 1.3], skin);
+  } else if (key === 'alienBoss') {
+    const skin = '#3aaa7a', dark = '#1a3a2a', glow = '#7cf0c0', crest = '#d4f060';
+    const headY = -46 + bob;
+    const reach = att ? 10 : 0;
+    // four long limbs
+    tlimb(ctx, [[-6, -16], [-16, -8], [-18, 0]], [3.2, 2.6, 2.2], dark);
+    tlimb(ctx, [[6, -16], [16, -8], [18, 0]], [3.2, 2.6, 2.2], dark);
+    tlimb(ctx, [[-8, -28], [-20 - reach * 0.3, -22], [-24 - reach * 0.3, -14]], [2.6, 2.1, 1.7], skin);
+    tlimb(ctx, [[8, -28], [20 + reach, -30], [28 + reach, -22]], [2.6, 2.1, 1.7], skin);
+    // heavy body
+    D.blob(ctx, [[-12, -10], [12, -10], [10, -32], [-10, -32]], skin, OUT, 1.2);
+    D.ell(ctx, 0, -22, 5, 4, glow, null);
+    D.ell(ctx, 0, -22, 2.4, 2, '#f8fff4', null);
+    // huge head
+    D.ell(ctx, 0, headY, 14, 15, skin, OUT, 1.2);
+    if (dir === 'up') {
+      D.ell(ctx, 0, headY - 1, 8, 8, dark, null);
+    } else {
+      D.ell(ctx, -5.2, headY - 1, 4.6, 6.2, '#101408', null);
+      D.ell(ctx, 5.2, headY - 1, 4.6, 6.2, '#101408', null);
+      D.ell(ctx, -6, headY - 3, 1.4, 1.4, '#f2ffe8', null);
+      D.ell(ctx, 4.4, headY - 3, 1.1, 1.1, '#f2ffe8', null);
+    }
+    // crest / crown
+    D.blob(ctx, [[-6, headY - 12], [0, headY - 22], [6, headY - 12], [0, headY - 10]], crest, OUT, 0.8);
+    D.line(ctx, [[-10, headY - 10], [-14, headY - 18]], crest, 2);
+    D.line(ctx, [[10, headY - 10], [14, headY - 18]], crest, 2);
+    if (att) D.ell(ctx, 22 + reach, -24, 6, 3, glow, null);
   } else if (key === 'horse') {
     drawHorse(ctx, anim, f, dir);
   } else if (key === 'car') {
@@ -319,6 +348,7 @@ function bakeMobX(key) {
   if (key === 'gargoyle' || key === 'alien3') anims.swoop = 4;
   const SZ = key === 'horse' ? { W: 128, H: 104, ax: 64, ay: 90 }
     : key === 'car' ? { W: 112, H: 96, ax: 56, ay: 48 }
+    : key === 'alienBoss' ? { W: 144, H: 160, ax: 72, ay: 132 }
     : { W: 80, H: 80, ax: 40, ay: 64 };
   const { W, H, ax, ay } = SZ;
   SPR[key] = {};
@@ -396,20 +426,50 @@ function bakeUfoSpr() {
     };
     ENV.battleMark = bake(28, 34, 14, 32, (ctx) => { ctx.translate(14, 32); paintBattleCard(ctx, 1); });
     ENV.battleMarkOff = bake(28, 34, 14, 32, (ctx) => { ctx.translate(14, 32); paintBattleCard(ctx, 0); });
+    ENV.labPortal = bake(56, 64, 28, 58, (ctx) => {
+      ctx.translate(28, 50);
+      D.ell(ctx, 0, 0, 22, 8, 'rgba(80,240,180,0.25)', null);
+      D.ell(ctx, 0, -16, 10, 22, 'rgba(60,200,160,0.35)', null);
+      D.ell(ctx, 0, -16, 16, 26, null, '#40e0a0', 2);
+      D.ell(ctx, 0, -16, 10, 18, null, '#d0ffe8', 1.2);
+      D.ell(ctx, 0, -16, 4, 10, '#e8fff4', null);
+    });
+    ENV.labBtn = bake(28, 36, 14, 34, (ctx) => {
+      ctx.translate(14, 32);
+      D.rr(ctx, -10, -10, 20, 10, 2, '#3a3a40', OUT, 1);
+      D.ell(ctx, 0, -18, 9, 9, '#8a1010', OUT, 1);
+      D.ell(ctx, 0, -19, 6.5, 6.5, '#e02020', null);
+      D.ell(ctx, -2, -21, 2, 1.4, 'rgba(255,200,200,0.7)', null);
+    });
+    ENV.labConsole = bake(36, 28, 18, 26, (ctx) => {
+      ctx.translate(18, 24);
+      D.rr(ctx, -16, -22, 32, 22, 2, '#2a3238', OUT, 1);
+      D.rr(ctx, -13, -19, 14, 9, 1, '#103828', null);
+      D.rr(ctx, -11, -17, 10, 5, 0.6, '#40e0a0', null);
+      D.ell(ctx, 8, -10, 2, 2, '#e04040', null);
+      D.ell(ctx, 12, -10, 2, 2, '#e0d040', null);
+    });
+    ENV.labTube = bake(18, 48, 9, 46, (ctx) => {
+      ctx.translate(9, 44);
+      D.rr(ctx, -6, -42, 12, 42, 3, '#1a2830', OUT, 1);
+      D.rr(ctx, -4.5, -40, 9, 38, 2, 'rgba(80,230,180,0.35)', null);
+      D.ell(ctx, 0, -28, 3, 6, 'rgba(160,255,210,0.7)', null);
+      D.rr(ctx, -7, -4, 14, 5, 1, '#3a4448', OUT, 0.8);
+    });
   };
 })();
 
 (function extendHumanItems() {
-  const extra = ['rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade'];
+  const extra = ['rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade', 'alienblade'];
   if (typeof HUM !== 'undefined' && Array.isArray(HUM.ITEMS)) {
     for (const id of extra) if (!HUM.ITEMS.includes(id)) HUM.ITEMS.push(id);
   }
   if (typeof HUM !== 'undefined' && HUM.T) {
     const A = HUM.T.ATK, H = HUM.T.HOLD;
     if (A && H) {
-      A.rustknife = A.fist; A.magicsword = A.bat; A.cardblade = A.bat;
+      A.rustknife = A.fist; A.magicsword = A.bat; A.cardblade = A.bat; A.alienblade = A.bat;
       A.staff = A.rifle; A.shortbow = A.rifle; A.hunterbow = A.rifle; A.magicbow = A.rifle;
-      H.rustknife = H.pistol; H.magicsword = H.bat; H.cardblade = H.bat;
+      H.rustknife = H.pistol; H.magicsword = H.bat; H.cardblade = H.bat; H.alienblade = H.bat;
       H.staff = H.rifle; H.shortbow = H.rifle; H.hunterbow = H.rifle; H.magicbow = H.rifle;
     }
   }

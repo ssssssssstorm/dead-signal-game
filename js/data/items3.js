@@ -15,10 +15,11 @@ Object.assign(ITEMS, {
   saddle:     { r: 2, p: 160, ru: 'Седло', rau: 'Седло', en: 'Saddle', dru: 'Нужно, чтобы оседлать лошадь.', den: 'Needed to mount a horse.' },
   hay:        { r: 1, p: 12, ru: 'Сено', rau: 'Сено', en: 'Hay', dru: 'Корм для лошади. Нужно, чтобы сесть в седло.', den: 'Horse feed. Required to mount.', food: 0, stack: 99 },
   cardblade:  { r: 3, p: 0, ru: 'Клинок колоды', rau: 'Клинок колоды', en: 'Deck blade', dru: 'Награда за полную коллекцию карт. Урон 34.', den: 'Reward for a complete card set. Damage 34.', w: { dmg: 34, melee: 1, range: 36 } },
+  alienblade: { r: 3, p: 0, unique: 1, ru: 'Плазменный клинок', rau: 'Плазменный клинок', en: 'Plasma blade', dru: 'Легендарный клинок из инопланетной лаборатории. Урон 40.', den: 'A legendary blade from the alien laboratory. Damage 40.', w: { dmg: 40, melee: 1, range: 40 } },
   stampcloak: { r: 3, p: 0, ru: 'Плащ коллекционера', rau: 'Плащ коллекционера', en: 'Collector’s cloak', dru: 'Награда за полную коллекцию марок. Защита 55%.', den: 'Reward for a complete stamp set. Defense 55%.', armor: 0.55 }
 });
-WEAPONS.push('rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade');
-HELD.push('rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade');
+WEAPONS.push('rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade', 'alienblade');
+HELD.push('rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade', 'alienblade');
 if (LOOT.house) LOOT.house.pool.push('rustknife', 'leather', 'arrow', 'petrol');
 if (LOOT.car) LOOT.car.pool.push('petrol', 'scrap', 'arrow');
 if (LOOT.cave) LOOT.cave.pool.push('shortbow', 'leather', 'arrow', 'saddle', 'hay');
