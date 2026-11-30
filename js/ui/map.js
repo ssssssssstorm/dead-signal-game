@@ -394,14 +394,14 @@ MAP.init = function () {
   const cv = document.getElementById('mini-cv');
   if (hide) hide.onclick = (e) => { e.stopPropagation(); ev('click'); setMapCollapsed(true); };
   if (icon) {
-    let hold = 0;
-    icon.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); hold = setTimeout(() => { hold = 0; ev('click'); setMapCollapsed(false); }, 450); };
-    const clear = () => { if (hold) { clearTimeout(hold); hold = 0; ev('click'); UI.toggle('map'); } };
-    icon.onpointerup = clear; icon.onpointercancel = () => { if (hold) { clearTimeout(hold); hold = 0; } };
-    icon.onclick = (e) => e.stopPropagation();
+    icon.onclick = (e) => { e.stopPropagation(); ev('click'); setMapCollapsed(false); };
+    icon.onpointerdown = (e) => e.stopPropagation();
   }
   const wrap = document.getElementById('minimap');
-  if (wrap) wrap.onclick = () => { if (document.getElementById('minimap').classList.contains('collapsed')) return; ev('click'); UI.toggle('map'); };
+  if (wrap) wrap.onclick = () => {
+    if (document.getElementById('minimap').classList.contains('collapsed')) { ev('click'); setMapCollapsed(false); return; }
+    ev('click'); UI.toggle('map');
+  };
   if (cv) cv.addEventListener('pointerdown', (e) => { e.stopPropagation(); ev('click'); UI.toggle('map'); });
   const openBtn = document.getElementById('b-map');
   if (openBtn) openBtn.onclick = () => { ev('click'); UI.toggle('map'); };

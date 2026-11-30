@@ -27,6 +27,8 @@ function buildHouse(b) {
   const chestAt = (x, y, table, n) => { const ch = put(ENV.chest, x, y, { fw: 16, fh: 8 }); if (!ch) return; ch.chestId = b.id + 'ch'; S.inter.push({ k: 'loot', id: b.id + 'ch', table, x, y: y + 6, lab: 'open', n, chest: ch }); };
   const stove = (x, y) => { if (put(ENV.stove, x, y, { fw: 18, fh: 10 })) S.lights.push({ x, y: y - 10, rad: 70, col: [255, 140, 60], k: 0.8, fire: 1 }); };
   const L = W - 30, M = W / 2, Y2 = H / 2 + 20;
+  // stall is ~54px tall (feet-anchored); keep the canopy below the back wall (HOUSE_BW)
+  const stallY = Math.min(H - 80, Math.max(HOUSE_BW + 96, Math.round(H * 0.5)));
   switch (theme) {
     case 'base': { const up = (G.base && G.base.up) || {}; decal(ENV.rugRound, M, H / 2 + 22); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); S.inter.push({ k: 'sleep', x: 34, y: BW + 70, lab: 'sleepA' });
       put(ENV.workbench, W - 50, BW + 24, { fw: 42, fh: 12 }); S.inter.push({ k: 'craft', x: W - 50, y: BW + 40, lab: 'craftA' }); if (up.bench) wallProp(ENV.toolrack, 84, { fw: 30 });
@@ -38,9 +40,9 @@ function buildHouse(b) {
       put(ENV.barrel, W - 30, H - 40, { r: 5, rect: undefined }); put(ENV.crate, W - 50, H - 30, { fw: 12, fh: 6 }); chestAt(36, H - 26, 'house', 2); put(ENV.plant, 26, H / 2, { fw: 10, fh: 6 }); break;
     case 'study': decal(ENV.rugRound, M, H / 2 + 10); wallProp(ENV.bookcase, 40); wallProp(ENV.bookcase, 72); lootShelf(W - 46); put(ENV.sofa, M, Y2 + 30, { fw: 40, fh: 12 }); put(ENV.table, M, Y2 - 10, { fw: 30, fh: 14 });
       put(ENV.bed, W - 30, H - 50, { fw: 22, fh: 32 }); stove(26, H - 60); chestAt(36, H - 26, 'house', 3); put(ENV.plant, W - 70, BW + 30, { fw: 10, fh: 6 }); break;
-    case 'shop': decal(ENV.rug, M, H / 2 + 36); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); lootShelf(W - 46); wallProp(ENV.shelf, 46); put(ENV.crate, 30, H - 60, { fw: 12, fh: 6 }); put(ENV.crate2 || ENV.crate, 44, H - 52, { fw: 12, fh: 6 }); put(ENV.barrel, W - 30, H - 50, { fw: 10, fh: 6 }); stove(W - 28, H - 30); chestAt(36, H - 26, 'house', 2); break;
-    case 'armory': decal(ENV.rugLong, M, H / 2 + 30); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); wallProp(ENV.gunrack, 44); wallProp(ENV.toolrack, W - 50); put(ENV.workbench, W - 50, H - 50, { fw: 40, fh: 10 }); put(ENV.ammoBox, 30, H - 60, { fw: 16, fh: 8 }); put(ENV.ammoBox, 48, H - 48, { fw: 16, fh: 8 }); chestAt(36, H - 26, 'human', 2); break;
-    case 'clinic': decal(ENV.rugLong, M - 60, H / 2 + 30); put(ENV.stall, M, BW + 64, { fw: 60, fh: 14 }); wallProp(ENV.cabinet, 40); wallProp(ENV.cabinet, W - 40); put(ENV.cot, 30, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.cot, W - 28, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.plant, W - 60, H - 30, { fw: 10, fh: 6 }); chestAt(36, H - 26, 'house', 2); break;
+    case 'shop': decal(ENV.rug, M, H / 2 + 36); put(ENV.stall, M, stallY, { fw: 60, fh: 14 }); lootShelf(W - 46); wallProp(ENV.shelf, 46); put(ENV.crate, 30, H - 60, { fw: 12, fh: 6 }); put(ENV.crate2 || ENV.crate, 44, H - 52, { fw: 12, fh: 6 }); put(ENV.barrel, W - 30, H - 50, { fw: 10, fh: 6 }); stove(W - 28, H - 30); chestAt(36, H - 26, 'house', 2); break;
+    case 'armory': decal(ENV.rugLong, M, H / 2 + 30); put(ENV.stall, M, stallY, { fw: 60, fh: 14 }); wallProp(ENV.gunrack, 44); wallProp(ENV.toolrack, W - 50); put(ENV.workbench, W - 50, H - 50, { fw: 40, fh: 10 }); put(ENV.ammoBox, 30, H - 60, { fw: 16, fh: 8 }); put(ENV.ammoBox, 48, H - 48, { fw: 16, fh: 8 }); chestAt(36, H - 26, 'human', 2); break;
+    case 'clinic': decal(ENV.rugLong, M - 60, H / 2 + 30); put(ENV.stall, M, stallY, { fw: 60, fh: 14 }); wallProp(ENV.cabinet, 40); wallProp(ENV.cabinet, W - 40); put(ENV.cot, 30, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.cot, W - 28, H / 2 + 30, { fw: 18, fh: 30 }); put(ENV.plant, W - 60, H - 30, { fw: 10, fh: 6 }); chestAt(36, H - 26, 'house', 2); break;
     case 'storage': for (let k = 0; k < 9; k++) { const x = r.range(30, W - 30), y = r.range(BW + 26, H - 34); r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : r() < 0.7 ? put(ENV.barrel, x, y, { fw: 10, fh: 6 }) : put(ENV.hay, x, y, { fw: 18, fh: 8 }); } lootShelf(W - 46, 'house', 3); wallProp(ENV.toolrack, 50); chestAt(36, H - 26, 'house', 3); break;
     case 'den': decal(ENV.stain, M + 30, H / 2 + 30); put(ENV.cot, 30, BW + 44, { fw: 18, fh: 30 }); put(ENV.cot, 56, BW + 44, { fw: 18, fh: 30 }); wallProp(ENV.gunrack, W - 50); put(ENV.barrelFire, M + 40, H / 2, { fw: 10, fh: 6 }); S.lights.push({ x: M + 40, y: H / 2 - 16, rad: 90, col: [255, 120, 40], k: 0.9, fire: 1 }); S.fires.push({ x: M + 40, y: H / 2 - 14, s: 0.5, barrel: 1 });
       put(ENV.ammoBox, W - 30, H - 50, { fw: 16, fh: 8 }); put(ENV.debris, M - 50, H / 2 + 20, { fw: 26, fh: 6 }); chestAt(36, H - 26, 'human', 4); break;
@@ -51,7 +53,7 @@ function buildHouse(b) {
   S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));
   // people
   const np = npcDesc(b.id, role === 'trader' ? 'trader' : 'civ');
-  if (role === 'trader') S.spawns.push({ key: 'trader', x: W / 2, y: HOUSE_BW + 40, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: np.name, gender: 'm', dir: 'down' });
+  if (role === 'trader') { let ty = stallY + 22; while (ty < H - 36 && sceneSolidAt(S, W / 2, ty)) ty += 4; S.spawns.push({ key: 'trader', x: W / 2, y: ty, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: np.name, gender: 'm', dir: 'down' }); }
   else if (role === 'civ') { S.spawns.push({ key: np.key, x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: np.name, gender: np.gender, wander: 20 });
     if (r() < 0.3) { const id2 = b.id + 'n2', n2 = npcDesc(id2, 'civ'); S.spawns.push({ key: n2.key, x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: n2.name, gender: n2.gender, wander: 16 }); } }
   else if ((role === 'bandit' || role === 'zombie') && !cleared) { const n = r.int(2, 3); for (let k = 0; k < n; k++) S.spawns.push({ key: role === 'bandit' ? 'bandit' : 'zombie', x: W * (0.3 + k * 0.2), y: H * 0.55 + (k % 2) * 20, kind: 'enemy', wander: 30, id: b.id + 'e' + k, guard: b.id }); }

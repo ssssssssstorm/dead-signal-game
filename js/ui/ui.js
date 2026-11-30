@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.7.7';
+const GAME_VER = 'v1.7.8';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -17,7 +17,7 @@ const UI = {
       <div id="minimap">
         <canvas id="mini-cv" width="180" height="180"></canvas>
         <button type="button" class="mini-hide" id="b-map-hide" title="-">–</button>
-        <button type="button" class="mini-icon ibtn" id="b-map-icon" title="M">${SVG.map}</button>
+        <button type="button" class="mini-icon ibtn" id="b-map-icon" title="+">${SVG.map}<span class="mini-plus" aria-hidden="true">+</span></button>
       </div>
       </div>
       <div id="bossbar"><div class="nm"></div><div class="bb"><i></i></div></div>
@@ -124,15 +124,18 @@ const UI = {
     };
     const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - ox, t: r.top - oy, r: r.right - ox, b: r.bottom - oy }; };
     const boxes = [];
-    let b = 10;
+    let b = 10, tpad = 12;
     const skipDialog = document.body.classList.contains('dialog-open');
+    const mid = VW / 2;
     for (const sel of skipDialog ? ['#hud-left', '#clock', '#compass', '#bossbar'] : ['#hud-left', '#clock', '#compass', '#bossbar', '#bottom', '#joy-zone', '#tbtns']) {
       const el = document.querySelector(sel);
       if (!vis(el)) continue;
       const x = box(el); boxes.push(x);
       if (sel === '#bottom' || sel === '#joy-zone' || sel === '#tbtns') b = Math.max(b, VH - x.t + 8);
+      else if (x.l < mid + 48 && x.r > mid - 48) tpad = Math.max(tpad, x.b + 8);
+      else tpad = Math.max(tpad, Math.min(x.b + 8, 36));
     }
-    G.hudPad = { t: 12, b, l: 10, r: 10, boxes, vw: VW, vh: VH };
+    G.hudPad = { t: tpad, b, l: 10, r: 10, boxes, vw: VW, vh: VH };
     document.documentElement.style.setProperty('--hud-b', b + 'px');
   },
   flyIcon(id, fromEl) {

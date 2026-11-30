@@ -56,7 +56,7 @@ function hudAim(c, p) {
     if (best) { sx = best[0]; sy = best[1]; } else sy = maxY;
   }
   const cssZ = (VH / c.h) || z;
-  return { sx, sy, VW, VH, z, cssZ, bW: (pad.b || 80) / cssZ };
+  return { sx, sy, VW, VH, z, cssZ, bW: (pad.b || 80) / cssZ, tW: (pad.t || 12) / cssZ };
 }
 function render() {
   const c = G.cam, ctx = CTX, z = c.z, p = G.player, S = G.scene, inWorld = S === WORLD;
@@ -68,9 +68,13 @@ function render() {
   if (inWorld && WG.tower) { const T = WG.tower, d = Math.hypot(p.x - T.x, p.y - T.y); if (d < 460) { const top = T.y - 158, need = ty - top; if (need > 0) { const k = smoothstep(460, 260, d); ty -= Math.min(need, Math.max(0, c.h * 0.8 - 6 - (p.y - ty))) * k; } } }
   if (G.camOverride) { tx = G.camOverride[0] - c.w / 2; ty = G.camOverride[1] - c.h / 2; }
   if (!inWorld) {
-    const bW = aim.bW || 80 / k, extraY = Math.max(bW + 16, 80 / k), extraX = Math.max(48 / k, 40);
-    if (S.h <= c.h - 4) ty = S.h - c.h + bW + 10;
-    else ty = clamp(ty, -extraY, S.h - c.h + extraY);
+    const bW = aim.bW || 80 / k, tW = aim.tW || 16 / k, extraY = Math.max(bW + 16, tW + 16, 80 / k), extraX = Math.max(48 / k, 40);
+    const pinBot = S.h - c.h + bW + 8, pinTop = -tW - 8;
+    if (S.h <= c.h - 4) {
+      // room shorter than the camera: fit it in the safe band when possible, otherwise follow so north props (traders, stalls) can enter view
+      if (pinBot <= pinTop) ty = clamp(ty, pinBot, pinTop);
+      else ty = clamp(ty, -extraY, S.h - c.h + extraY);
+    } else ty = clamp(ty, -extraY, S.h - c.h + extraY);
     if (S.w <= c.w - 4) tx = (S.w - c.w) / 2;
     else tx = clamp(tx, -extraX, S.w - c.w + extraX);
   }
@@ -174,6 +178,7 @@ function render() {
       ctx.fillStyle = '#4caf50'; ctx.fillRect(bx + f.z0 * bw, by, f.zw * bw, bh); ctx.fillStyle = '#9df07a'; ctx.fillRect(bx + (f.z0 + f.zw * 0.33) * bw, by, f.zw * 0.34 * bw, bh);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx + f.m * bw - 1, by - 3, 2, bh + 6); ctx.fillStyle = '#ffcf7a'; ctx.font = 'bold 9px ' + WFONT; ctx.textAlign = 'center'; ctx.fillText('!', p.x, by - 5); ctx.globalAlpha = 1; }
     G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } }
+    for (const e of G.ents) if (e.talk === 'trader' && !e.dead && !e.down && vis(e.x, e.y) && !(G.prompt && G.prompt.e === e)) drawTraderMark(ctx, e);
     if (!inWorld && S.kind === 'cave') drawCaveExitHud(ctx, c, cx, cy); }
 }
 function drawDrop(ctx, e) { const b = Math.sin(G.t * 3 + e.ph) * 1.5; D.ell(ctx, e.x, e.y, 5, 1.8, 'rgba(0,0,0,0.3)', null); ctx.drawImage(ICON[e.item], e.x - 7, e.y - 16 + b, 14, 14); }
@@ -226,9 +231,19 @@ function drawWater(ctx, chunks, vis) {
   }
   if (G.fishJ && t - G.fishJ.t < 1.2) { const k = (t - G.fishJ.t) / 1.2; ctx.strokeStyle = `rgba(200,225,235,${0.5 * (1 - k)})`; ctx.lineWidth = 0.7; for (let j = 0; j < 2; j++) { ctx.beginPath(); ctx.ellipse(G.fishJ.x, G.fishJ.y, 3 + k * 16 + j * 5, (3 + k * 16 + j * 5) * 0.35, 0, 0, TAU); ctx.stroke(); } if (k < 0.3) { const h = Math.sin(k / 0.3 * Math.PI) * 8; D.ell(ctx, G.fishJ.x + k * 20, G.fishJ.y - h, 2.6, 1, '#9ab0b8', OUT, 0.4, -0.5); } }
 }
+function drawTraderMark(ctx, e) {
+  const y = e.y - charTop(e.key) - 9 + Math.sin((G.t || 0) * 3) * 1.6;
+  ctx.save();
+  ctx.globalAlpha = 0.96;
+  D.ell(ctx, e.x, y + 5.6, 5.2, 1.7, 'rgba(0,0,0,0.35)', null);
+  D.ell(ctx, e.x, y, 5, 5, '#f0c040', '#6a4010', 0.9);
+  D.ell(ctx, e.x, y, 3.1, 3.1, '#ffe27a', '#b07a18', 0.7);
+  D.ell(ctx, e.x - 1.3, y - 1.6, 1.5, 1.1, 'rgba(255,255,230,0.85)', null);
+  ctx.restore();
+}
 function drawPrompt(ctx, x, y, label, name) {
   ctx.font = '7px ' + WFONT; ctx.textAlign = 'left';
-  const key = G.touchMode ? '◉' : 'E'; const tw = ctx.measureText(label).width, w = tw + 15, h = 11, bob = Math.sin(G.t * 4) * 0.8;
+  const key = 'E'; const tw = ctx.measureText(label).width, w = tw + 15, h = 11, bob = Math.sin(G.t * 4) * 0.8;
   const X = Math.round(x - w / 2), Y = Math.round(y - h + bob);
   ctx.fillStyle = 'rgba(18,15,13,0.88)'; ctx.beginPath(); ctx.rect(X, Y, w, h); ctx.fill(); ctx.strokeStyle = 'rgba(214,170,100,0.7)'; ctx.lineWidth = 0.6; ctx.stroke();
   ctx.fillStyle = '#e8b45a'; ctx.beginPath(); ctx.rect(X + 2, Y + 2, 7, 7); ctx.fill(); ctx.fillStyle = '#1a1410'; ctx.font = '6px ' + WFONT; ctx.textAlign = 'center'; ctx.fillText(key, X + 5.5, Y + 7.6);

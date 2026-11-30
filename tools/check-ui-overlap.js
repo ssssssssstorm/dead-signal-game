@@ -5,9 +5,9 @@ const path = require('path');
 const fs = require('fs');
 
 const SIZES = [
-  [360, 640], [360, 740], [393, 851], [412, 915], [320, 568], [360, 600], [740, 360], [800, 360], [915, 412]
+  [360, 640], [360, 740], [393, 851], [412, 915], [320, 568], [360, 600], [740, 360], [800, 360], [915, 412], [1280, 720]
 ];
-const SHOT_DIR = '/workspace/survival-game-media/m8';
+const SHOT_DIR = '/workspace/survival-game-media/m9';
 const FILE = 'file:///workspace/dead-signal-game/index.html?record&new&seed=123&lang=ru&touch=1';
 
 const inspectFn = () => {
@@ -166,6 +166,9 @@ const PANELS = ['hud', 'inv', 'journal', 'craft', 'stash', 'trader', 'bestiary',
           await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
         }
         if ((w === 915 && h === 412) && name === 'hud') {
+          await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
+        }
+        if ((w === 1280 && h === 720) && name === 'hud') {
           await p.screenshot({ path: path.join(SHOT_DIR, 'overlap_' + w + 'x' + h + '_' + name + '.png') });
         }
       } catch (e) {
