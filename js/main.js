@@ -57,6 +57,7 @@ async function boot() {
     if (!G.hidden) { step(dt); render(); UI.frame(); }
     if (FPS) FPS.tick(raw, performance.now() - w0);
     if (window.SND && G.amb && G.t - lastAmb > 0.4) { lastAmb = G.t; SND.ambience(G.amb, G.t); }
+    if (window.SND && G.uiOpen === 'wheel' && typeof SND.tickWheelMusic === 'function') SND.tickWheelMusic();
     requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   window.__ready = true;
@@ -76,6 +77,7 @@ function setupInput() {
     if (e.code === 'KeyM') UI.toggle('map');
     if (e.code === 'KeyK') UI.toggle('skills');
     if (e.code === 'KeyQ') selectSlot((G.sel + HOTBAR - 1) % HOTBAR);
+    if (e.code === 'KeyR') { if (typeof cycleRifleAmmo === 'function') cycleRifleAmmo(); }
     if (/^Digit[1-8]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.sel === i && ITEMS[heldId()] && (ITEMS[heldId()].food || ITEMS[heldId()].hp)) playerAttack(); else selectSlot(i); }
   });
   addEventListener('keyup', (e) => { G.keys[e.code] = false; });
@@ -97,7 +99,7 @@ function setupInput() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
 function unlockAudio() { if (RECORD) return; try { if (!window.SND) { const ac = new (window.AudioContext || window.webkitAudioContext)(); window.SND = new SoundEngine(ac, 7, false); } applyAudioState(); } catch (e) { console.warn(e); } }
-function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.hidden; try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} }
+function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.hidden; try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} if (typeof SND.setMusicOn === 'function') SND.setMusicOn(!!(typeof UI !== 'undefined' && UI.musicOn !== false)); if (typeof SND.setWheelMusic === 'function') SND.setWheelMusic(!off && G.uiOpen === 'wheel'); }
 // deterministic stepping for screenshot / video tools (?record)
 function setupRecord() { window.__stepN = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); render(); UI.frame(); return false; }; }
 addEventListener('load', boot);

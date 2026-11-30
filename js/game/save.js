@@ -4,7 +4,7 @@ const SAVE_KEY = 'ds_save_v1';
 function snapshot() {
   const p = G.player, inWorld = G.scene === WORLD, pos = inWorld ? [Math.round(p.x), Math.round(p.y)] : [Math.round(G.worldPos.x), Math.round(G.worldPos.y + 12)];
   return { v: 1, ts: Date.now(), seed: G.seed, pos, time: Math.round(G.time), day: G.day, coins: G.coins, hp: Math.round(G.hp), food: Math.round(G.food), inv: G.inv, sel: G.sel, armor: G.armor,
-    kills: G.kills, killsTotal: G.killsTotal, ex: packExplored(G.explored), minimap: G.minimap !== false, mapCollapsed: !!G.mapCollapsed, skills: G.skills || {}, skillPts: G.skillPts || 0, wheel: G.wheel || { lastFree: 0, lastAd: 0, seen: 0 }, story: G.story ? { step: G.story.step, intro: G.story.intro, lairSeen: G.story.lairSeen } : undefined, level: G.level, xp: G.xp, base: G.base, traps: G.traps.filter(t => t.armed), stats: G.stats, ach: G.ach, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted };
+    kills: G.kills, killsTotal: G.killsTotal, ex: packExplored(G.explored), minimap: G.minimap !== false, mapCollapsed: !!G.mapCollapsed, skills: G.skills || {}, skillPts: G.skillPts || 0, wheel: G.wheel || { lastFree: 0, lastAd: 0, seen: 0 }, story: G.story ? { step: G.story.step, intro: G.story.intro, lairSeen: G.story.lairSeen } : undefined, level: G.level, xp: G.xp, base: G.base, traps: G.traps.filter(t => t.armed), stats: G.stats, ach: G.ach, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted, music: !!(typeof UI !== 'undefined' ? UI.musicOn !== false : true), ammoActive: G.ammoActive || 'ammoR', fetchQ: G.fetchQ || null, maps: G.maps || [], stamps: G.stamps || {}, cards: G.cards || {}, gender: G.gender || 'm' };
 }
 function prune(o, days) { const r = {}; for (const k in o) if (G.day - o[k] < days) r[k] = o[k]; return r; }
 function pruneMin(o) { const r = {}, n = nowMin(); for (const k in o) if (n - o[k] < 2 * 1440) r[k] = o[k]; return r; }
@@ -25,6 +25,11 @@ function applySave(s) {
   syncSkillPts();
   if (G.inv.length > invCap()) G.inv = G.inv.slice(0, invCap());
   while (G.inv.length < invCap()) G.inv.push(null);
+  G.ammoActive = s.ammoActive || G.ammoActive || 'ammoR';
+  G.fetchQ = s.fetchQ || null;
+  G.maps = s.maps || []; G.stamps = s.stamps || {}; G.cards = s.cards || {}; G.gender = s.gender || G.gender || 'm';
+  if (s.music !== undefined && typeof UI !== 'undefined') { UI.musicOn = !!s.music; try { localStorage.setItem('ds_music', UI.musicOn ? '1' : '0'); } catch (e) {} if (typeof applyAudioState === 'function') applyAudioState(); }
+  // old saves keep their inventory, coins and stash; do not inject the new empty start or the starter bat
   G.scene = WORLD; G.ents = []; G.player = spawnEnt({ key: 'player', x: s.pos[0], y: s.pos[1], kind: 'player', dir: 'down', attackT: 0 });
   if (s.dead || G.hp <= 0) { G.hp = 1; setTimeout0(0.5, () => { G.hp = 0; playerDie(); }); }
   G.camSnap = 1; G.camInit = undefined; if (typeof mapResetThumbs === 'function') mapResetThumbs(); if (!(G.explored instanceof Set)) G.explored = unpackExplored(s.ex); preloadChunks(true);

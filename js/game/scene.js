@@ -41,6 +41,7 @@ function enterScene(S, door) {
   const p = G.player; p.x = S.exit.x; p.y = S.exit.y - 6; p.dir = 'up'; G.camSnap = 1; G.camInit = undefined; ev(S.kind === 'cave' ? 'cavewind' : 'open', p.x, p.y);
   if (S.kind === 'cave' && G.story && !G.story.lairSeen) { G.story.lairSeen = 1; UI.toast('☠ ' + T('st_lair_ok'), 'gold'); }
   UI.toast(S.b && S.b.role === 'home' ? '🏠 ' + T('homeName') : S.kind === 'cave' ? '⛰ ' + T('caveName') : '🏠 ' + (S.b && S.b.village ? NM({ ru: S.b.village.name[0], en: S.b.village.name[1] }) : T('house')), 'gold');
+  if (S.b && S.b.role === 'home' && G.base && G.base.starterBat && !G.base.starterHint) { G.base.starterHint = 1; setTimeout0(0.9, () => UI.toast(T('starterChest'), 'gold')); }
   UI.refresh(); saveSoon();
 }
 function exitScene() {

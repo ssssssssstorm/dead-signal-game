@@ -52,6 +52,9 @@ function interact() {
     case 'mush': G.picked[it.id] = G.day; invAdd('mushrooms'); ev('pick', it.x, it.y); startAction('fist'); questEvent('gather', 'mushrooms'); UI.toast('+1 ' + NM(ITEMS.mushrooms), 'green'); UI.refresh(); break;
     case 'fish': { if (!invHas('rod')) { UI.toast(T('fishNoRod'), 'red'); break; } selectItem('rod'); UI.refresh(); const f = it.f; p.dir = f.dy < 0 ? 'up' : f.dy > 0 ? 'down' : 'side'; if (f.dx) p.flip = f.dx < 0; startAction('rod'); ev('cast', p.x, p.y);
       setTimeout0(0.46, () => { G.fishing = { t: 0, bite: 2.4 + Math.random() * 2.2, bx: f.x, by: f.y }; }); break; }
+    case 'paper': ev('paper'); UI.openPaper(it.paper); break;
+    case 'ufo': talkUfo(it.e); break;
+    case 'fetch': talkFetch(it.e); break;
   }
 }
 // fishing: wait for a bite, then a timing bar: a marker sweeps back and forth, strike (attack / E) while it is inside the green zone.
@@ -75,14 +78,14 @@ function traderState(e) {
   let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {};
   if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; const tt = e.ttype || 'general';
     // three kinds of traders with their own goods; the stock rotates every day
-    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'rod', 'feed', 'wateringcan'], extra: ['pistol', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches'], b: [160, 320] },
-      gunsmith: { base: ['ammo', 'ammoR', 'pistol', 'bat'], extra: ['rifle', 'armor', 'spikebat', 'heavyarmor', 'flashlight', 'ammo', 'ammoR'], b: [260, 480] },
+    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'rod', 'feed', 'wateringcan', 'ammoRD'], extra: ['pistol', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches', 'ammoRD'], b: [160, 320] },
+      gunsmith: { base: ['ammo', 'ammoR', 'ammoRD', 'pistol', 'bat'], extra: ['rifle', 'armor', 'spikebat', 'heavyarmor', 'flashlight', 'ammo', 'ammoR', 'ammoRD'], b: [260, 480] },
       medic: { base: ['medkit', 'bandage', 'food', 'water'], extra: ['medkit', 'tomato', 'fish', 'berries', 'clothes', 'armor', 'mushrooms'], b: [180, 340] } }[tt];
     s.budget = Math.max(s.budget || 0, r.int(T0.b[0], T0.b[1])); const stock = T0.base.slice();
     for (const id of T0.extra) if (ITEMS[id] && !stock.includes(id) && r() < (ITEMS[id].r >= 3 ? 0.3 : 0.55)) stock.push(id); s.stock = stock; }
   return s;
 }
-const buyPack = (id) => id === 'ammo' ? 10 : id === 'ammoR' ? 15 : 1; // ammo is sold in packs
+const buyPack = (id) => id === 'ammo' ? 10 : (id === 'ammoR' || id === 'ammoRD') ? 15 : 1; // ammo is sold in packs
 const sellPrice = (id) => { const base = ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4)); return Math.max(1, Math.round(base * (1 + sk('t_price') * 0.08))); };
 const buyPrice = (id) => Math.max(1, Math.round(ITEMS[id].p * buyPack(id) * (1 - sk('t_price') * 0.08)));
 function tradeBuy(e, id) { const s = traderState(e), n = buyPack(id), price = buyPrice(id); if (G.coins < price) { UI.toast(T('noMoney'), 'red'); ev('deny'); return; }

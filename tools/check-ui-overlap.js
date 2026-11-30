@@ -7,7 +7,7 @@ const fs = require('fs');
 const SIZES = [
   [360, 640], [360, 740], [393, 851], [412, 915], [320, 568], [360, 600], [740, 360], [800, 360], [915, 412], [1280, 720]
 ];
-const SHOT_DIR = '/workspace/survival-game-media/m9';
+const SHOT_DIR = '/workspace/survival-game-media/m10';
 const FILE = 'file:///workspace/dead-signal-game/index.html?record&new&seed=123&lang=ru&touch=1';
 
 const inspectFn = () => {

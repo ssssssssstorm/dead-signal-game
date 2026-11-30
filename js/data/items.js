@@ -46,6 +46,7 @@ const ITEMS = {
   rifle:      { r: 2, p: 220, ru: 'Автомат', rau: 'Автомат', en: 'Assault rifle', dru: 'Урон 14 x3, очередь. Продаётся с 30 патронами.', den: 'Damage 14 x3 per burst. Comes with 30 rounds.', q: 1, w: { dmg: 14, gun: 1, ammo: 'ammoR', burst: 3, range: 220 }, comes: ['ammoR', 30] },
   ammo:       { r: 2, p: 2,  ru: 'Патроны 9 мм', rau: 'Патроны 9 мм', en: '9mm rounds', dru: 'Для пистолета. Цена за штуку.', den: 'For the pistol. Price per round.', stack: 999 },
   ammoR:      { r: 2, p: 3,  ru: 'Патроны 5,45', rau: 'Патроны 5,45', en: '5.45 rounds', dru: 'Для автомата. Цена за штуку.', den: 'For the rifle. Price per round.', stack: 999 },
+  ammoRD:     { r: 2, p: 7,  ru: 'Патроны 5,45 «Двойной урон»', rau: 'Патроны 5,45 «Двойной урон»', en: '5.45 high-power rounds', dru: 'Для автомата. Двойной урон за выстрел.', den: 'For the rifle. Double damage per shot.', stack: 999 },
   cash:       { r: 2, p: 50, ru: 'Пачка денег', rau: 'Пачку денег', en: 'Cash bundle', dru: 'Торговец даст за неё 50 монет.', den: 'A trader gives 50 coins for it.', full: 1 },
   armor:      { r: 2, p: 150, ru: 'Бронежилет', rau: 'Бронежилет', en: 'Body armor', dru: 'Защита 30%.', den: 'Defense 30%.', armor: 0.3 },
   // ---- very rare: boss drops, double damage / upgraded armor
@@ -66,8 +67,8 @@ const LOOT = {
   car:    { w: [60, 30, 10, 0], pool: ['can', 'scrap', 'phone', 'bottle', 'tape', 'keys', 'newspaper', 'battery', 'water', 'food', 'flashlight', 'radio', 'bandage', 'ammo', 'cash'] },
   cave:   { w: [35, 35, 25, 5], pool: ['scrap', 'boot', 'can', 'battery', 'matches', 'mushrooms', 'food', 'bandage', 'medkit', 'ammo', 'ammoR', 'cash', 'goldwatch', 'spikebat'] },
   human:  { w: [40, 40, 20, 0], pool: ['can', 'scrap', 'phone', 'tape', 'keys', 'battery', 'matches', 'water', 'food', 'bandage', 'ammo', 'ammoR', 'medkit', 'cash'] },
-  boss:   { w: [0, 0, 30, 70], pool: ['medkit', 'cash', 'goldrifle', 'spikebat', 'heavyarmor', 'trophy', 'goldwatch'] },
+  boss:   { w: [0, 0, 30, 70], pool: ['medkit', 'cash', 'goldrifle', 'spikebat', 'heavyarmor', 'trophy', 'goldwatch', 'ammoRD'] },
 };
 function rollLoot(table, rnd = Math.random, depth = 0) { const T0 = LOOT[table]; let w0 = depth > 0 ? [T0.w[0] * (1 - 0.6 * depth), T0.w[1], T0.w[2] * (1 + 1.2 * depth), T0.w[3] ? T0.w[3] * (1 + 3 * depth) : depth * 2] : T0.w.slice(); const rare = typeof sk === 'function' ? sk('t_rare') : 0; if (rare) w0 = w0.map((w, i) => i >= 2 ? w * (1 + rare * 0.55) : w * Math.max(0.35, 1 - rare * 0.12)); const T = { pool: T0.pool, w: w0 }, tot = T.w.reduce((a, b) => a + b, 0); let v = rnd() * tot, tier = 0; for (; tier < 3; tier++) { v -= T.w[tier]; if (v < 0) break; }
   const pool = T.pool.filter(id => ITEMS[id].r === tier); const list = pool.length ? pool : T.pool; const id = list[Math.floor(rnd() * list.length)];
-  const n = id === 'ammo' ? 6 + Math.floor(rnd() * 8) : id === 'ammoR' ? 10 + Math.floor(rnd() * 12) : 1; return { id, n }; }
+  const n = id === 'ammo' ? 6 + Math.floor(rnd() * 8) : (id === 'ammoR' || id === 'ammoRD') ? 10 + Math.floor(rnd() * 12) : 1; return { id, n }; }

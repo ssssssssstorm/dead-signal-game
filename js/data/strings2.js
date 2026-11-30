@@ -156,3 +156,45 @@ Object.assign(STR.en, {
   caveExit: 'EXIT'
 });
 
+Object.assign(STR.ru, {
+  music: 'Музыка',
+  readPaper: 'Читать',
+  paperVirusT: 'Вестник выживших',
+  paperVirus: 'В 2027 году появился неопознанный вирус, который убивал людей и животных и превращал их в мутантов. Учёные сообщили, что нашли фрагмент электронной карты внеземного происхождения, на которой были следы вируса. Возможно, если найти все части этой карты и соединить их, удастся узнать, откуда появился опасный вирус.',
+  paperRobotT: 'Экстренный выпуск',
+  paperRobot: 'Роботы сошли с ума! Их искусственный интеллект дал сбой! Роботы по всему миру стали сражаться за свои права! Будьте осторожны! Не подходите к роботам близко!',
+  swampWarn: 'Топь! Уходите, пока не засосало.',
+  swampSink: 'Вас затягивает топь!',
+  swampOk: 'Вы выбрались из топи.',
+  ufoLine: 'Давно я такого не видел. Буквально вчера в небе пролетела летающая тарелка — светилась и скрылась за лесом. Если б сам не видел, не поверил бы.',
+  fetchHello: 'Помоги, если не занят. Мне нужно кое-что найти.',
+  fetchMore: 'Есть для тебя ещё одно дело.',
+  fetchAll: 'Ты принёс всё, о чём я просила. Если снова понадобится помощь — я придумаю новые поручения.',
+  starterChest: 'В сундуке у стены лежит оружие.',
+  ammoActive: 'Патроны',
+  ammoRDShort: '×2 5,45',
+  ammoRShort: '5,45',
+  ammoPistolShort: '9 мм',
+  ammoSet: 'Выбраны патроны'
+});
+Object.assign(STR.en, {
+  music: 'Music',
+  readPaper: 'Read',
+  paperVirusT: 'Survivors’ Gazette',
+  paperVirus: 'In 2027 an unidentified virus appeared, killing people and animals and turning them into mutants. Scientists reported finding a fragment of an electronic map of extraterrestrial origin that bore traces of the virus. If all the pieces of this map can be found and assembled, it may be possible to learn where the deadly virus came from.',
+  paperRobotT: 'Emergency edition',
+  paperRobot: 'Robots have gone mad! Their artificial intelligence has malfunctioned! Robots around the world have begun fighting for their rights! Be careful! Do not go near the robots!',
+  swampWarn: 'A bog! Get out before you sink.',
+  swampSink: 'The bog is pulling you under!',
+  swampOk: 'You climbed out of the bog.',
+  ufoLine: 'It’s been a long time since I’ve seen anything like that. Just yesterday a flying saucer crossed the sky — it glowed and vanished behind the forest. If I hadn’t seen it myself, I wouldn’t have believed it.',
+  fetchHello: 'Help me if you have a moment. I need something found.',
+  fetchMore: 'I’ve got another job for you.',
+  fetchAll: 'You’ve brought everything I asked for. If I need help again, I’ll think of new errands.',
+  starterChest: 'There’s a weapon in the chest by the wall.',
+  ammoActive: 'Ammo',
+  ammoRDShort: '×2 5.45',
+  ammoRShort: '5.45',
+  ammoPistolShort: '9mm',
+  ammoSet: 'Ammo selected'
+});

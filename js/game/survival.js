@@ -5,7 +5,7 @@ function updateSurvival(dt) {
   G.food = Math.max(0, G.food - dt * 0.1 * (1 - sk('s_hunger') * 0.15)); // ~17 real minutes from full to empty
   if (G.food <= 0) { G.starveT = (G.starveT || 0) + dt; if (G.starveT > 1.5) { G.starveT = 0; G.hp -= 2; G.redT = 0.15; if (!G.starveMsg) { G.starveMsg = 1; UI.toast(T('starving'), 'red'); } if (G.hp <= 0) { G.hp = 0; playerDie(); } } }
   else { G.starveMsg = 0; if (G.food < 20 && !G.hungryMsg) { G.hungryMsg = 1; UI.toast(T('hungry'), ''); } if (G.food > 30) G.hungryMsg = 0; }
-  G.hurtT += dt; if (G.hurtT > 4 && G.hp < G.maxHp && G.food > 25) G.hp = Math.min(G.maxHp, G.hp + dt * 3 * (1 + sk('s_regen') * 0.5));
+  G.hurtT += dt; if (G.hurtT > 4 && G.hp < G.maxHp && G.food > 25) G.hp = Math.min(G.maxHp, G.hp + dt * 1.2 * (1 + sk('s_regen') * 0.5)); // 2.5× slower than the old dt*3
   if (G.invuln > 0) G.invuln -= dt; if (G.adCd > 0) G.adCd -= dt;
 }
 function playerDie() {
@@ -15,6 +15,15 @@ function playerDie() {
 async function reviveWithAd() {
   const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }
   const p = G.player; G.dead = false; p.dead = false; p.deadT = 0; p.anim = 'idle'; G.hp = G.maxHp; G.food = Math.max(G.food, 60); G.invuln = 3;
+  G.sink = 0; G.swampIn = 0; G.sinkGrace = 2;
+  if (typeof isSwamp === 'function' && isSwamp(p.x, p.y)) {
+    let found = false;
+    for (const d of [24, 40, 56, 80, 110]) {
+      for (let a = 0; a < 8; a++) { const x = p.x + Math.cos(a * Math.PI / 4) * d, y = p.y + Math.sin(a * Math.PI / 4) * d;
+        if (!isSwamp(x, y) && (typeof boxFree !== 'function' || boxFree(x, y))) { p.x = x; p.y = y; found = true; break; } }
+      if (found) break;
+    }
+  }
   for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 160) { e.state = 'return'; e.aggroed = false; }
   UI.hideDeath(); UI.toast(T('adThanks'), 'gold'); ev('heal'); UI.refresh(); saveNow(); return true;
 }
@@ -54,11 +63,12 @@ async function adReward(kind) {
 // new game: new world seed -> new world and a new random start place; keeps settings and the lifetime kill count
 function newGame(seed) {
   const kt = G.killsTotal;
-  Object.assign(G, { time: 8 * 60, day: 1, coins: 40, hp: 100, food: 100, hurtT: 9, quests: [], inv: new Array(INV_N).fill(null), sel: 0, armor: null, kills: 0, killsTotal: kt,
+  Object.assign(G, { time: 8 * 60, day: 1, coins: 0, hp: 100, food: 100, hurtT: 9, quests: [], inv: new Array(invCap()).fill(null), sel: 0, armor: null, kills: 0, killsTotal: kt,
     shake: 0, flash: 0, fishing: null, cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, dead: false, invuln: 0, parts: [], floats: [], dialog: null });
   G.seed = seed || ((Math.random() * 1e9) | 0); WG.seed = G.seed; resetChunks(); WG.spawn = null; const anchor = pickSpawn(G.seed); WG.spawn = anchor; WG.tower = towerPos(G.seed, anchor); WG.home = homePos(G.seed, anchor); bindSpawnToHome(); resetChunks(); G.base = null; G.traps = []; baseInit(); G.story = { step: 0 }; G.level = 1; G.xp = 0; G.maxHp = 100;
   G.skills = {}; G.skillPts = 0; G.maxHp = 100;
-  G.inv[0] = { id: 'bat', n: 1 }; G.inv[1] = { id: 'food', n: 1 }; G.inv[2] = { id: 'water', n: 1 }; G.inv[3] = { id: 'bandage', n: 1 };
+  G.ammoActive = 'ammoR'; G.fetchQ = null; G.sink = 0; G.swampIn = 0;
+  G.base.stash = [{ id: 'bat', n: 1 }]; G.base.starterBat = 1;
   G.scene = WORLD; G.worldEnts = null; G.ents = []; G.player = spawnEnt({ key: 'player', x: WG.spawn[0], y: WG.spawn[1], kind: 'player', dir: 'up', attackT: 0 });
   G.explored = new Set(); if (typeof mapResetThumbs === 'function') mapResetThumbs(); G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts();
   if (G.player && !boxFree(G.player.x, G.player.y)) {

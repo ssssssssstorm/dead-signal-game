@@ -11,7 +11,7 @@ class SoundEngine {
     const nLen = sr * 6; this.noise = ac.createBuffer(1, nLen, sr); const nd = this.noise.getChannelData(0), nr = mulberry32(seed + 2); for (let i = 0; i < nLen; i++) nd[i] = nr() * 2 - 1;
     const loop = () => { const s = ac.createBufferSource(); s.buffer = this.noise; s.loop = true; s.start(0, this.r() * 5); return s; };
     // wind
-    this.windF = ac.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.frequency.value = 420; this.windF.Q.value = 0.6; this.windG = ac.createGain(); this.windG.gain.value = 0.07;
+    this.windF = ac.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.frequency.value = 420; this.windF.Q.value = 0.6; this.windG = ac.createGain(); this.windG.gain.value = 0.035;
     loop().connect(this.windF); this.windF.connect(this.windG); this.windG.connect(this.master);
     const wl = ac.createOscillator(); wl.frequency.value = 0.07; const wlg = ac.createGain(); wlg.gain.value = 160; wl.connect(wlg); wlg.connect(this.windF.frequency); wl.start(0);
     // fire bed (low rumble + hiss)
@@ -26,11 +26,35 @@ class SoundEngine {
     // music bus
     this.mus = ac.createGain(); this.mus.gain.value = 0.11; const mlp = ac.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 1400; this.mus.connect(mlp); mlp.connect(this.master); const ms = ac.createGain(); ms.gain.value = 0.6; this.mus.connect(ms); ms.connect(this.rev);
     this.amb = { fire: 0, water: 0, night: 0.5, inside: 0, barrel: 0, firePan: 0, waterPan: 0 };
+    this.musicOn = true; this.wheelOn = false; this.wheelUntil = 0; this.musLevel = 0.11;
+  }
+  setMusicOn(on) {
+    this.musicOn = !!on;
+    if (this.offline || !this.mus) return;
+    const w = this.ac.currentTime, g = this.musicOn ? this.musLevel : 0.0001;
+    try { this.mus.gain.cancelScheduledValues(w); this.mus.gain.setTargetAtTime(g, w, 0.08); } catch (e) {}
+  }
+  setWheelMusic(on) {
+    this.wheelOn = !!on;
+    if (!on) this.wheelUntil = 0;
+  }
+  tickWheelMusic() {
+    if (!this.wheelOn || !this.musicOn || this.offline || !this.ac || (typeof UI !== 'undefined' && UI.muted)) return;
+    const now = this.ac.currentTime, t1 = now + 1.4;
+    let t = Math.max(now, this.wheelUntil || 0);
+    const notes = [392, 494, 587, 659, 784, 880];
+    while (t < t1) {
+      const f = notes[Math.floor(this.r() * notes.length)];
+      this.tone('triangle', t, 0.55, f, f * 1.01, this.mus, 0.22, 0.02);
+      this.tone('sine', t, 0.8, f / 2, f / 2, this.mus, 0.12, 0.04);
+      t += 0.42;
+    }
+    this.wheelUntil = t;
   }
   now(t) { return this.offline ? t : this.ac.currentTime + 0.02; }
   resume() { if (this.ac.state === 'suspended') this.ac.resume(); }
   ambience(a, t) { const w = this.offline ? t : this.ac.currentTime; this.amb = a;
-    this.windG.gain.setTargetAtTime((0.04 + 0.04 * a.night + 0.05 * (a.wind || 0.4)) * (a.inside ? 0.4 : 1), w, 0.4); if (this.rainG) this.rainG.gain.setTargetAtTime(0.1 * (a.rain || 0) * (a.inside ? 0.45 : 1), w, 0.8);
+    this.windG.gain.setTargetAtTime((0.04 + 0.04 * a.night + 0.05 * (a.wind || 0.4)) * 0.5 * (a.inside ? 0.4 : 1), w, 0.4); if (this.rainG) this.rainG.gain.setTargetAtTime(0.1 * (a.rain || 0) * (a.inside ? 0.45 : 1), w, 0.8);
     this.fireG.gain.setTargetAtTime(0.16 * Math.max(a.fire, a.barrel * 0.6) * (a.inside ? 0.4 : 1), w, 0.3); this.fireP.pan.setTargetAtTime(a.fire > a.barrel ? -a.firePan * 0.7 : 0, w, 0.3);
     this.waterG.gain.setTargetAtTime(0.14 * a.water, w, 0.4); this.waterP.pan.setTargetAtTime(-a.waterPan * 0.7, w, 0.4);
     if (!this.offline) this.scheduleAmbient(this.ac.currentTime, this.ac.currentTime + 1.2, () => this.amb); }

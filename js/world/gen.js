@@ -41,12 +41,56 @@ function waterV(x, y) {
 }
 const isWater = (x, y) => waterV(x, y) > 0 && roadDist(x, y) > ROAD_HW + 2;
 
+// Swamp / bog patches: a guaranteed pool near spawn plus a sparse world lattice. Walkable, but not a spawn site.
+const SWCACHE = new Map();
+function swampCenter(cx, cy) {
+  const n = 6, gx = Math.floor(cx / n), gy = Math.floor(cy / n);
+  const ax = gx * n + ((hsh(gx, gy, 44) * n) | 0), ay = gy * n + ((hsh(gx, gy, 45) * n) | 0);
+  if (ax !== cx || ay !== cy) return null;
+  if (hsh(gx, gy, 43) > 0.7) return null;
+  const [x, y] = siteSpot(ax, ay);
+  if (waterRaw(x, y) > -0.08 || roadDist(x, y) < 90) return null;
+  if (villageBlock(x, y, 200)) return null;
+  if (WG.home && inHomeArea(x, y, 220)) return null;
+  if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 280) return null;
+  if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 300) return null;
+  return { x, y, rad: 52 + hsh(gx, gy, 46) * 34 };
+}
+function starterSwamp() {
+  if (WG.starterSwamp !== undefined) return WG.starterSwamp;
+  if (!WG.spawn) return (WG.starterSwamp = null);
+  const [sx, sy] = WG.spawn, r = R.make(((WG.seed || 1) ^ 0x50A9) >>> 0);
+  for (let k = 0; k < 80; k++) {
+    const a = r() * TAU, d = r.range(480, 920), x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d;
+    if (waterRaw(x, y) > -0.08 || roadDist(x, y) < 90) continue;
+    if (villageBlock(x, y, 200) || (WG.home && inHomeArea(x, y, 220)) || (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 300)) continue;
+    return (WG.starterSwamp = { x, y, rad: 64 });
+  }
+  return (WG.starterSwamp = null);
+}
+function swampAt(x, y) {
+  const ss = starterSwamp();
+  if (ss && Math.hypot(x - ss.x, (y - ss.y) * 1.12) < ss.rad) return ss;
+  const cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+    const key = i + ',' + j; let s = SWCACHE.get(key);
+    if (s === undefined) { s = swampCenter(i, j) || null; SWCACHE.set(key, s); }
+    if (s && Math.hypot(x - s.x, (y - s.y) * 1.12) < s.rad) return s;
+  }
+  return null;
+}
+function isSwamp(x, y) {
+  if (G && G.scene && G.scene !== WORLD) return false;
+  if (waterV(x, y) > 0 || roadDist(x, y) <= ROAD_HW + 8) return false;
+  return !!swampAt(x, y);
+}
+
 // ---------- biomes ----------
 function biome(x, y) {
   const m = fbm(x / 1700, y / 1700, wseed(3), 3), t = fbm(x / 2300, y / 2300, wseed(4), 3);
   return { m, t, forest: smoothstep(0.47, 0.6, m), rocky: smoothstep(0.645, 0.72, t), autumn: smoothstep(0.43, 0.35, t), dry: smoothstep(0.42, 0.32, m) };
 }
-function biomeName(x, y) { if (WG.vNear && WG.vNear(x, y)) return 'village'; const b = biome(x, y); if (roadDist(x, y) < 60) return 'road'; if (waterV(x, y) > -0.08) return 'lakeside'; if (b.rocky > 0.5) return 'rocky'; if (b.forest > 0.5) return 'forest'; return 'wild'; }
+function biomeName(x, y) { if (WG.vNear && WG.vNear(x, y)) return 'village'; if (typeof isSwamp === 'function' && isSwamp(x, y)) return 'swamp'; const b = biome(x, y); if (roadDist(x, y) < 60) return 'road'; if (waterV(x, y) > -0.08) return 'lakeside'; if (b.rocky > 0.5) return 'rocky'; if (b.forest > 0.5) return 'forest'; return 'wild'; }
 
 // ---------- building variants (baked once at boot, shared by all houses) ----------
 const BVAR = [
@@ -110,12 +154,21 @@ function siteLandOK(x, y) {
   if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 460) return false;
   if (WG.home && inHomeArea(x, y, 260)) return false;
   if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 200) return false;
+  if (typeof isSwamp === 'function' && isSwamp(x, y)) return false;
   return true;
 }
 function markGuardian(s) {
   const d = WG.spawn ? Math.hypot(s.x - WG.spawn[0], s.y - WG.spawn[1]) : 2500;
   if (s.starter || d < 1800) { s.mini = 1; s.boss = 0; } else { s.boss = 1; s.mini = 0; }
   return s;
+}
+function caveLandOK(x, y) {
+  if (!siteLandOK(x, y)) return false;
+  let dry = 0;
+  for (const [dx, dy] of [[0, 36], [0, -36], [36, 0], [-36, 0], [26, 26], [-26, 26], [26, -26], [-26, -28]]) {
+    if (waterRaw(x + dx, y + dy) < -0.05 && roadDist(x + dx, y + dy) > 40 && !(typeof isSwamp === 'function' && isSwamp(x + dx, y + dy))) dry++;
+  }
+  return dry >= 4;
 }
 function mkCave(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type: 'cave', x, y, id: 'c' + cx + '_' + cy }, extra)); }
 function mkLair(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type: 'lair', x, y, id: 'l' + cx + '_' + cy }, extra)); }
@@ -124,14 +177,15 @@ function mkCabin(cx, cy, x, y) {
   return { type: 'cabin', x, y, id: 's' + cx + '_' + cy, b: { id: 's' + cx + '_' + cy, x: Math.round(x - bv.w / 2), y: Math.round(y - bv.h), w: bv.w, h: bv.h, door: bv.door, vi, role: hr < 0.3 ? 'bandit' : hr < 0.52 ? 'zombie' : hr < 0.78 ? 'civ' : hr < 0.86 ? 'trader' : 'empty', lit: hr > 0.52 } };
 }
 // guaranteed cave every 5 chunks (~40–50 s walk) and a lair every 8, picking the first valid cell in the block
-function latticeAnchor(cx, cy, n, salt) {
+function latticeAnchor(cx, cy, n, salt, ok) {
+  const okFn = ok || siteLandOK;
   const gx = Math.floor(cx / n), gy = Math.floor(cy / n);
   let best = null;
   const off = (hsh(gx, gy, salt) * n * n) | 0;
   for (let t = 0; t < n * n; t++) {
     const idx = (t + off) % (n * n), i = idx % n, j = (idx / n) | 0;
     const ax = gx * n + i, ay = gy * n + j, [x, y] = siteSpot(ax, ay);
-    if (siteLandOK(x, y)) { best = [ax, ay, x, y]; break; }
+    if (okFn(x, y)) { best = [ax, ay, x, y]; break; }
   }
   return best && best[0] === cx && best[1] === cy ? best : null;
 }
@@ -154,18 +208,18 @@ function site(cx, cy) {
   const sl = starterLair();
   if (sl && Math.floor(sl.x / CS) === cx && Math.floor(sl.y / CS) === cy) s = sl;
   else {
-    const caveAt = latticeAnchor(cx, cy, 5, 23);
+    const caveAt = latticeAnchor(cx, cy, 2, 23, caveLandOK);
     const lairAt = !caveAt ? latticeAnchor(cx, cy, 8, 29) : null;
     const [x, y] = siteSpot(cx, cy);
     if (caveAt) s = mkCave(cx, cy, caveAt[2], caveAt[3]);
     else if (lairAt) s = mkLair(cx, cy, lairAt[2], lairAt[3]);
     else if (siteLandOK(x, y)) {
       const h = hsh(cx, cy, 10);
-      // extra random caves on top of the lattice, fewer wilderness cabins than before
-      if (h < 0.15) s = mkCave(cx, cy, x, y);
-      else if (h < 0.21) s = mkCabin(cx, cy, x, y);
-      else if (h < 0.26) s = { type: 'camp', x, y, id: 'k' + cx + '_' + cy };
-      else if (h < 0.29) s = mkLair(cx, cy, x, y);
+      // a few extra caves on top of the denser lattice (~2.5× overall vs the old 5×5 grid + 15% extras)
+      if (h < 0.18 && caveLandOK(x, y)) s = mkCave(cx, cy, x, y);
+      else if (h < 0.24) s = mkCabin(cx, cy, x, y);
+      else if (h < 0.29) s = { type: 'camp', x, y, id: 'k' + cx + '_' + cy };
+      else if (h < 0.32) s = mkLair(cx, cy, x, y);
     }
   }
   SCACHE.set(key, s); return s;
@@ -181,7 +235,7 @@ function nearestHuntSite(x, y, rad = 5000) {
 
 // ---------- scatter grids (trees, rocks, bushes, decor) ----------
 // blocked: land that must stay clear (water + shore, roads, villages, sites)
-function blocked(x, y, pad = 0) { if (waterV(x, y) > -0.03 - pad * 0.002) return true; if (roadDist(x, y) < ROAD_HW + 10 + pad) return true; if (villageBlock(x, y, pad)) return true; if (siteBlock(x, y, pad)) return true; if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 40) return true; if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 170 + pad) return true; if (WG.home && inHomeArea(x, y, pad)) return true; return false; }
+function blocked(x, y, pad = 0) { if (typeof isSwamp === 'function' && isSwamp(x, y)) return true; if (waterV(x, y) > -0.03 - pad * 0.002) return true; if (roadDist(x, y) < ROAD_HW + 10 + pad) return true; if (villageBlock(x, y, pad)) return true; if (siteBlock(x, y, pad)) return true; if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 40) return true; if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 170 + pad) return true; if (WG.home && inHomeArea(x, y, pad)) return true; return false; }
 // enumerate jittered grid points in a rect: fn(x, y, h1, h2)
 function scatter(grid, k, x0, y0, x1, y1, fn) {
   for (let b = Math.floor(y0 / grid); b <= Math.floor(y1 / grid); b++) for (let a = Math.floor(x0 / grid); a <= Math.floor(x1 / grid); a++) {

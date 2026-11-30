@@ -43,6 +43,9 @@ function homeYard(c, H, h) {
   const b = H.b; h.prop(ENV.woodpile, b.x - 16, b.y + b.h - 6, { rect: [-11, -8, 22, 8] }); h.prop(ENV.barrel, b.x + b.w + 14, b.y + b.h - 4, { r: 5 });
   const F = H.garden; if (G.base && G.base.up.garden) gardenPlot(c, h, F, 'homeg');
   else { c.paint.push({ k: 'clearing', x: F.x + F.w / 2, y: F.y + F.h / 2, rx: 80, ry: 50 }); h.prop(ENV.log, F.x + 60, F.y + 80, { rect: [-15, -6, 30, 6] }); }
+  const ufo = { x: b.x + 28, y: b.y + b.h + 46 }, fet = { x: b.x + b.w - 28, y: b.y + b.h + 46 };
+  if (h.inC(ufo.x, ufo.y)) c.spawns.push({ key: 'survivorA', x: ufo.x, y: ufo.y, kind: 'npc', talk: 'ufo', id: 'home_ufo', name: ['Фёдор', 'Fyodor'], gender: 'm', wander: 18, sp: 12 });
+  if (h.inC(fet.x, fet.y)) c.spawns.push({ key: 'civilian', x: fet.x, y: fet.y, kind: 'npc', talk: 'fetch', id: 'home_fetch', name: ['Нина', 'Nina'], gender: 'f', wander: 22, sp: 12 });
 }
 // a fenced tomato bed (shared with village farms)
 function gardenPlot(c, h, G1, gid, P) {

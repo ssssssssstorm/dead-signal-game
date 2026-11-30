@@ -25,3 +25,18 @@ const QUESTS = [
   { id: 20, t: 'clear', target: 'building',reward: 90, ru: 'Зачистить здание от бандитов', en: 'Clear the building of bandits' },
 ];
 const QBY = Object.fromEntries(QUESTS.map(q => [q.id, q]));
+
+// Ten extra bring-quests for the village fetch NPC. Cycled without repeats until all are done.
+const FETCH_QUESTS = [
+  { id: 'f1',  t: 'bring', target: 'can',       reward: 25, fetch: 1, ru: 'Принести пустую банку', en: 'Bring an empty can' },
+  { id: 'f2',  t: 'bring', target: 'scrap',     reward: 25, fetch: 1, ru: 'Принести металлолом', en: 'Bring scrap metal' },
+  { id: 'f3',  t: 'bring', target: 'bottle',    reward: 25, fetch: 1, ru: 'Принести пустую бутылку', en: 'Bring a bottle' },
+  { id: 'f4',  t: 'bring', target: 'rag',       reward: 20, fetch: 1, ru: 'Принести тряпку', en: 'Bring a rag' },
+  { id: 'f5',  t: 'bring', target: 'mushrooms', reward: 30, fetch: 1, ru: 'Принести грибы', en: 'Bring mushrooms' },
+  { id: 'f6',  t: 'bring', target: 'matches',   reward: 25, fetch: 1, ru: 'Принести спички', en: 'Bring matches' },
+  { id: 'f7',  t: 'bring', target: 'battery',   reward: 30, fetch: 1, ru: 'Принести батарейку', en: 'Bring a battery' },
+  { id: 'f8',  t: 'bring', target: 'tape',      reward: 25, fetch: 1, ru: 'Принести изоленту', en: 'Bring tape' },
+  { id: 'f9',  t: 'bring', target: 'book',      reward: 30, fetch: 1, ru: 'Принести книгу', en: 'Bring a book' },
+  { id: 'f10', t: 'bring', target: 'keys',      reward: 25, fetch: 1, ru: 'Принести связку ключей', en: 'Bring keys' },
+];
+FETCH_QUESTS.forEach(q => { QUESTS.push(q); QBY[q.id] = q; });

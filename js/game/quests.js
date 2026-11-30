@@ -3,6 +3,60 @@
 function npcQuest(e) { let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {}; if (!s.q) { const h = hash2(e.id.length * 13, [...e.id].reduce((a, ch) => a * 33 + ch.charCodeAt(0) | 0, 5), 41); s.q = QUESTS[Math.floor(h * QUESTS.length)].id; } return s; }
 const bringMatch = (Q, id) => Q.target === 'weapon' ? ['bat', 'spikebat', 'pistol', 'rifle', 'goldrifle'].includes(id) : id === Q.target;
 function bringItemId(Q) { return Q.target === 'weapon' ? ['bat', 'pistol', 'rifle', 'spikebat', 'goldrifle'].find(id => invHas(id)) : (invHas(Q.target) ? Q.target : null); }
+function talkUfo(e) {
+  ev('talk'); const nm = NM({ ru: e.name[0], en: e.name[1] });
+  UI.dialog(nm, T('ufoLine'), [{ t: T('close'), f: () => {} }], e.key);
+}
+function nextFetchQ() {
+  const ids = (typeof FETCH_QUESTS !== 'undefined' ? FETCH_QUESTS : []).map(q => q.id);
+  if (!ids.length) return null;
+  if (!G.fetchQ || !Array.isArray(G.fetchQ.order) || !G.fetchQ.order.length) {
+    const order = ids.slice();
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    G.fetchQ = { order, i: 0 };
+  }
+  const id = G.fetchQ.order[G.fetchQ.i % G.fetchQ.order.length];
+  return QBY[id] || null;
+}
+function advanceFetch() {
+  if (!G.fetchQ) return;
+  G.fetchQ.i = (G.fetchQ.i || 0) + 1;
+  if (G.fetchQ.i >= G.fetchQ.order.length) {
+    const order = G.fetchQ.order.slice();
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    G.fetchQ = { order, i: 0 };
+    return 'all';
+  }
+  return 'more';
+}
+function completeFetch(q) {
+  if (q.done) return; const Q = QBY[q.id]; q.done = true; G.coins += Q.reward;
+  gainXP(25 + Math.round(Q.reward / 3)); ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold');
+  G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward });
+  const next = advanceFetch();
+  if (next === 'all') UI.toast(T('fetchAll'), 'gold');
+  else if (next === 'more') UI.toast(T('fetchMore'), '');
+  UI.refresh(); saveSoon();
+}
+function talkFetch(e) {
+  ev('talk'); const nm = NM({ ru: e.name[0], en: e.name[1] });
+  const act = G.quests.find(q => q.giver === e.id && !q.done);
+  if (act) {
+    const Q = QBY[act.id], id = bringItemId(Q);
+    if (id) {
+      const acc = NMAcc(ITEMS[id]), nom = NM(ITEMS[id]), accQ = LANG === 'ru' ? acc.charAt(0).toLowerCase() + acc.slice(1) : acc;
+      UI.dialog(nm, LANG === 'ru' ? ('Принёс ' + accQ + '?') : ('Got the ' + nom + '?'), [
+        { t: T('giveItem') + ': ' + acc, f: () => { invTake(id, 1); completeFetch(act); } },
+        { t: T('later'), f: () => {} }
+      ], e.key); return;
+    }
+    UI.dialog(nm, T('busyQ') + '\n\n' + questIcon(Q) + ' ' + NM(Q), [{ t: T('close'), f: () => {} }], e.key); return;
+  }
+  const Q = nextFetchQ(); if (!Q) { UI.dialog(nm, T('alreadyQ'), [{ t: T('close'), f: () => {} }], e.key); return; }
+  const first = !G.fetchQ || G.fetchQ.i === 0;
+  const intro = first ? T('fetchHello') : T('fetchMore');
+  UI.dialog(nm, intro + '\n\n' + questIcon(Q) + ' ' + NM(Q) + '  ·  ' + T('reward') + ': ' + Q.reward + ' ¢', [{ t: T('take'), f: () => takeQuest(e, Q) }, { t: T('later'), f: () => {} }], e.key);
+}
 function talkCiv(e) {
   ev('talk'); const s = npcQuest(e), Q = QBY[s.q], nm = NM({ ru: e.name[0], en: e.name[1] }), g = e.gender || npcGender(e.id, e.talk), L = (LINES[LANG][g === 'f' ? 'civ_f' : 'civ_m'] || LINES[LANG].civ), line = L[(e.id.length + e.id.charCodeAt(1)) % L.length];
   const act = G.quests.find(q => q.giver === e.id && !q.done);

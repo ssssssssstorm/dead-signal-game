@@ -5,7 +5,7 @@ const ckey = (cx, cy) => cx + ',' + cy;
 function getChunk(cx, cy) { return CH.map.get(ckey(cx, cy)); }
 function chunkAt(x, y) { return CH.map.get(ckey(Math.floor(x / CS), Math.floor(y / CS))); }
 function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); CH.map.set(k, c); } c.used = performance.now(); return c; }
-function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (WG) WG.starterLair = undefined; if (typeof ambReset === "function") ambReset(); }
+function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof SWCACHE !== "undefined") SWCACHE.clear(); if (WG) { WG.starterLair = undefined; WG.starterSwamp = undefined; } if (typeof ambReset === "function") ambReset(); }
 // world collision: unknown (not generated) chunks are solid so nothing walks off the generated area
 function worldSolid(x, y) { const c = chunkAt(x, y); if (!c) return true; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] !== 0; }
 function worldWater(x, y) { const c = chunkAt(x, y); if (!c) return false; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] === 2; }
@@ -40,7 +40,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   scatter(66, 40, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.14) return; if (blocked(x, y, 2)) return; prop(ENV.bushes[(h2 * 3) | 0], x, y, { r: 6, sway: 0.4, berry: h2 > 0.33 && h2 < 0.66 }); });
   scatter(150, 50, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.3) return; if (blocked(x, y, 6)) return; if (h2 < 0.6) prop(ENV.stump, x, y, { r: 6 }); else prop(ENV.log, x, y, { rect: [-15, -6, 30, 6] }); });
   // ---- non-colliding decor (anchor inside only)
-  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; const b = biome(x, y);
+  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8) || (typeof isSwamp === 'function' && isSwamp(x, y)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; const b = biome(x, y);
     if (h2 < 0.42) prop(ENV.tufts[(h2 * 11.9) | 0 % 5], x, y, { shadow: 0, sway: 1.4, k: 'tuft' });
     else if (h2 < 0.6 && b.forest < 0.6) prop(ENV.flowers[((h2 - 0.42) * 33) | 0 % 6], x, y, { shadow: 0, sway: 0.6, k: 'tuft' });
     else if (h2 < 0.82) prop(ENV.tallGrass[((h2 - 0.6) * 13.6) | 0 % 3], x, y, { shadow: 0, sway: 1.2, k: 'tuft' });
@@ -48,6 +48,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   // ---- mushrooms (pickable, forest)
   scatter(84, 70, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > b.forest * 0.3) return; if (blocked(x, y, 0)) return; const id = 'm' + Math.round(x) + '_' + Math.round(y); const o = prop(ENV.mush[h2 < 0.5 ? 0 : 1], x, y, { shadow: 0, mush: id }); c.inter.push({ k: 'mush', id, o, x, y, lab: 'pick' }); });
   // ---- shore: reeds, lilies, ripples
+  scatter(28, 81, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (!(typeof isSwamp === 'function' && isSwamp(x, y)) || h1 > 0.65) return; if (ENV.reeds) prop(ENV.reeds[(h2 * 3) | 0], x, y, { shadow: 2, sway: 1 }); });
   scatter(15, 80, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const v = wAt(x, y); if (v < -0.022 || v > 0.006 || h1 > 0.55) return; if (roadDist(x, y) < ROAD_HW + 14) return; prop(ENV.reeds[(h2 * 3) | 0], x, y + 4, { shadow: 0, sway: 1 }); });
   scatter(44, 90, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (wAt(x, y) < 0.03 || h1 > 0.35) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.lilies.push({ x, y, i: (h2 * 4) | 0, ph: h1 * 40 }); });
   scatter(34, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.012) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
@@ -193,7 +194,7 @@ function buildVillagePart(c, V, h) {
     cp(ENV.well, K.x - 90, K.y + 40, { r: 9 }); cp(ENV.clothes, K.x + 110, K.y - 40, { shadow: 0 });
     cp(ENV.barrel, K.x + 96, K.y + 4, { r: 5 }); cp(ENV.crate, K.x + 80, K.y - 14, { rect: [-6, -6, 12, 6] });
   }
-  for (const f of V.folk || []) if (h.inC(f.x, f.y) && roadDist(f.x, f.y) > ROAD_HW + 8) c.spawns.push({ key: f.key || npcSprite(f.id, f.gender), x: f.x, y: f.y, kind: 'npc', talk: 'civ', id: f.id + 'npc', name: f.name || npcName(f.id, f.gender), gender: f.gender || npcGender(f.id), wander: 50, sp: 14, vid: V.id });
+  for (const f of V.folk || []) if (h.inC(f.x, f.y) && roadDist(f.x, f.y) > ROAD_HW + 8 && !(typeof isSwamp === 'function' && isSwamp(f.x, f.y))) c.spawns.push({ key: f.key || npcSprite(f.id, f.gender), x: f.x, y: f.y, kind: 'npc', talk: 'civ', id: f.id + 'npc', name: f.name || npcName(f.id, f.gender), gender: f.gender || npcGender(f.id), wander: 50, sp: 14, vid: V.id });
   for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, pen: p.pen, id: V.id + p.key, vid: V.id });
   if (h.inC(V.x, V.y)) c.inter.push({ k: 'vsign', V, x: V.x, y: V.y, hidden: 1 });
 }

@@ -1,9 +1,9 @@
 'use strict';
 // ===== Game state, sound events, timers, inventory =====
-const INV_N = 24, HOTBAR = 8;
+const INV_N = 48, HOTBAR = 8;
 const G = {
   t: 0, frame: 0, time: 8 * 60, day: 1, ents: [], parts: [], floats: [], events: [], keys: {},
-  coins: 40, hp: 100, maxHp: 100, food: 100, hurtT: 9, quests: [], inv: [], sel: 0, armor: null, kills: 0, killsTotal: 0,
+  coins: 0, hp: 100, maxHp: 100, food: 100, hurtT: 9, quests: [], inv: [], sel: 0, armor: null, kills: 0, killsTotal: 0,
   shake: 0, flash: 0, paused: false, uiOpen: null, started: false, fishing: null, scene: null, worldEnts: null,
   cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, seed: 1, dead: false, invuln: 0, everStarted: false, adCd: 0, saveT: 0, explored: new Set(), minimap: true, mapCollapsed: false,
 };
@@ -30,5 +30,28 @@ function heldId() { const s = G.inv[G.sel]; return s ? s.id : null; }
 function heldItem() { const id = heldId(); return id && HELD.includes(id) ? id : 'fist'; }
 function selectSlot(i) { G.sel = clamp(i, 0, HOTBAR - 1); G.fishing = null; ev('equip'); UI.refresh(); }
 function selectItem(id) { const i = G.inv.findIndex((s, k) => s && s.id === id && k < HOTBAR); if (i >= 0) { G.sel = i; return true; } const j = G.inv.findIndex(s => s && s.id === id); if (j < 0) return false; const e = G.inv.findIndex((s, k) => k < HOTBAR && !s); const to = e >= 0 ? e : G.sel; [G.inv[to], G.inv[j]] = [G.inv[j], G.inv[to]]; G.sel = to; return true; }
-function ammoFor(id) { const w = ITEMS[id] && ITEMS[id].w; return w && w.gun ? w.ammo : null; }
+function ammoKinds(id) {
+  const w = ITEMS[id] && ITEMS[id].w; if (!w || !w.gun) return [];
+  if (w.ammo === 'ammoR') return ['ammoR', 'ammoRD'];
+  return [w.ammo];
+}
+function ammoFor(id) {
+  const kinds = ammoKinds(id); if (!kinds.length) return null;
+  const pref = G.ammoActive;
+  if (pref && kinds.includes(pref) && invHas(pref)) return pref;
+  for (const k of kinds) if (invHas(k)) return k;
+  return pref && kinds.includes(pref) ? pref : kinds[0];
+}
+function gunDmg(id, wd, am) {
+  if (am === 'ammoRD' && id !== 'goldrifle') return (wd.dmg || 0) * 2;
+  return wd.dmg || 0;
+}
+function cycleRifleAmmo() {
+  const id = (typeof heldId === 'function') ? heldId() : null;
+  const kinds = ammoKinds(id); if (kinds.length < 2) return false;
+  const have = kinds.filter(k => invHas(k)); if (!have.length) return false;
+  const cur = ammoFor(id); const i = have.indexOf(cur);
+  G.ammoActive = have[(i + 1) % have.length];
+  ev('click'); UI.toast(T('ammoSet') + ': ' + NM(ITEMS[G.ammoActive]), 'gold'); UI.refresh(); return true;
+}
 function nightK() { const h = G.time / 60; if (h >= 18 && h < 22) return (h - 18) / 4; if (h >= 22 || h < 4.5) return 1; if (h >= 4.5 && h < 7) return 1 - (h - 4.5) / 2.5; return 0; }
