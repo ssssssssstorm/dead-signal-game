@@ -224,6 +224,12 @@ function setupTestZone() {
     chCave.inter.push({ k: 'cave', s: cave, x: cave.x, y: cave.y + 10, lab: 'enter' });
   }
   addE({ key: 'dog', x: ox - 10, y: oy + 10, kind: 'pet', wander: 20, id: 'tz_dog' });
+  (function () {
+    const gd = typeof npcDesc === 'function' ? npcDesc('tz_gamer', 'civ') : { key: 'civilian', name: 'Anna', gender: 'f' };
+    addE({ key: gd.key, x: ox + 90, y: oy + 36, kind: 'npc', talk: 'games', id: 'tz_gamer', name: gd.name, gender: gd.gender, wander: 8, test: 1 });
+  })();
+  G.coins = Math.max(G.coins || 0, 200);
+
   if (ENV.ufo) {
     const c = tzChunk(ox + 180, oy + 40); if (c) c.objs.push({ k: 'prop', spr: ENV.ufo, x: ox + 180, y: oy + 40, shadow: 28, ufo: 1 });
   }

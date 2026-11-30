@@ -44,6 +44,7 @@ function interact() {
       got.forEach((l, i) => setTimeout0(i * 0.32, () => { invAdd(l.id, l.n); ev('pickup', it.x, it.y); UI.toast(T('looted') + ': ' + NM(ITEMS[l.id]) + (l.n > 1 ? ' ×' + l.n : ''), 'r' + ITEMS[l.id].r); G.parts.push({ k: 'icon', id: l.id, x: it.x + (i - 1) * 8, y: it.y - 20, vy: -26, life: 1.3, max: 1.3 }); UI.refresh(); }));
       saveSoon(); break; }
     case 'civ': talkCiv(it.e); break;
+    case 'games': if (typeof offerBoard === 'function') offerBoard(it.e); break;
     case 'trader': ev('talk'); UI.openTrader(it.e); break;
     case 'pet': { const e = it.e; ev(e.key === 'cow' ? 'moo' : e.key === 'dog' ? 'bark' : 'meow', e.x, e.y);
       for (let i = 0; i < 3; i++) G.parts.push({ k: 'heart', x: e.x + (Math.random() - 0.5) * 10, y: e.y - 16 - i * 4, vy: -14, life: 1.4, max: 1.4, d: i * 0.2 });
