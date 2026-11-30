@@ -26,7 +26,11 @@ function interact() {
   const it = nearestInteract(); if (!it) return; const p = G.player; faceTo(p, it.x - p.x, it.y - p.y);
   switch (it.k) {
     case 'door': enterScene(buildHouse(it.b), { x: it.x, y: it.y }); break;
-    case 'cave': enterScene(buildCave(it.s), { x: it.x, y: it.y }); break;
+    case 'cave':
+      if (typeof caveOpen === 'function' && it.s && caveOpen(it.s.id)) enterScene(buildCave(it.s), { x: it.x, y: it.y });
+      else if (typeof offerCave === 'function') offerCave(it);
+      else enterScene(buildCave(it.s), { x: it.x, y: it.y });
+      break;
     case 'exit': exitScene(); break;
     case 'tower': towerInteract(); break;
     case 'sleep': sleepBed(); break;

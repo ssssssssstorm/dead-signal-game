@@ -67,7 +67,7 @@ async function boot() {
 function setupInput() {
   addEventListener('keydown', (e) => {
     G.keys[e.code] = true; unlockAudio();
-    if (e.code === 'Escape') { if (G.dialog) UI.closeDialog(); else if (G.uiOpen === 'death' || G.uiOpen === 'menu') return; else if (G.uiOpen) UI.closePanel(); else if (G.started) UI.openModal('pause'); return; }
+    if (e.code === 'Escape') { if (G.minigame && typeof MG !== 'undefined' && MG.askQuit) { MG.askQuit(); return; } if (G.dialog) UI.closeDialog(); else if (G.uiOpen === 'death' || G.uiOpen === 'menu') return; else if (G.uiOpen) UI.closePanel(); else if (G.started) UI.openModal('pause'); return; }
     if (!G.started || G.uiOpen === 'menu' || G.uiOpen === 'death') return;
     if (e.code === 'Tab') e.preventDefault();
     if (e.repeat) return;

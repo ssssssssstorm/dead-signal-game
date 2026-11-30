@@ -18,6 +18,7 @@ function update(dt, inp) {
   G.t += dt; G.frame++;
   for (let i = timers.length - 1; i >= 0; i--) if (G.t >= timers[i].t) { const f = timers[i].fn; timers.splice(i, 1); f(); }
   if (G.adPause) return;
+  if (G.minigame) { if (typeof MG !== 'undefined' && MG.tick) MG.tick(dt); return; }
   const live = G.started && !G.uiOpen && !G.dialog;
   if (live && !G.paused) { G.time += dt; if (G.time >= 1440) { G.time -= 1440; G.day++; UI.toast('☀ ' + T('day') + ' ' + G.day, 'gold'); saveSoon(); } }
   updatePlayer(dt, inp);

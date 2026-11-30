@@ -177,7 +177,8 @@ function render() {
       ctx.globalAlpha = a; D.rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, 3, 'rgba(12,10,8,0.85)', null); D.rr(ctx, bx, by, bw, bh, 2, '#3a2c22', null);
       ctx.fillStyle = '#4caf50'; ctx.fillRect(bx + f.z0 * bw, by, f.zw * bw, bh); ctx.fillStyle = '#9df07a'; ctx.fillRect(bx + (f.z0 + f.zw * 0.33) * bw, by, f.zw * 0.34 * bw, bh);
       ctx.fillStyle = '#fff'; ctx.fillRect(bx + f.m * bw - 1, by - 3, 2, bh + 6); ctx.fillStyle = '#ffcf7a'; ctx.font = 'bold 9px ' + WFONT; ctx.textAlign = 'center'; ctx.fillText('!', p.x, by - 5); ctx.globalAlpha = 1; }
-    G.prompt = null; if (!G.dialog && !G.uiOpen && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } }
+    if (typeof drawCaveBoards === 'function') drawCaveBoards(ctx);
+    G.prompt = null; if (!G.dialog && !G.uiOpen && !G.minigame && G.started && !G.dead && !G.fishing) { const it = nearestInteract(); if (it) { G.prompt = it; const big = it.e && it.e.key === 'cow' ? 30 : it.e ? charTop(it.e.key) + 2 : it.k === 'door' ? 10 : 26; drawPrompt(ctx, it.x, it.y - big - 4, T(it.lab), it.e && it.e.name ? NM({ ru: it.e.name[0], en: it.e.name[1] }) : null); } }
     for (const e of G.ents) if (e.talk === 'trader' && !e.dead && !e.down && vis(e.x, e.y) && !(G.prompt && G.prompt.e === e)) drawTraderMark(ctx, e);
     if (!inWorld && S.kind === 'cave') drawCaveExitHud(ctx, c, cx, cy); }
 }
@@ -212,7 +213,7 @@ function drawEnt(ctx, e) {
     let sx = 1, sy = 1; if (e.anim === 'walk' && !G.fishing) { const b = Math.cos(e.at * Math.PI / 2) * (e.run ? 0.035 : 0.022); sy += b; sx -= b * 0.6; } else if (e.anim === 'idle') sy += Math.sin(G.t * 2.4 + e._ph) * 0.012;
     if (e.hit > 0) { const h = Math.min(1, e.hit * 4); sx += h * 0.1; sy -= h * 0.08; }
     ctx.translate(x + rec, y); if (big !== 1) ctx.scale(big, big); if (SMOOTH) ctx.transform(sx, 0, -(e._lean || 0) * 0.1, sy, 0, 0);
-    drawSpr(ctx, fr, 0, 0, flip, e.alpha * (e === G.player && G.invuln > 0 ? 0.6 + 0.4 * Math.sin(G.t * 20) : 1));
+    drawSpr(ctx, fr, 0, 0, flip, e.alpha * (e === G.player && G.invuln > 0 && !G.mount ? 0.6 + 0.4 * Math.sin(G.t * 20) : 1));
     if (e.hit > 0) { ctx.globalCompositeOperation = 'lighter'; drawSpr(ctx, fr, 0, 0, flip, Math.min(1, e.hit * 4)); ctx.globalCompositeOperation = 'source-over'; }
   }
   ctx.restore(); ctx.globalAlpha = 1;

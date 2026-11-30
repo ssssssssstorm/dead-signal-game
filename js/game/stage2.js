@@ -24,6 +24,54 @@ function broughtVerb(cap) {
   return f ? (cap ? 'Принесла' : 'принесла') : (cap ? 'Принёс' : 'принёс');
 }
 
+function buildingNear(x, y, pad) {
+  pad = pad || 90;
+  if (typeof siteBlock === 'function' && siteBlock(x, y, pad)) return true;
+  if (typeof villagesNear === 'function') {
+    for (const v of villagesNear(x, y, 1000)) {
+      for (const b of (v.buildings || [])) {
+        if (x > b.x - pad && x < b.x + b.w + pad && y > b.y - 20 - pad && y < b.y + b.h + pad) return true;
+      }
+      if (v.farm && x > v.farm.x - pad && x < v.farm.x + v.farm.w + pad && y > v.farm.y - pad && y < v.farm.y + v.farm.h + pad) return true;
+    }
+  }
+  return false;
+}
+function clearGround(x, y, rx, ry, cur) {
+  if (clearGround._busy) return;
+  clearGround._busy = 1;
+  rx = rx || 40; ry = ry == null ? Math.round(rx * 0.72) : ry;
+  const x0 = x - rx, x1 = x + rx, y0 = y - ry, y1 = y + ry;
+  const inside = (p) => p && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1;
+  try {
+    for (let i = Math.floor(x0 / CS); i <= Math.floor(x1 / CS); i++) {
+      for (let j = Math.floor(y0 / CS); j <= Math.floor(y1 / CS); j++) {
+        const c = (cur && cur.cx === i && cur.cy === j) ? cur : (CH && CH.map && typeof ckey === 'function' ? CH.map.get(ckey(i, j)) : null);
+        if (!c) continue;
+        if (c.trees) c.trees = c.trees.filter(tr => !inside(tr));
+        if (c.objs) c.objs = c.objs.filter(o => {
+          if (!inside(o)) return true;
+          if (o.ufo || (ENV && ENV.ufo && o.spr === ENV.ufo) || (ENV && ENV.cave && o.spr === ENV.cave)) return true;
+          if (o.k === 'decal' || o.k === 'card' || o.k === 'stamp') return true;
+          if (o.k === 'tuft' || o.k === 'tree') return false;
+          if (o.sway && !o.rect && !o.ufo) return false;
+          return true;
+        });
+        c.paint = c.paint || [];
+        c.paint.push({ k: 'clearing', x: x, y: y, rx: rx, ry: ry });
+      }
+    }
+  } finally { clearGround._busy = 0; }
+}
+
+function treeNear(x, y, r) {
+  r = r || 52;
+  if (typeof treesIn !== 'function') return false;
+  const out = [];
+  treesIn(x - r, y - r, x + r, y + r, out);
+  for (const t of out) if (Math.hypot(t.x - x, t.y - y) < r) return true;
+  return false;
+}
 function s2LandOK(x, y, pad) {
   pad = pad || 8;
   if (typeof swampNear === 'function' && swampNear(x, y, 16)) return false;
@@ -32,6 +80,10 @@ function s2LandOK(x, y, pad) {
   if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 200) return false;
   if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 220) return false;
   if (WG.home && typeof inHomeArea === 'function' && inHomeArea(x, y, 160)) return false;
+  if (typeof villageBlock === 'function' && villageBlock(x, y, 120)) return false;
+  if (typeof siteBlock === 'function' && siteBlock(x, y, 160)) return false;
+  if (buildingNear(x, y, 90)) return false;
+  if (treeNear(x, y, Math.max(52, pad + 40))) return false;
   return true;
 }
 
@@ -59,7 +111,7 @@ function stage2Sites() {
       arr.push(p);
     }
   };
-  const nearRoad = (x, y) => { const d = roadDist(x, y); return d > ROAD_HW + 16 && d < 90 && s2LandOK(x, y, 10); };
+  const nearRoad = (x, y) => { const d = roadDist(x, y); return d > ROAD_HW + 18 && d < 110 && s2LandOK(x, y, 18); };
   pushN(S.cars, 6, 520, 2600, nearRoad);
   pushN(S.horses, 5, 640, 2800);
   pushN(S.ufos, 3, 1100, 3200);
@@ -88,14 +140,15 @@ function placeStage2(c) {
   const prop = (spr, x, y, o) => { if (!spr) return; const e = Object.assign({ k: 'prop', spr, x, y }, o || {}); c.objs.push(e); return e; };
   for (const u of S.ufos) if (inChunk(c, u.x, u.y)) {
     if (ENV.ufo) prop(ENV.ufo, u.x, u.y, { shadow: 28, rect: [-28, -10, 56, 16], ufo: 1 });
+    clearGround(u.x, u.y, 50, 36, c);
     if (!c.lights) c.lights = [];
     c.lights.push({ x: u.x, y: u.y - 8, rad: 90, col: [120, 255, 180], k: 0.6 });
     const kinds = ['alien', 'alien2', 'alien3'];
     for (let k = 0; k < 3; k++) c.spawns.push({ key: kinds[k], x: u.x + (k - 1) * 28, y: u.y + 26 + (k % 2) * 10, kind: 'enemy', wander: 40, id: 'ufo' + Math.round(u.x) + '_' + k, guardUfo: 1 });
   }
   const taken = (id) => (G.rides || []).some(r => r.id === id) || (G.foundGear && G.foundGear[id]) || (G.picked && G.picked[id]) || (G.ents || []).some(e => e.id === id);
-  for (const p of S.cars) if (inChunk(c, p.x, p.y)) { const id = 'car' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'car', x: p.x, y: p.y, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id }); }
-  for (const p of S.horses) if (inChunk(c, p.x, p.y)) { const id = 'horse' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'horse', x: p.x, y: p.y, kind: 'ride', ride: 'horse', persist: 1, wander: 30, id }); }
+  for (const p of S.cars) if (inChunk(c, p.x, p.y)) { const id = 'car' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'car', x: p.x, y: p.y, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id }); clearGround(p.x, p.y, 36, 26, c); }
+  for (const p of S.horses) if (inChunk(c, p.x, p.y)) { const id = 'horse' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'horse', x: p.x, y: p.y, kind: 'ride', ride: 'horse', persist: 1, wander: 30, id }); clearGround(p.x, p.y, 40, 30, c); }
   for (const p of S.petrol) if (inChunk(c, p.x, p.y)) { const id = 'pet' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'petrol', n: 1, id, age: 1, persistDrop: 1 }); }
   for (const p of S.saddles) if (inChunk(c, p.x, p.y)) { const id = 'sad' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'saddle', n: 1, id, age: 1, persistDrop: 1 }); }
   for (const p of S.cards) if (inChunk(c, p.x, p.y) && !(G.cards && G.cards[p.id])) {
@@ -118,29 +171,61 @@ function s2ClearPad(x, y) {
   if (typeof swampNear === 'function' && swampNear(x, y, 40)) return false;
   if (typeof waterV === 'function' && waterV(x, y) > -0.04) return false;
   if (WG.home && typeof inHomeArea === 'function' && inHomeArea(x, y, 160)) return false;
+  if (typeof villageBlock === 'function' && villageBlock(x, y, 160)) return false;
+  if (typeof siteBlock === 'function' && siteBlock(x, y, 200)) return false;
+  if (buildingNear(x, y, 110)) return false;
+  if (treeNear(x, y, 56)) return false;
   return true;
 }
 function setupTestZone() {
   if (!G.player || !WG.spawn) return;
   const sx = WG.spawn[0], sy = WG.spawn[1];
+  const padClear = (x, y) => {
+    for (const px of [-80, 0, 100, 200, 280]) for (const py of [-80, 0, 80, 160, 240]) if (!s2ClearPad(x + px, y + py)) return false;
+    return true;
+  };
   let ox = sx + 420, oy = sy + 40, found = false;
-  for (let d = 360; d <= 980 && !found; d += 50) {
-    for (let a = 0; a < 16; a++) {
-      const x = sx + Math.cos(a / 16 * TAU) * d, y = sy + Math.sin(a / 16 * TAU) * d;
-      let ok = 1;
-      for (const px of [-90, 0, 90, 180]) for (const py of [-50, 40, 130, 220]) if (!s2ClearPad(x + px, y + py)) { ok = 0; break; }
-      if (ok) { ox = Math.round(x); oy = Math.round(y); found = true; break; }
+  for (let d = 500; d <= 2800 && !found; d += 36) {
+    const n = 20 + ((d / 400) | 0);
+    for (let a = 0; a < n; a++) {
+      const x = Math.round(sx + Math.cos(a / n * TAU) * d), y = Math.round(sy + Math.sin(a / n * TAU) * d);
+      if (padClear(x, y)) { ox = x; oy = y; found = true; break; }
     }
   }
+  if (!found) {
+    for (let d = 200; d <= 3000 && !found; d += 24) {
+      for (let a = 0; a < 24; a++) {
+        const x = Math.round(sx + Math.cos(a / 24 * TAU) * d), y = Math.round(sy + Math.sin(a / 24 * TAU) * d);
+        if (s2ClearPad(x, y) && s2ClearPad(x + 120, y) && s2ClearPad(x, y + 80) && s2ClearPad(x + 200, y - 40)) { ox = x; oy = y; found = true; break; }
+      }
+    }
+  }
+  const tzChunk = (x, y) => (typeof ensureChunk === 'function' ? ensureChunk(Math.floor(x / CS), Math.floor(y / CS)) : chunkAt(x, y));
   const addE = (d) => { if (G.ents.some(e => e.id === d.id)) return; spawnEnt(d); };
   const row = (keys, y, prefix) => keys.forEach((key, i) => addE({ key, x: ox + 40 + i * 36, y: oy + y, kind: 'enemy', wander: 20, id: 'tz_' + prefix + i, test: 1 }));
   row(['skeleton', 'gargoyle', 'ghoul', 'leshy', 'dino'], 80, 'm');
   row(['military', 'robot', 'alien', 'alien2', 'alien3'], 130, 'f');
-  addE({ key: 'car', x: ox + 40, y: oy - 40, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id: 'tz_car' });
-  addE({ key: 'horse', x: ox + 100, y: oy - 40, kind: 'ride', ride: 'horse', persist: 1, id: 'tz_horse' });
+  const nudgeClear = (x, y) => {
+    if (s2ClearPad(x, y)) return [x, y];
+    for (let d = 20; d <= 420; d += 16) for (let a = 0; a < 12; a++) {
+      const nx = Math.round(x + Math.cos(a / 12 * TAU) * d), ny = Math.round(y + Math.sin(a / 12 * TAU) * d);
+      if (s2ClearPad(nx, ny)) return [nx, ny];
+    }
+    return [x, y];
+  };
+  const [cx, cy] = nudgeClear(ox + 40, oy - 70);
+  const [hx, hy] = nudgeClear(ox + 130, oy - 70);
+  addE({ key: 'car', x: cx, y: cy, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id: 'tz_car' });
+  addE({ key: 'horse', x: hx, y: hy, kind: 'ride', ride: 'horse', persist: 1, id: 'tz_horse' });
+  const cave = { type: 'cave', id: 'tz_cave', x: ox + 250, y: oy - 20 };
+  const chCave = tzChunk(cave.x, cave.y);
+  if (chCave) {
+    if (ENV.cave) chCave.objs.push({ k: 'prop', spr: ENV.cave, x: cave.x, y: cave.y, shadow: 0 });
+    chCave.inter.push({ k: 'cave', s: cave, x: cave.x, y: cave.y + 10, lab: 'enter' });
+  }
   addE({ key: 'dog', x: ox - 10, y: oy + 10, kind: 'pet', wander: 20, id: 'tz_dog' });
   if (ENV.ufo) {
-    const c = chunkAt(ox + 180, oy + 40); if (c) c.objs.push({ k: 'prop', spr: ENV.ufo, x: ox + 180, y: oy + 40, shadow: 28, ufo: 1 });
+    const c = tzChunk(ox + 180, oy + 40); if (c) c.objs.push({ k: 'prop', spr: ENV.ufo, x: ox + 180, y: oy + 40, shadow: 28, ufo: 1 });
   }
   dropItem('petrol', 2, ox + 20, oy - 10);
   dropItem('saddle', 1, ox + 130, oy - 10);
@@ -149,16 +234,21 @@ function setupTestZone() {
   dropItem('arrow', 40, ox + 60, oy - 8);
   for (let i = 0; i < CARD_N; i++) {
     if (G.cards && G.cards[i]) continue;
-    const c = chunkAt(ox + i * 18, oy + 180);
+    const c = tzChunk(ox + i * 18, oy + 180);
     if (c) c.inter.push({ k: 'card', id: 'tzcard' + i, card: i, x: ox + i * 18, y: oy + 180, lab: 'pickCard' });
   }
   for (let i = 0; i < 12; i++) {
     if (G.stamps && G.stamps[i]) continue;
-    const c = chunkAt(ox + (i % 6) * 16, oy + 210 + ((i / 6) | 0) * 18);
+    const c = tzChunk(ox + (i % 6) * 16, oy + 210 + ((i / 6) | 0) * 18);
     if (c) c.inter.push({ k: 'stamp', id: 'tzstamp' + i, stamp: i, x: ox + (i % 6) * 16, y: oy + 210 + ((i / 6) | 0) * 18, lab: 'pickStamp' });
   }
   // a handy kit so vehicles and rarity can be tried without a long grind
   ['petrol', 'saddle', 'hay', 'feed', 'arrow', 'shortbow', 'rustknife', 'leather'].forEach(id => { if (ITEMS[id]) invAdd(id, id === 'arrow' ? 30 : id === 'hay' || id === 'feed' ? 3 : 1); });
+  clearGround(cx, cy, 38, 28);
+  clearGround(hx, hy, 42, 32);
+  clearGround(ox + 180, oy + 40, 52, 40);
+  clearGround(ox + 250, oy - 20, 70, 50);
+  clearGround(ox + 120, oy + 100, 200, 200);
   if (typeof UI.refresh === 'function') UI.refresh();
   UI.toast(LANG === 'ru' ? 'Тестовая зона рядом со спавном' : 'Test zone is next to spawn', 'gold');
 }
@@ -470,12 +560,12 @@ function mountRide(e) {
   if (!e || e.dead) return;
   if (e.ride === 'car') {
     if ((e.fuel || 0) <= 0) { UI.toast(T('noFuel'), 'red'); ev('deny'); return; }
-    G.mount = e; G.player.x = e.x; G.player.y = e.y; G.player.anim = 'sit'; ev('open'); UI.toast(T('enterCar'), 'gold');
+    G.mount = e; G.player.x = e.x; G.player.y = e.y; G.player.anim = 'sit'; ev('open');
   } else if (e.ride === 'horse') {
     if (!invHas('saddle')) { UI.toast(T('needSaddle'), 'red'); ev('deny'); return; }
     if (!invHas('hay')) { UI.toast(T('needHay'), 'red'); ev('deny'); return; }
     invTake('hay', 1);
-    G.mount = e; G.player.x = e.x; G.player.y = e.y + 1; G.player.anim = 'sit'; ev('roar', e.x, e.y, { key: 'horse' }); UI.toast(T('mountHorse'), 'gold');
+    G.mount = e; G.player.x = e.x; G.player.y = e.y + 1; G.player.anim = 'sit'; ev('roar', e.x, e.y, { key: 'horse' });
   }
   if (typeof G !== 'undefined') G.camSnap = 1;
   saveSoon(); UI.refresh();
@@ -487,7 +577,6 @@ function dismountRide() {
   p.x = e.x + 18; p.y = e.y + 10;
   if (typeof boxFree === 'function' && !boxFree(p.x, p.y) && typeof nudgeToFree === 'function') nudgeToFree(p, e);
   p.anim = 'idle';
-  UI.toast(e.ride === 'car' ? T('exitCar') : T('dismountHorse'), '');
   ev('open'); saveSoon(); UI.refresh();
 }
 function refuelCar(e) {
@@ -662,6 +751,7 @@ function updateMount(dt, inp) {
     s.cardRew = !!G.cardRew;
     s.stampRew = !!G.stampRew;
     s.foundGear = G.foundGear || {};
+    s.openCaves = G.openCaves || {};
     if (G.mount) s.mountId = G.mount.id;
     return s;
   };
@@ -673,6 +763,7 @@ function updateMount(dt, inp) {
     G.cardRew = !!s.cardRew;
     G.stampRew = !!s.stampRew;
     G.foundGear = s.foundGear || {};
+    G.openCaves = s.openCaves || {};
     G.gender = s.gender || 'm';
     G.genderPicked = !!s.genderPicked || !!s.everStarted; // old continued saves skip the new-game modal
     _apply(s);
@@ -686,7 +777,7 @@ function updateMount(dt, inp) {
     G.gender = GENDER_Q || 'm';
     G.genderPicked = !!(GENDER_Q || RECORD || TESTZONE);
     G.cards = {}; G.stamps = {}; G.cardRew = 0; G.stampRew = 0;
-    G.dog = null; G.rides = []; G.mount = null; G.foundGear = {};
+    G.dog = null; G.rides = []; G.mount = null; G.foundGear = {}; G.openCaves = {};
     WG.s2 = null;
     _new(seed);
     applyGender();
@@ -883,11 +974,61 @@ function bootStage2() {
   };
 })();
 
+function drawMountedRider(ctx, horse) {
+  const f = (typeof playerGender === 'function' ? playerGender() : G.gender) === 'f';
+  const C = (f ? CHARS.playerF : CHARS.player) && (f ? CHARS.playerF : CHARS.player).c || {};
+  const skin = C.skin || '#e8b48c', hair = C.hair || '#4a3020', top = C.top || '#4f6a3a';
+  const pants = C.pants || '#3b3f4a', boots = C.boots || '#3a2a20';
+  const dir = horse.dir || (G.player && G.player.dir) || 'down';
+  const flip = !!(dir === 'side' && (horse.flip || (G.player && G.player.flip)));
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.translate(horse.x, horse.y);
+  if (flip) ctx.scale(-1, 1);
+  // sit astride the saddle: hips at ~-28, head clearly above the horse
+  const hy = dir === 'up' ? -30 : dir === 'side' ? -34 : -28;
+  if (dir === 'side') {
+    D.line(ctx, [[-3, hy + 6], [-6, hy + 16]], pants, 2.4);
+    D.line(ctx, [[3, hy + 6], [5, hy + 16]], pants, 2.4);
+    D.ell(ctx, -6, hy + 17, 1.8, 1.1, boots, null);
+    D.ell(ctx, 5, hy + 17, 1.8, 1.1, boots, null);
+    D.blob(ctx, [[-5, hy + 6], [5, hy + 6], [4, hy - 6], [-4, hy - 6]], top, OUT, 0.95);
+    D.line(ctx, [[-4, hy - 2], [-8, hy + 4]], top, 2);
+    D.line(ctx, [[4, hy - 2], [8, hy + 2]], top, 2);
+    D.ell(ctx, 0, hy - 11, 3.6, 3.8, skin, OUT, 0.9);
+    if (f) D.blob(ctx, [[-4, hy - 10], [-6, hy - 2], [0, hy - 6], [5, hy - 2], [3, hy - 12], [0, hy - 16]], hair, OUT, 0.7);
+    else D.blob(ctx, [[-3, hy - 14], [3, hy - 14], [2, hy - 10], [-2, hy - 10]], hair, OUT, 0.6);
+  } else if (dir === 'up') {
+    D.line(ctx, [[-5, hy + 4], [-7, hy + 14]], pants, 2.4);
+    D.line(ctx, [[5, hy + 4], [7, hy + 14]], pants, 2.4);
+    D.ell(ctx, -7, hy + 15, 1.8, 1.1, boots, null);
+    D.ell(ctx, 7, hy + 15, 1.8, 1.1, boots, null);
+    D.blob(ctx, [[-6, hy + 5], [6, hy + 5], [5, hy - 6], [-5, hy - 6]], top, OUT, 0.95);
+    D.ell(ctx, 0, hy - 11, 3.5, 3.6, skin, OUT, 0.9);
+    D.blob(ctx, [[-3.5, hy - 14], [3.5, hy - 14], [3, hy - 8], [-3, hy - 8]], hair, OUT, 0.7);
+    if (f) D.blob(ctx, [[-4, hy - 8], [-5, hy + 2], [5, hy + 2], [4, hy - 8]], hair, null);
+  } else {
+    D.line(ctx, [[-5, hy + 5], [-7, hy + 15]], pants, 2.5);
+    D.line(ctx, [[5, hy + 5], [7, hy + 15]], pants, 2.5);
+    D.ell(ctx, -7, hy + 16, 1.9, 1.2, boots, null);
+    D.ell(ctx, 7, hy + 16, 1.9, 1.2, boots, null);
+    D.blob(ctx, [[-6, hy + 6], [6, hy + 6], [5, hy - 6], [-5, hy - 6]], top, OUT, 1);
+    D.line(ctx, [[-5, hy - 2], [-8, hy + 4]], top, 2);
+    D.line(ctx, [[5, hy - 2], [8, hy + 4]], top, 2);
+    D.ell(ctx, 0, hy - 12, 3.8, 4.0, skin, OUT, 0.95);
+    D.ell(ctx, -1.2, hy - 12.2, 0.55, 0.6, '#1a1210', null);
+    D.ell(ctx, 1.2, hy - 12.2, 0.55, 0.6, '#1a1210', null);
+    if (f) D.blob(ctx, [[-4, hy - 12], [-5, hy - 4], [0, hy - 8], [5, hy - 4], [4, hy - 14], [0, hy - 18]], hair, OUT, 0.75);
+    else D.blob(ctx, [[-3.2, hy - 16], [3.2, hy - 16], [2.6, hy - 11], [-2.6, hy - 11]], hair, OUT, 0.65);
+  }
+  ctx.restore();
+}
 (function wrapDrawRider() {
   if (typeof drawEnt !== 'function') return;
   const _d = drawEnt;
   drawEnt = function (ctx, e) {
-    if (e === G.player && G.mount && G.mount.ride === 'car') return;
+    if (e === G.player && G.mount) return;
     _d(ctx, e);
+    if (e === G.mount && e.ride === 'horse' && !e.dead) drawMountedRider(ctx, e);
   };
 })();
