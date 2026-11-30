@@ -97,11 +97,11 @@ function trySpot(sx, sy, r, minD, maxD, ok) {
 }
 
 function stage2Sites() {
-  if (WG.s2 && WG.s2.seed === (WG.seed || G.seed)) return WG.s2;
+  if (WG.s2 && WG.s2.seed === (WG.seed || G.seed) && WG.s2.battles) return WG.s2;
   const seed = WG.seed || G.seed || 1;
   const r = R.make((seed ^ 0x5122) >>> 0);
   const sx = (WG.spawn && WG.spawn[0]) || 0, sy = (WG.spawn && WG.spawn[1]) || 0;
-  const S = { seed, cars: [], horses: [], ufos: [], cards: [], stamps: [], petrol: [], military: [], robots: [], saddles: [] };
+  const S = { seed, cars: [], horses: [], ufos: [], cards: [], stamps: [], petrol: [], military: [], robots: [], saddles: [], battles: [] };
   const pushN = (arr, n, minD, maxD, ok) => {
     let g = 0;
     while (arr.length < n && g++ < n * 40) {
@@ -119,6 +119,8 @@ function stage2Sites() {
   pushN(S.saddles, 3, 800, 2600);
   pushN(S.military, 6, 700, 3000, nearRoad);
   pushN(S.robots, 8, 600, 3000);
+  pushN(S.battles, 7, 680, 2800);
+  S.battles.forEach((p, i) => { p.id = i; });
   for (let i = 0; i < CARD_N; i++) {
     const p = trySpot(sx, sy, r, 500 + i * 180, 2400 + i * 200);
     if (p) { p.id = i; S.cards.push(p); }
@@ -154,6 +156,13 @@ function placeStage2(c) {
   for (const p of S.cards) if (inChunk(c, p.x, p.y) && !(G.cards && G.cards[p.id])) {
     const o = ENV.cardMark ? prop(ENV.cardMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
     c.inter.push({ k: 'card', id: 'card' + p.id, card: p.id, x: p.x, y: p.y, lab: 'pickCard', o });
+  }
+  for (const p of (S.battles || [])) if (inChunk(c, p.x, p.y)) {
+    const bid = 'bt' + p.id;
+    const cd = G.battleCd && G.day < G.battleCd[bid];
+    const spr = cd ? (ENV.battleMarkOff || ENV.battleMark) : (ENV.battleMark || ENV.cardMark);
+    const o = spr ? prop(spr, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
+    c.inter.push({ k: 'battle', id: bid, bid, x: p.x, y: p.y, lab: 'btFight', o });
   }
   for (const p of S.stamps) if (inChunk(c, p.x, p.y) && !(G.stamps && G.stamps[p.id])) {
     const o = ENV.stampMark ? prop(ENV.stampMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
@@ -243,6 +252,17 @@ function setupTestZone() {
     const c = tzChunk(ox + i * 18, oy + 180);
     if (c) c.inter.push({ k: 'card', id: 'tzcard' + i, card: i, x: ox + i * 18, y: oy + 180, lab: 'pickCard' });
   }
+  (function () {
+    const bx = ox + 250, by = oy + 80;
+    const c = tzChunk(bx, by);
+    if (c) {
+      const spr = ENV.battleMark || ENV.cardMark;
+      const o = spr ? { k: 'prop', spr, x: bx, y: by, shadow: 0 } : null;
+      if (o) c.objs.push(o);
+      c.inter.push({ k: 'battle', id: 'tz_battle', bid: 'tz_battle', x: bx, y: by, lab: 'btFight', o });
+    }
+    if (typeof clearGround === 'function') clearGround(bx, by, 36, 36);
+  })();
   for (let i = 0; i < 12; i++) {
     if (G.stamps && G.stamps[i]) continue;
     const c = tzChunk(ox + (i % 6) * 16, oy + 210 + ((i / 6) | 0) * 18);
@@ -443,13 +463,20 @@ function alienDrop(e) {
   // Stage 3 hook: map-piece drop / portal story. Intentionally empty in 1.9.0.
 }
 
+const CARD_DROP_BOSS = 0.4, CARD_DROP_ELITE = 0.2;
+function cardDropChance(def) {
+  if (!def) return 0;
+  if (def.boss) return CARD_DROP_BOSS;
+  if (def.nightBoss || def.elite) return CARD_DROP_ELITE;
+  return 0;
+}
 function grantCollectionChance(e) {
   if (!e || !e.def) return;
-  const boss = e.def.boss || e.nightBoss || e.elite;
-  if (boss && Math.random() < 0.45) {
+  const pCard = cardDropChance(e.def) || ((e.nightBoss || e.elite) && !e.def.boss ? CARD_DROP_ELITE : 0);
+  if (pCard && Math.random() < pCard) {
     const missing = [];
     for (let i = 0; i < CARD_N; i++) if (!(G.cards && G.cards[i])) missing.push(i);
-    if (missing.length) findCard(missing[(Math.random() * missing.length) | 0], e.x, e.y - 8, true);
+    if (missing.length) findCard(missing[(Math.random() * missing.length) | 0], e.x, e.y - 8, false);
   }
   if ((boss && Math.random() < 0.7) || Math.random() < 0.08) {
     const missing = [];
@@ -758,6 +785,7 @@ function updateMount(dt, inp) {
     s.stampRew = !!G.stampRew;
     s.foundGear = G.foundGear || {};
     s.openCaves = G.openCaves || {};
+    s.battleCd = G.battleCd || {};
     if (G.mount) s.mountId = G.mount.id;
     return s;
   };
@@ -770,6 +798,7 @@ function updateMount(dt, inp) {
     G.stampRew = !!s.stampRew;
     G.foundGear = s.foundGear || {};
     G.openCaves = s.openCaves || {};
+    G.battleCd = s.battleCd || {};
     G.gender = s.gender || 'm';
     G.genderPicked = !!s.genderPicked || !!s.everStarted; // old continued saves skip the new-game modal
     _apply(s);
@@ -783,7 +812,7 @@ function updateMount(dt, inp) {
     G.gender = GENDER_Q || 'm';
     G.genderPicked = !!(GENDER_Q || RECORD || TESTZONE);
     G.cards = {}; G.stamps = {}; G.cardRew = 0; G.stampRew = 0;
-    G.dog = null; G.rides = []; G.mount = null; G.foundGear = {}; G.openCaves = {};
+    G.dog = null; G.rides = []; G.mount = null; G.foundGear = {}; G.openCaves = {}; G.battleCd = {};
     WG.s2 = null;
     _new(seed);
     applyGender();
@@ -964,7 +993,7 @@ UI.renderBestiary = function () {
 };
 
 // openTurnBattle hook (Stage 3). Markers are not placed in the world in 1.9.0.
-function openTurnBattle() { /* Stage 3: Heroes-style turn battle. */ }
+function openTurnBattle() { if (typeof BattleUI !== "undefined") BattleUI.offer(null); }
 
 function bootStage2() {
   ensureStage2UI();

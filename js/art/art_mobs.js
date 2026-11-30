@@ -381,6 +381,21 @@ function bakeUfoSpr() {
       D.rr(ctx, -5, -9, 10, 8, 0.4, '#f0e8d0', OUT, 0.6);
       D.rr(ctx, -3.5, -7.5, 7, 2, 0.2, '#c42828', null);
     });
+    const paintBattleCard = (ctx, gold) => {
+      const rim = gold ? '#d4b060' : '#6a645c';
+      const face = gold ? '#f7f1e2' : '#9a9488';
+      D.rr(ctx, -10, -28, 20, 26, 2, face, rim, 1.4);
+      const col = gold ? '#7a2020' : '#4a4440';
+      D.line(ctx, [[-6, -22], [6, -8]], col, 1.8);
+      D.line(ctx, [[6, -22], [-6, -8]], col, 1.8);
+      D.line(ctx, [[-7.6, -20], [-4, -22.6]], col, 1.4);
+      D.line(ctx, [[7.6, -20], [4, -22.6]], col, 1.4);
+      // small pommels
+      D.ell(ctx, -6, -22, 1.4, 1.4, col, null);
+      D.ell(ctx, 6, -22, 1.4, 1.4, col, null);
+    };
+    ENV.battleMark = bake(28, 34, 14, 32, (ctx) => { ctx.translate(14, 32); paintBattleCard(ctx, 1); });
+    ENV.battleMarkOff = bake(28, 34, 14, 32, (ctx) => { ctx.translate(14, 32); paintBattleCard(ctx, 0); });
   };
 })();
 

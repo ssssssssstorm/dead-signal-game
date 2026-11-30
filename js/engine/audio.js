@@ -118,6 +118,8 @@ class SoundEngine {
       case 'heal': { const b = this.bus(w, 0.4, 0, 0.3); this.tone('sine', w, 0.4, 440, 880, b, 0.35); this.tone('triangle', w + 0.1, 0.4, 660, 1320, b, 0.2); break; }
       case 'mgmove': { const b = this.bus(w, 0.32, 0, 0.08); this.tone('triangle', w, 0.07, 540, 360, b, 0.28); this.burst(w, 0.04, 'bandpass', 1700, 1.1, b, 0.22); break; }
       case 'mgwin': { const b = this.bus(w, 0.5, 0, 0.42); [523.3, 659.3, 783.99, 1046.5, 1318.5].forEach((f, i) => { this.tone('triangle', w + i * 0.08, 0.45, f, f, b, 0.35); this.tone('sine', w + i * 0.08, 0.5, f * 2, f * 2, b, 0.08); }); break; }
+      case 'bthit': { const b = this.bus(w, 0.38, 0, 0.08); this.tone('square', w, 0.07, 220, 140, b, 0.22); this.burst(w, 0.06, 'bandpass', 900, 1.2, b, 0.25); break; }
+      case 'btmove': { const b = this.bus(w, 0.28, 0, 0.06); this.tone('triangle', w, 0.06, 400, 320, b, 0.22); break; }
       case 'trash': case 'deny': { const b = this.bus(w, 0.4, 0, 0.05); this.tone('square', w, 0.12, 220, 140, b, 0.2); break; }
       case 'paper': { const b = this.bus(w, 0.4, 0, 0.1); for (let i = 0; i < 6; i++) this.burst(w + i * 0.03, 0.05, 'highpass', 2500 + r() * 2000, 0.5, b, 0.3); break; }
       case 'pick': { const b = this.bus(w, 0.5, pan, 0.1); this.burst(w, 0.1, 'bandpass', 1800, 1, b, 0.3); this.tone('triangle', w + 0.05, 0.12, 700, 1050, b, 0.25); break; }

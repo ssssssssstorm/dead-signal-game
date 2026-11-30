@@ -1057,6 +1057,6 @@ const BGLogic = (() => {
   }
 
 
-  return { GAMES, clone, rand, pick, shuffle, start: apiStart, legal: apiLegal, apply: apiApply, status: apiStatus, move: apiMove, kinds: ['bg_checkers','bg_chess','bg_durak','bg_ttt','bg_rps','bg_nardy','bg_domino'] };
+  return { GAMES, clone, rand, pick, shuffle, start: apiStart, legal: apiLegal, apply: apiApply, status: apiStatus, move: apiMove, inCheck: chInCheck, kinds: ['bg_checkers','bg_chess','bg_durak','bg_ttt','bg_rps','bg_nardy','bg_domino'] };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = BGLogic;

@@ -111,8 +111,10 @@ const MG = {
   },
 
   isBoard() { return !!(this.opt && this.opt.mode === 'board'); },
+  isBattle() { return !!(this.opt && this.opt.mode === 'battle') || this.kind === 'battle'; },
   ruleKey() {
     if (!this.kind) return '';
+    if (this.isBattle()) return 'bt_r';
     if (this.isBoard() || (this.kind && this.kind.indexOf('bg_') === 0)) return this.kind + '_r';
     return 'mg_' + this.kind + '_r';
   },
@@ -121,7 +123,7 @@ const MG = {
     const $ = id => this.el.querySelector(id);
     $('#mg-undo').textContent = T('mgUndo');
     $('#mg-restart').textContent = T('mgRestart');
-    $('#mg-quit').textContent = this.isBoard() ? T('bgGive') : T('mgGive');
+    $('#mg-quit').textContent = this.isBattle() ? T('btFlee') : (this.isBoard() ? T('bgGive') : T('mgGive'));
     $('#mg-hintbtn').textContent = T('mgHint');
     $('#mg-hint-h').textContent = T('mgHint');
     $('#mg-hint-ok').textContent = T('close');
@@ -131,8 +133,8 @@ const MG = {
     $('#mg-win-p').textContent = T('caveOpened');
     $('#mg-enter').textContent = T('caveEnter');
     $('#mg-win-close').textContent = T('close');
-    $('#mg-ask-h').textContent = this.isBoard() ? T('bgGive') : T('mgGive');
-    $('#mg-ask-p').textContent = this.isBoard() ? T('bgGiveQ') : T('mgQuitQ');
+    $('#mg-ask-h').textContent = this.isBattle() ? T('btFlee') : (this.isBoard() ? T('bgGive') : T('mgGive'));
+    $('#mg-ask-p').textContent = this.isBattle() ? T('btFleeQ') : (this.isBoard() ? T('bgGiveQ') : T('mgQuitQ'));
     $('#mg-ask-yes').textContent = T('yes');
     $('#mg-ask-no').textContent = T('no');
     const pn = $('#mg-pick-no'); if (pn) pn.textContent = T('no');
@@ -219,10 +221,10 @@ const MG = {
     this.el.querySelector('#mg-win').classList.add('hidden');
     this.el.querySelector('#mg-ask').classList.add('hidden');
     this.el.querySelector('#mg-hint').classList.add('hidden');
-    const titleKey = (id.indexOf('bg_') === 0 || this.isBoard()) ? id : ('mg_' + id);
+    const titleKey = this.isBattle() ? 'btTitle' : ((id.indexOf('bg_') === 0 || this.isBoard()) ? id : ('mg_' + id));
     this.el.querySelector('#mg-title').textContent = T(titleKey);
     this.el.querySelector('#mg-undo').style.display = def.undo ? '' : 'none';
-    this.el.querySelector('#mg-restart').style.display = this.isBoard() ? 'none' : '';
+    this.el.querySelector('#mg-restart').style.display = (this.isBoard() || this.isBattle()) ? 'none' : '';
     this.el.querySelector('#mg-hintbtn').style.display = '';
     this.syncRules();
     this.freeze();
@@ -255,9 +257,15 @@ const MG = {
       }
       if (this.st.fx) this.st.fx = this.st.fx.filter(p => { p.t -= dt; p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; return p.t > 0; });
       if (this.st.confetti) this.st.confetti.forEach(p => { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.rot += p.spin * dt; });
+      if (this.st.floaters) this.st.floaters = this.st.floaters.filter(p => { p.t -= dt; p.y += (p.vy || -24) * dt; return p.t > 0; });
     }
     this.draw();
     this.stat();
+    if (this.st && !this._won) {
+      if (this.st.won) this.onWin();
+      else if (this.st.lost) this.onLose();
+      else if (this.st.drawGame) this.onDraw();
+    }
   },
 
   drawBg(ctx, w, h) {
@@ -375,7 +383,7 @@ const MG = {
     this.draw(); this.stat();
   },
   restart() {
-    if (!this.kind || this.isBoard()) return;
+    if (!this.kind || this.isBoard() || this.isBattle()) return;
     this.start(this.kind, Object.assign({}, this.opt, { seed: this.seed, caveIt: this.caveIt }));
   },
   showHint() {
@@ -392,7 +400,7 @@ const MG = {
   hideAsk() { if (this.el) this.el.querySelector('#mg-ask').classList.add('hidden'); },
   confirmQuit() {
     this.hideAsk();
-    if (this.isBoard() && !this._settled && !this._won) this.settle('loss');
+    if ((this.isBoard() || this.isBattle()) && !this._settled && !this._won) this.settle('loss');
     this.close();
   },
 
@@ -410,7 +418,7 @@ const MG = {
     this.el.querySelector('#mg-win-h').textContent = title;
     this.el.querySelector('#mg-win-p').textContent = body;
     const enter = this.el.querySelector('#mg-enter');
-    enter.style.display = (result === 'win' && !this.isBoard() && this.caveIt) ? '' : 'none';
+    enter.style.display = (result === 'win' && !this.isBoard() && !this.isBattle() && this.caveIt) ? '' : 'none';
     this.el.querySelector('#mg-ask').classList.add('hidden');
     this.el.querySelector('#mg-hint').classList.add('hidden');
   },
@@ -420,6 +428,12 @@ const MG = {
     if (this.st) this.st.won = 1;
     this.burstConfetti();
     ev && ev('mgwin');
+    if (this.isBattle()) {
+      this.settle('win');
+      if (this.opt && !this.opt.rewardText && typeof btWinText === 'function') this.opt.rewardText = btWinText(this.st);
+      this.showEnd('win', T('btWin'), (this.opt && this.opt.rewardText) || T('btWinPay'), '★');
+      return;
+    }
     if (this.isBoard()) {
       this.settle('win');
       const stake = (this.opt && this.opt.stake) || 0;
@@ -434,6 +448,11 @@ const MG = {
     if (this._won) return;
     this._won = 1;
     ev && ev('deny');
+    if (this.isBattle()) {
+      this.settle('loss');
+      this.showEnd('loss', T('btLose'), T('btLosePay'), '×');
+      return;
+    }
     if (this.isBoard()) this.settle('loss');
     this.showEnd('loss', T('bgLosePay'), T('bgLosePay'), '×');
   },
@@ -721,37 +740,42 @@ MG.register('bolts', {
   draw(ctx, st, L) {
     const n = st.tubes.length, gap = 10;
     const short = L.w > L.h * 1.3;
-    const padX = Math.max(16, L.w * 0.06), padY = Math.max(16, L.h * 0.08);
+    const padX = Math.max(16, L.w * 0.06);
     const tw = (L.w - padX * 2 - gap * (n - 1)) / n;
-    const th = L.h - padY * 2;
-    const y0 = padY + (short ? 4 : 0);
-    const top = y0, bot = y0 + th - 8;
-    const bw = Math.min(tw * 0.7, th * 0.22);
-    const span = Math.max(40, bot - top - 36);
-    const nutR = Math.min(bw * 0.45, span / (st.H * 2.2));
-    st.fit = { n, tw, th, padX, padY: y0, gap, bw, nutR };
+    const bw = Math.min(tw * 0.72, L.h * 0.3);
+    const nutGap = 2.15;
+    let nutR = Math.min(bw * 0.45, 20);
+    const cap = 36;
+    let rodH = st.H * (nutR * nutGap) + cap;
+    const maxH = L.h - (short ? 16 : 24);
+    if (rodH > maxH) {
+      nutR = Math.max(6, (maxH - cap) / (st.H * nutGap));
+      rodH = st.H * (nutR * nutGap) + cap;
+    }
+    const top = (L.h - rodH) / 2;
+    const bot = top + rodH;
+    st.fit = { n, tw, th: rodH, padX, padY: top, gap, bw, nutR, top, bot };
     for (let i = 0; i < n; i++) {
       const cx = padX + i * (tw + gap) + tw / 2;
-      // bolt shaft
+      const shaftTop = top + 6, shaftBot = bot - 14;
       ctx.fillStyle = '#8a8074';
-      ctx.fillRect(cx - bw * 0.16, top + 8, bw * 0.32, bot - top - 16);
+      ctx.fillRect(cx - bw * 0.16, shaftTop, bw * 0.32, shaftBot - shaftTop);
       ctx.fillStyle = 'rgba(255,255,255,0.15)';
-      ctx.fillRect(cx - bw * 0.16, top + 8, bw * 0.08, bot - top - 16);
-      for (let k = 0; k < 8; k++) {
+      ctx.fillRect(cx - bw * 0.16, shaftTop, bw * 0.08, shaftBot - shaftTop);
+      const threads = st.H + 1;
+      for (let k = 0; k < threads; k++) {
         ctx.strokeStyle = 'rgba(40,30,20,0.35)';
         ctx.lineWidth = 1;
-        const yy = top + 16 + k * ((bot - top - 24) / 8);
+        const yy = shaftTop + 6 + k * ((shaftBot - shaftTop - 12) / Math.max(1, threads));
         ctx.beginPath(); ctx.moveTo(cx - bw * 0.16, yy); ctx.lineTo(cx + bw * 0.16, yy + 3); ctx.stroke();
       }
-      // metal bracket
       ctx.fillStyle = st.sel === i ? '#d4b060' : '#6a6054';
       mgRound(ctx, cx - bw * 0.55, bot - 14, bw * 1.1, 16, 3);
       ctx.fill();
       ctx.strokeStyle = '#2a2418'; ctx.stroke();
-      // empty slots / nuts from bottom
       const tube = st.tubes[i];
       for (let k = 0; k < st.H; k++) {
-        const ny = bot - 28 - k * (nutR * 2.15);
+        const ny = bot - 28 - k * (nutR * nutGap);
         if (k < tube.length) drawNut(ctx, cx, ny, nutR, BTCOL[tube[k] % BTCOL.length], k * 0.12);
         else {
           ctx.beginPath(); ctx.arc(cx, ny, nutR * 0.7, 0, Math.PI * 2);
