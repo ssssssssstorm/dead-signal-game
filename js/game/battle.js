@@ -43,7 +43,9 @@ function btBlit(ctx, key, x, y, h, flip, anim, t) {
   if (typeof charFrame !== 'function' || typeof SPR === 'undefined' || !SPR[key]) return false;
   const fr = charFrame(key, 'side', anim || 'idle', t || 0);
   if (!fr || !fr.c) return false;
-  const sc = h / Math.max(8, fr.h);
+  // Scale by the visible sprite height (charTop / anchor), not the padded frame canvas.
+  const vis = Math.max(16, (typeof charTop === 'function' ? charTop(key) : (fr.ay * 0.7)) + 6);
+  const sc = h / vis;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(flip ? -sc : sc, sc);
@@ -95,8 +97,10 @@ function btAnimOffset(st, u) {
   const a = st.anim;
   if (!a || !u) return { x: 0, y: 0 };
   if (a.k === 'lunge' && a.uid === u.id) {
-    const k = Math.sin(Math.PI * Math.min(1, a.t / a.dur));
-    return { x: (a.tx - a.sx) * 0.42 * k, y: (a.ty - a.sy) * 0.42 * k };
+    const u01 = Math.min(1, a.t / a.dur);
+    // Out in ~35%, hold, return — the strike stay is clearly visible for ~250ms total.
+    const k = u01 < 0.35 ? (u01 / 0.35) : (u01 < 0.62 ? 1 : 1 - (u01 - 0.62) / 0.38);
+    return { x: (a.tx - a.sx) * 0.68 * k, y: (a.ty - a.sy) * 0.68 * k };
   }
   return { x: 0, y: 0 };
 }
@@ -141,7 +145,8 @@ function btDrawUnit(ctx, u, x, y, size, active, st) {
   }
   const flip = u.side === 1;
   const anim = (st && st.anim && st.anim.uid === u.id && st.anim.k === 'lunge') ? 'attack' : 'idle';
-  const ok = btBlit(ctx, btSprKey(u), ux, uy + size * 0.28, size * 1.35, flip, anim, t * 2);
+  const hexH = size * Math.sqrt(3);
+  const ok = btBlit(ctx, btSprKey(u), ux, uy + size * 0.38, hexH * 0.82, flip, anim, t * 2);
   if (!ok) {
     ctx.beginPath(); ctx.arc(ux, uy, size * 0.42, 0, Math.PI * 2);
     ctx.fillStyle = u.side === 0 ? '#3d5a8a' : '#7a2e28';
@@ -162,26 +167,27 @@ function btDrawPortrait(ctx, u, cx, cy, rad, lit) {
   ctx.restore();
 }
 
-function btDrawInspect(ctx, st, L) {
-  if (st.inspect == null) return;
+function btSyncInspect(st) {
+  const el = document.getElementById('mg-inspect');
+  if (!el) return;
+  if (st.inspect == null) { el.classList.add('hidden'); el.innerHTML = ''; return; }
   const u = BattleLogic.byId(st.logic, st.inspect);
-  if (!u || u.dead) return;
-  const pad = 8, w = Math.min(260, L.w - 16), h = 86;
-  const x = pad, y = st.fit ? st.fit.barH + 4 : 48;
-  mgRound(ctx, x, y, w, h, 8);
-  ctx.fillStyle = 'rgba(22,16,12,0.92)'; ctx.fill();
-  ctx.strokeStyle = '#c4a06a'; ctx.lineWidth = 1.6; ctx.stroke();
-  btDrawPortrait(ctx, u, x + 28, y + h / 2, 22, 0);
-  ctx.fillStyle = '#e8b45a';
-  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillText(btName(u), x + 56, y + 8);
-  ctx.fillStyle = '#f2e6cf';
-  ctx.font = '11px sans-serif';
-  const line = T('btHp') + ' ' + u.hp + '/' + u.maxHp + '   ' + T('btAtk') + ' ' + u.atk + '   ' + T('btDef') + ' ' + u.def;
-  ctx.fillText(line, x + 56, y + 28);
-  const line2 = T('btMov') + ' ' + u.move + '   ' + T('btRng') + ' ' + u.range + '   ' + T('btInit') + ' ' + u.init;
-  ctx.fillText(line2, x + 56, y + 46);
-  if (u.defending) { ctx.fillStyle = '#8ec8f0'; ctx.fillText(T('btDefend'), x + 56, y + 64); }
+  if (!u || u.dead) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const def = u.defending ? ' · ' + T('btDefend') : '';
+  el.innerHTML = '<div class="mgi-name">' + btName(u) + '</div>'
+    + '<div class="mgi-line">' + T('btHp') + ' ' + u.hp + '/' + u.maxHp
+    + ' · ' + T('btAtk') + ' ' + u.atk + ' · ' + T('btDef') + ' ' + u.def + def + '</div>'
+    + '<div class="mgi-line">' + T('btMov') + ' ' + u.move + ' · ' + T('btRng') + ' ' + u.range
+    + ' · ' + T('btInit') + ' ' + u.init + '</div>';
+}
+function btDrawInspect(ctx, st, L) { btSyncInspect(st); }
+function btLog(st, line) {
+  st.log = st.log || [];
+  st.log.unshift(line);
+  if (st.log.length > 6) st.log.length = 6;
+  const el = document.getElementById('mg-blog');
+  if (el) el.innerHTML = st.log.map(s => '<div>' + s + '</div>').join('');
 }
 
 function btStartAnim(st, mv) {
@@ -191,7 +197,7 @@ function btStartAnim(st, mv) {
   if (!u || !t || !st.fit) return false;
   const a = btPix(st, u.q, u.r), b = btPix(st, t.q, t.r);
   const ranged = (u.range || 1) > 1;
-  st.anim = { k: ranged ? 'shot' : 'lunge', t: 0, dur: ranged ? 0.34 : 0.28, uid: u.id, tid: t.id, sx: a.x, sy: a.y, tx: b.x, ty: b.y, mv };
+  st.anim = { k: ranged ? 'shot' : 'lunge', t: 0, dur: ranged ? 0.34 : 0.26, uid: u.id, tid: t.id, sx: a.x, sy: a.y, tx: b.x, ty: b.y, mv };
   return true;
 }
 
@@ -285,7 +291,9 @@ MG.register('battle', {
     const o = opt || {};
     const allies = o.allies || btAlliesFromCards();
     const logic = BattleLogic.start({ seed, allies });
-    return { logic, seed, allies, aiWait: 0.35, hover: null, selHex: null, floaters: [], btns: [] };
+    const st = { logic, seed, allies, aiWait: 0.35, hover: null, selHex: null, floaters: [], btns: [], log: [] };
+    btLog(st, T('btHint'));
+    return st;
   },
   stat(st) {
     const u = BattleLogic.current(st.logic);
@@ -295,6 +303,10 @@ MG.register('battle', {
     return T('btRound') + ' ' + st.logic.round + '  ·  ' + btName(u) + '  ·  ' + phase;
   },
   tick(st, dt) {
+    if (st.inspect != null) {
+      st.inspectT = (st.inspectT == null ? 3.2 : st.inspectT) - dt;
+      if (st.inspectT <= 0) { st.inspect = null; st.inspectT = 0; btSyncInspect(st); }
+    }
     if (st.anim) {
       st.anim.t += dt;
       if (st.anim.t >= st.anim.dur) {
@@ -415,7 +427,7 @@ MG.register('battle', {
     const hex = btHitHex(st, x, y);
     if (hex) {
       const occ = BattleLogic.at(st.logic, hex.q, hex.r);
-      if (occ) st.inspect = occ.id;
+      if (occ) { st.inspect = occ.id; st.inspectT = 3.2; btSyncInspect(st); }
     }
     if (!cur || cur.side !== 0) return;
     if (st.btns) for (const b of st.btns) {
@@ -449,7 +461,9 @@ function btApplyFx(st, res) {
       btFloater(st, p.x, p.y - 8, '−' + e.n, '#f0c0b0');
       ev && ev('bthit');
       if (st.fit) MG.spark && MG.spark(p.x, p.y, '#d06050');
-    } else if (e.t === 'dead') ev && ev('deny');
+      const src = BattleLogic.byId(st.logic, e.src), tgt = BattleLogic.byId(st.logic, e.id);
+      btLog(st, (src ? btName(src) : '') + ' → ' + (tgt ? btName(tgt) : '') + ' −' + e.n);
+    } else if (e.t === 'dead') { ev && ev('deny'); const t = BattleLogic.byId(st.logic, e.id); btLog(st, (t ? btName(t) : '') + ' ✕'); }
     else if (e.t === 'move') ev && ev('btmove');
   }
 }

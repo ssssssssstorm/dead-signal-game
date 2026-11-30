@@ -276,7 +276,7 @@ function setupTestZone() {
   clearGround(ox + 250, oy - 20, 70, 50);
   clearGround(ox + 120, oy + 100, 200, 200);
   if (typeof UI.refresh === 'function') UI.refresh();
-  UI.toast(LANG === 'ru' ? 'Тестовая зона рядом со спавном' : 'Test zone is next to spawn', 'gold');
+  setTimeout0(0, () => UI.toast(T('tzNear'), 'gold'));
 }
 
 

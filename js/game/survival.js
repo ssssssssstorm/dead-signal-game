@@ -10,7 +10,8 @@ function updateSurvival(dt) {
 }
 function playerDie() {
   if (G.dead) return; G.dead = true; const p = G.player; p.dead = true; p.deadT = 0; G.fishing = null; ev('die', p.x, p.y, { key: 'player' }); UI.closeDialog();
-  setTimeout0(1.4, () => UI.deathScreen()); saveSoon();
+  G._deathTok = (G._deathTok || 0) + 1; const tok = G._deathTok;
+  setTimeout0(1.4, () => { if (G.dead && G._deathTok === tok) UI.deathScreen(); }); saveSoon();
 }
 async function reviveWithAd() {
   const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }

@@ -90,22 +90,53 @@ function openAlienPortal() {
 function paintLab(W, H) {
   const K = 1.5, pair = mkCanvas(W * K, H * K), g = pair[0], ctx = pair[1];
   ctx.scale(K, K);
-  ctx.fillStyle = '#101418'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#1c262c'; ctx.fillRect(0, 0, W, H);
   const tile = 28;
   for (let y = 0; y < H; y += tile) for (let x = 0; x < W; x += tile) {
     const odd = (((x / tile) | 0) + ((y / tile) | 0)) & 1;
-    ctx.fillStyle = odd ? '#1a2228' : '#222c32';
+    ctx.fillStyle = odd ? '#2a3840' : '#34444c';
     ctx.fillRect(x + 1, y + 1, tile - 2, tile - 2);
-    ctx.fillStyle = '#3a4650';
+    ctx.fillStyle = '#5a6e78';
     for (const [dx, dy] of [[3, 3], [tile - 6, 3], [3, tile - 6], [tile - 6, tile - 6]]) {
       ctx.fillRect(x + dx, y + dy, 2, 2);
     }
   }
-  ctx.strokeStyle = 'rgba(60,220,160,0.32)'; ctx.lineWidth = 2;
+  // glowing floor cables
+  ctx.lineCap = 'round';
+  const cables = [
+    [40, 80, 120, 160, 200, 200, 340, 200],
+    [W - 40, 80, W - 120, 160, W - 200, 200, 340, 200],
+    [40, 360, 160, 300, 260, 280, 340, 240],
+    [W - 40, 360, W - 160, 300, W - 260, 280, 340, 240],
+    [W / 2, H - 30, W / 2, 240],
+    [80, 40, 80, 180], [W - 80, 40, W - 80, 180]
+  ];
+  ctx.strokeStyle = 'rgba(40,180,140,0.55)'; ctx.lineWidth = 4;
+  for (const c of cables) {
+    ctx.beginPath(); ctx.moveTo(c[0], c[1]);
+    for (let i = 2; i < c.length; i += 2) ctx.lineTo(c[i], c[i + 1]);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(140,255,210,0.7)'; ctx.lineWidth = 1.4;
+  for (const c of cables) {
+    ctx.beginPath(); ctx.moveTo(c[0], c[1]);
+    for (let i = 2; i < c.length; i += 2) ctx.lineTo(c[i], c[i + 1]);
+    ctx.stroke();
+  }
+  // arena plate under the boss
+  ctx.beginPath();
+  ctx.ellipse(W / 2, 130, 110, 64, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(30,80,70,0.45)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(80,240,190,0.7)'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(W / 2, 130, 78, 44, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(180,255,220,0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // wall strips
+  ctx.strokeStyle = 'rgba(80,230,180,0.45)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(18, 36); ctx.lineTo(W - 18, 36); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(18, H - 22); ctx.lineTo(W - 18, H - 22); ctx.stroke();
-  ctx.fillStyle = '#0a0e12'; ctx.fillRect(0, 0, W, 30);
-  ctx.fillStyle = 'rgba(40,200,150,0.16)'; ctx.fillRect(0, 26, W, 5);
+  ctx.fillStyle = '#152026'; ctx.fillRect(0, 0, W, 30);
+  ctx.fillStyle = 'rgba(70,230,180,0.28)'; ctx.fillRect(0, 26, W, 5);
   return g;
 }
 
@@ -119,7 +150,7 @@ function buildAlienLab(state) {
   scSolidRect(S, 0, H - T, W / 2 - DG, T);
   scSolidRect(S, W / 2 + DG, H - T, W / 2 - DG, T);
   S.exit = { x: W / 2, y: H - 24 };
-  S.amb = () => [0.10, 0.16, 0.18]; S.dark = 1;
+  S.amb = () => [0.28, 0.40, 0.42]; S.dark = 1;
   S.inter.push({ k: 'exit', x: W / 2, y: H - 14, lab: 'exit' });
   S.ground = paintLab(W, H);
   if (!SMOOTH && typeof pixelGround === 'function') S.ground = pixelGround(S.ground, W, H);
@@ -129,18 +160,45 @@ function buildAlienLab(state) {
     put(ENV.labConsole, 200, BW + 22);
     put(ENV.labConsole, 480, BW + 22);
     put(ENV.labConsole, 590, BW + 22);
-    put(ENV.labConsole, 150, 200);
-    put(ENV.labConsole, W - 150, 200);
+    put(ENV.labConsole, 120, 250);
+    put(ENV.labConsole, W - 120, 250);
+    put(ENV.labConsole, 240, 360);
+    put(ENV.labConsole, W - 240, 360);
+    put(ENV.labConsole, W / 2, 360);
+  }
+  if (ENV.labScreen) {
+    put(ENV.labScreen, 145, BW + 28);
+    put(ENV.labScreen, 535, BW + 28);
+    put(ENV.labScreen, 70, 340);
+    put(ENV.labScreen, W - 70, 340);
+  }
+  if (ENV.labTank) {
+    put(ENV.labTank, 90, 180, { rect: [-12, -20, 24, 24] });
+    put(ENV.labTank, W - 90, 180, { rect: [-12, -20, 24, 24] });
+    put(ENV.labTank, 90, 400, { rect: [-12, -20, 24, 24] });
+    put(ENV.labTank, W - 90, 400, { rect: [-12, -20, 24, 24] });
   }
   if (ENV.labTube) {
     put(ENV.labTube, 48, 200, { rect: [-8, -16, 16, 20] });
     put(ENV.labTube, 48, 300, { rect: [-8, -16, 16, 20] });
     put(ENV.labTube, W - 48, 200, { rect: [-8, -16, 16, 20] });
     put(ENV.labTube, W - 48, 300, { rect: [-8, -16, 16, 20] });
+    put(ENV.labTube, 200, 150, { rect: [-8, -16, 16, 20] });
+    put(ENV.labTube, W - 200, 150, { rect: [-8, -16, 16, 20] });
   }
-  S.lights.push({ x: 48, y: 180, rad: 80, col: [70, 230, 180], k: 0.75 });
-  S.lights.push({ x: W - 48, y: 180, rad: 80, col: [70, 230, 180], k: 0.75 });
-  S.lights.push({ x: W / 2, y: 90, rad: 110, col: [80, 200, 160], k: 0.55 });
+  if (ENV.labPillar) {
+    put(ENV.labPillar, 260, 200, { rect: [-6, -8, 12, 12] });
+    put(ENV.labPillar, W - 260, 200, { rect: [-6, -8, 12, 12] });
+    put(ENV.labPillar, 260, 300, { rect: [-6, -8, 12, 12] });
+    put(ENV.labPillar, W - 260, 300, { rect: [-6, -8, 12, 12] });
+  }
+  const Lcol = [90, 240, 190];
+  for (const [lx, ly, rad, k] of [
+    [48, 180, 90, 0.85], [W - 48, 180, 90, 0.85],
+    [W / 2, 90, 140, 0.8], [W / 2, 240, 120, 0.7],
+    [150, 320, 90, 0.7], [W - 150, 320, 90, 0.7],
+    [W / 2, 380, 100, 0.65], [90, 180, 80, 0.7], [W - 90, 180, 80, 0.7]
+  ]) S.lights.push({ x: lx, y: ly, rad, col: Lcol, k });
   const bx = W - 90, by = H / 2 + 30;
   if (ENV.labBtn) put(ENV.labBtn, bx, by, { rect: [-10, -8, 20, 12] });
   S.inter.push({ k: 'labbtn', x: bx, y: by + 6, lab: 'labBtn' });
@@ -188,7 +246,6 @@ function enterAlienLab() {
   G.player.y = S.exit.y - 20;
   G.camSnap = 1;
   if (S._labState) applyLabState(S._labState);
-  if (UI && UI.toast) UI.toast(T('labName'), 'gold');
   ev && ev('quest');
   if (typeof saveSoon === 'function') saveSoon();
 }
@@ -442,10 +499,15 @@ function ensureMapUI() {
     const host = UI.$ && UI.$('#m-maps');
     const b = host && host.querySelector('.pbody'); if (!b) return;
     const n = mapCount();
-    let html = '<div class="colsum">' + n + '/' + MAP_N + '</div><div class="cardgrid">';
+    const done = n >= MAP_N;
+    let html = '<div class="colsum">' + n + '/' + MAP_N + '</div><div class="mapboard' + (done ? ' done' : '') + '">';
     for (let i = 0; i < MAP_N; i++) {
       const have = !!(G.maps && G.maps[i]);
-      html += '<div class="cardcell' + (have ? ' have' : '') + '">' + (have ? '▣' : '□') + ' ' + (i + 1) + '</div>';
+      const src = (typeof ENV !== 'undefined' && ENV.mapPiece && ENV.mapPiece[i]) ? ENV.mapPiece[i].toDataURL() : '';
+      html += '<div class="mapcell' + (have ? ' have' : '') + '">';
+      if (have && src) html += '<img alt="' + (i + 1) + '" src="' + src + '">';
+      else html += '<div class="mapempty">' + (i + 1) + '</div>';
+      html += '</div>';
     }
     html += '</div>';
     if (G.alienStory && G.alienStory.done) html += '<p>' + T('mapDone') + '</p>';

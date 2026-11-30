@@ -15,7 +15,7 @@ Object.assign(CHARS, {
   alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 44, shadow: 8 },
   horse:    { type: 'x', name: ['Лошадь', 'Horse'], top: 56, shadow: 22 },
   car:      { type: 'x', name: ['Машина', 'Car'], top: 40, shadow: 24 },
-  alienBoss:{ type: 'x', name: ['Повелитель улья', 'Hive overlord'], top: 72, shadow: 18 }
+  alienBoss:{ type: 'x', name: ['Повелитель улья', 'Hive overlord'], top: 88, shadow: 20 }
 });
 
 function hoof(ctx, x, y, flip) {
@@ -112,33 +112,43 @@ function mobXDraw(ctx, key, anim, f, dir) {
     if (key === 'alien2') D.rr(ctx, -5, -17, 10, 3.4, 0.6, '#d4f060', OUT, 0.7);
     tlimb(ctx, [[4, -16], [att ? 12 : 9, att ? -24 : -14], [att ? 14 : 10, att ? -18 : -9]], [2, 1.6, 1.3], skin);
   } else if (key === 'alienBoss') {
-    const skin = '#3aaa7a', dark = '#1a3a2a', glow = '#7cf0c0', crest = '#d4f060';
-    const headY = -46 + bob;
-    const reach = att ? 10 : 0;
-    // four long limbs
-    tlimb(ctx, [[-6, -16], [-16, -8], [-18, 0]], [3.2, 2.6, 2.2], dark);
-    tlimb(ctx, [[6, -16], [16, -8], [18, 0]], [3.2, 2.6, 2.2], dark);
-    tlimb(ctx, [[-8, -28], [-20 - reach * 0.3, -22], [-24 - reach * 0.3, -14]], [2.6, 2.1, 1.7], skin);
-    tlimb(ctx, [[8, -28], [20 + reach, -30], [28 + reach, -22]], [2.6, 2.1, 1.7], skin);
-    // heavy body
-    D.blob(ctx, [[-12, -10], [12, -10], [10, -32], [-10, -32]], skin, OUT, 1.2);
-    D.ell(ctx, 0, -22, 5, 4, glow, null);
-    D.ell(ctx, 0, -22, 2.4, 2, '#f8fff4', null);
-    // huge head
-    D.ell(ctx, 0, headY, 14, 15, skin, OUT, 1.2);
+    const skin = '#3cb87a', dark = '#163624', glow = '#7cf0c0', belly = '#8ae8b0', crest = '#d4f060';
+    const headY = -58 + bob;
+    const reach = att ? 14 : 0;
+    const wav = Math.sin((typeof G !== 'undefined' ? G.t : 0) * 3);
+    D.ell(ctx, 0, -36, 16, 20, 'rgba(90,255,190,0.14)', null);
+    tlimb(ctx, [[-8, -20], [-22, -6], [-28 + wav * 3, 10], [-22, 18]], [3.6, 2.8, 2.1, 1.3], dark);
+    tlimb(ctx, [[8, -20], [22, -6], [28 - wav * 3, 10], [22, 18]], [3.6, 2.8, 2.1, 1.3], dark);
+    tlimb(ctx, [[-6, -26], [-18, -16], [-32 - reach * 0.2, -4], [-36, 8]], [2.8, 2.2, 1.6, 1.1], skin);
+    tlimb(ctx, [[6, -26], [18, -16], [32 + reach, -8], [38 + reach, 4]], [2.8, 2.2, 1.6, 1.1], skin);
+    tlimb(ctx, [[-5, -8], [-10, 4], [-12, 16]], [4.2, 3.2, 2.2], dark);
+    tlimb(ctx, [[5, -8], [10, 4], [12, 16]], [4.2, 3.2, 2.2], dark);
+    D.blob(ctx, [[-16, -8], [16, -8], [14, -42], [-14, -42]], skin, OUT, 1.3);
+    D.blob(ctx, [[-8, -12], [8, -12], [7, -36], [-7, -36]], belly, null);
+    D.ell(ctx, 0, -26, 5.5, 4.4, glow, null);
+    D.ell(ctx, 0, -27, 2.4, 2, '#f8fff4', null);
+    D.ell(ctx, 0, headY, 18, 20, skin, OUT, 1.3);
     if (dir === 'up') {
-      D.ell(ctx, 0, headY - 1, 8, 8, dark, null);
+      D.ell(ctx, 0, headY - 2, 11, 11, dark, null);
+      D.blob(ctx, [[-8, headY - 16], [0, headY - 30], [8, headY - 16], [0, headY - 12]], crest, OUT, 0.8);
     } else {
-      D.ell(ctx, -5.2, headY - 1, 4.6, 6.2, '#101408', null);
-      D.ell(ctx, 5.2, headY - 1, 4.6, 6.2, '#101408', null);
-      D.ell(ctx, -6, headY - 3, 1.4, 1.4, '#f2ffe8', null);
-      D.ell(ctx, 4.4, headY - 3, 1.1, 1.1, '#f2ffe8', null);
+      D.ell(ctx, -7.2, headY - 2, 6.6, 8.2, '#f4ffe8', OUT, 0.8);
+      D.ell(ctx, 7.2, headY - 2, 6.6, 8.2, '#f4ffe8', OUT, 0.8);
+      D.ell(ctx, -7.2, headY - 1, 3.8, 5.4, '#102010', null);
+      D.ell(ctx, 7.2, headY - 1, 3.8, 5.4, '#102010', null);
+      D.ell(ctx, -5.6, headY - 3.2, 1.6, 1.7, '#f8fff0', null);
+      D.ell(ctx, 8.6, headY - 3.2, 1.3, 1.4, '#f8fff0', null);
+      D.ell(ctx, 0, headY + 11, 5.4, 2.4, '#102010', null);
+      D.ell(ctx, 0, headY + 10, 4, 0.9, skin, null);
+      D.blob(ctx, [[-8, headY - 16], [0, headY - 30], [8, headY - 16], [0, headY - 12]], crest, OUT, 0.8);
     }
-    // crest / crown
-    D.blob(ctx, [[-6, headY - 12], [0, headY - 22], [6, headY - 12], [0, headY - 10]], crest, OUT, 0.8);
-    D.line(ctx, [[-10, headY - 10], [-14, headY - 18]], crest, 2);
-    D.line(ctx, [[10, headY - 10], [14, headY - 18]], crest, 2);
-    if (att) D.ell(ctx, 22 + reach, -24, 6, 3, glow, null);
+    D.line(ctx, [[-12, headY - 12], [-18, headY - 24]], crest, 2.4);
+    D.line(ctx, [[12, headY - 12], [18, headY - 24]], crest, 2.4);
+    D.line(ctx, [[-6, headY - 18], [-11, headY - 34]], '#2a5a3a', 1.5);
+    D.ell(ctx, -11, headY - 35, 2.2, 2.2, glow, null);
+    D.line(ctx, [[6, headY - 18], [11, headY - 34]], '#2a5a3a', 1.5);
+    D.ell(ctx, 11, headY - 35, 2.2, 2.2, glow, null);
+    if (att) D.ell(ctx, 30 + reach, -10, 7, 3.5, glow, null);
   } else if (key === 'horse') {
     drawHorse(ctx, anim, f, dir);
   } else if (key === 'car') {
@@ -188,40 +198,47 @@ function drawHorse(ctx, anim, f, dir) {
     horseLeg(ctx, -12, -20, -10 + a2 * 0.2, 0, '#5a3418');
     horseLeg(ctx, 14, -20, 16 + a1 * 0.2, 0, '#5a3418');
   } else if (dir === 'up') {
-    // facing away: rump toward camera, head up the screen, tail in front
+    // clearly a horse from behind: wide rump, hanging tail, four legs, neck and ears away
     const a1 = sw * 4, a2 = -sw * 4;
-    horseLeg(ctx, -10, -22, -12, 0, dark);
-    horseLeg(ctx, 10, -22, 12, 0, dark);
-    D.blob(ctx, [[-4, -8], [0, 2], [4, -8], [2, -16], [-2, -16]], mane, OUT, 0.9); // tail
-    D.blob(ctx, [[-14, -14], [-12, -36], [12, -36], [14, -14], [8, -10], [-8, -10]], col, OUT, 1.15);
-    D.blob(ctx, [[-7, -16], [7, -16], [6, -12], [-6, -12]], cream, null);
-    D.blob(ctx, [[-6, -36], [6, -36], [5, -50], [0, -56], [-5, -50]], col, OUT, 0.95); // neck/head away
-    D.blob(ctx, [[-3, -48], [0, -60], [3, -48]], mane, OUT, 0.6);
+    horseLeg(ctx, -11, -20, -13, 0, dark);
+    horseLeg(ctx, 11, -20, 13, 0, dark);
+    D.blob(ctx, [[-16, -12], [-14, -34], [14, -34], [16, -12], [10, -8], [-10, -8]], col, OUT, 1.2);
+    D.blob(ctx, [[-2, -34], [2, -34], [3, -12], [-3, -12]], dark, null);
+    D.blob(ctx, [[-8, -14], [8, -14], [6, -9], [-6, -9]], cream, null);
+    D.blob(ctx, [[-3, -10], [0, 6], [3, -10], [2, -22], [-2, -22]], mane, OUT, 0.95);
+    D.line(ctx, [[0, -8], [0, 5]], '#1a1008', 1.1);
+    D.blob(ctx, [[-6, -34], [6, -34], [5, -52], [0, -60], [-5, -52]], col, OUT, 0.95);
+    D.blob(ctx, [[-2, -48], [0, -64], [2, -48]], mane, OUT, 0.65);
+    D.blob(ctx, [[-3.4, -58], [-2.2, -66], [-0.4, -58]], dark, OUT, 0.5);
+    D.blob(ctx, [[3.4, -58], [2.2, -66], [0.4, -58]], dark, OUT, 0.5);
     D.blob(ctx, [[-8, -28], [8, -28], [7, -20], [-7, -20]], leather, OUT, 0.85);
-    D.rr(ctx, -6, -27, 12, 4, 0.5, '#8a3a1c', null);
-    horseLeg(ctx, -8, -16, -9 + a1 * 0.15, 0, '#5a3418');
-    horseLeg(ctx, 8, -16, 9 + a2 * 0.15, 0, '#5a3418');
+    D.rr(ctx, -6, -27, 12, 5, 0.6, '#8a3a1c', null);
+    D.line(ctx, [[-6, -22], [6, -22]], stitch, 0.8);
+    horseLeg(ctx, -8, -14, -9 + a1 * 0.15, 0, '#5a3418');
+    horseLeg(ctx, 8, -14, 9 + a2 * 0.15, 0, '#5a3418');
   } else {
-    // down / toward camera: head and chest in front, long legs, mane, saddle
+    // toward camera: chest, long face, muzzle, two ears, four legs, saddle
     const a1 = sw * 4, a2 = -sw * 4;
-    horseLeg(ctx, -11, -28, -13 + a1 * 0.1, 0, dark);
-    horseLeg(ctx, 11, -28, 13 + a2 * 0.1, 0, dark);
-    D.blob(ctx, [[-4, -44], [0, -58], [4, -44], [2, -36], [-2, -36]], mane, OUT, 0.85); // tail away
-    D.blob(ctx, [[-14, -38], [-10, -18], [10, -18], [14, -38], [8, -46], [-8, -46]], col, OUT, 1.15);
+    horseLeg(ctx, -11, -26, -13 + a1 * 0.1, 0, dark);
+    horseLeg(ctx, 11, -26, 13 + a2 * 0.1, 0, dark);
+    D.blob(ctx, [[-4, -46], [0, -60], [4, -46], [2, -38], [-2, -38]], mane, OUT, 0.85);
+    D.blob(ctx, [[-15, -36], [-11, -16], [11, -16], [15, -36], [8, -46], [-8, -46]], col, OUT, 1.15);
     D.blob(ctx, [[-7, -22], [7, -22], [6, -16], [-6, -16]], cream, null);
     D.blob(ctx, [[-8, -28], [8, -28], [7, -20], [-7, -20]], leather, OUT, 0.9);
     D.rr(ctx, -6, -27, 12, 4, 0.5, '#8a3a1c', null);
-    // neck + head toward camera
-    D.blob(ctx, [[-6, -20], [6, -20], [7, -8], [0, -2], [-7, -8]], col, OUT, 1);
-    D.blob(ctx, [[-3, -16], [0, -24], [3, -16]], mane, OUT, 0.6);
-    D.ell(ctx, 0, -10, 6.2, 5.4, col, OUT, 0.9);
-    D.ell(ctx, -2.2, -11, 0.9, 0.9, '#1a1008', null);
-    D.ell(ctx, 2.2, -11, 0.9, 0.9, '#1a1008', null);
-    D.ell(ctx, 0, -7, 2.4, 1.6, cream, null);
-    D.blob(ctx, [[-3.2, -16], [-4.2, -22], [-1.4, -16]], dark, OUT, 0.55);
-    D.blob(ctx, [[3.2, -16], [4.2, -22], [1.4, -16]], dark, OUT, 0.55);
-    horseLeg(ctx, -7, -16, -8 + a2 * 0.2, 0, '#5a3418');
-    horseLeg(ctx, 7, -16, 8 + a1 * 0.2, 0, '#5a3418');
+    D.blob(ctx, [[-7, -18], [7, -18], [8, -6], [0, 0], [-8, -6]], col, OUT, 1);
+    D.ell(ctx, 0, -8, 7.2, 6.2, col, OUT, 0.95);
+    D.ell(ctx, -2.6, -10, 1.1, 1.1, '#1a1008', null);
+    D.ell(ctx, 2.6, -10, 1.1, 1.1, '#1a1008', null);
+    D.ell(ctx, -2.8, -10.4, 0.35, 0.35, '#f0e0c8', null);
+    D.ell(ctx, 2.4, -10.4, 0.35, 0.35, '#f0e0c8', null);
+    D.ell(ctx, 0, -4.2, 3.2, 2.2, cream, OUT, 0.5);
+    D.ell(ctx, 0, -3.2, 1.1, 0.7, '#1a1008', null);
+    D.blob(ctx, [[-3.6, -15], [-4.6, -24], [-1.2, -15]], dark, OUT, 0.55);
+    D.blob(ctx, [[3.6, -15], [4.6, -24], [1.2, -15]], dark, OUT, 0.55);
+    D.blob(ctx, [[-2, -16], [0, -26], [2, -16]], mane, OUT, 0.55);
+    horseLeg(ctx, -7, -14, -8 + a2 * 0.2, 0, '#5a3418');
+    horseLeg(ctx, 7, -14, 8 + a1 * 0.2, 0, '#5a3418');
   }
 }
 
@@ -456,6 +473,74 @@ function bakeUfoSpr() {
       D.ell(ctx, 0, -28, 3, 6, 'rgba(160,255,210,0.7)', null);
       D.rr(ctx, -7, -4, 14, 5, 1, '#3a4448', OUT, 0.8);
     });
+    ENV.labScreen = bake(28, 36, 14, 34, (ctx) => {
+      ctx.translate(14, 32);
+      D.rr(ctx, -12, -32, 24, 30, 2, '#2a3238', OUT, 1);
+      D.rr(ctx, -10, -29, 20, 16, 1, '#0a2018', null);
+      ctx.strokeStyle = '#40e0a0'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-4, -24); ctx.lineTo(0, -16); ctx.lineTo(4, -22); ctx.lineTo(8, -14); ctx.stroke();
+      D.ell(ctx, -6, -8, 1.6, 1.6, '#e04040', null);
+      D.ell(ctx, -2, -8, 1.6, 1.6, '#40e080', null);
+      D.ell(ctx, 2, -8, 1.6, 1.6, '#e0d040', null);
+    });
+    ENV.labTank = bake(28, 52, 14, 50, (ctx) => {
+      ctx.translate(14, 48);
+      D.rr(ctx, -11, -46, 22, 46, 6, '#1a2830', OUT, 1);
+      D.rr(ctx, -8, -42, 16, 38, 5, 'rgba(60,200,170,0.4)', null);
+      D.ell(ctx, 0, -28, 5, 10, 'rgba(40,60,50,0.55)', null);
+      D.ell(ctx, -3, -32, 2, 4, 'rgba(180,255,220,0.5)', null);
+      D.rr(ctx, -12, -6, 24, 7, 1, '#3a4448', OUT, 0.8);
+    });
+    ENV.labPillar = bake(16, 40, 8, 38, (ctx) => {
+      ctx.translate(8, 36);
+      D.rr(ctx, -5, -36, 10, 36, 2, '#2a383c', OUT, 0.9);
+      D.rr(ctx, -3, -34, 6, 30, 1, 'rgba(80,230,180,0.45)', null);
+      D.ell(ctx, 0, -36, 6, 3, '#40e0a0', null);
+    });
+    (function bakeMapPieces() {
+      const W = 240, H = 160, [c, x] = mkCanvas(W, H);
+      x.fillStyle = '#0c1814'; x.fillRect(0, 0, W, H);
+      x.strokeStyle = '#1a3a30'; x.lineWidth = 1;
+      for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 30, 0); x.lineTo(i * 30, H); x.stroke(); x.beginPath(); x.moveTo(0, i * 20); x.lineTo(W, i * 20); x.stroke(); }
+      // landmasses
+      x.fillStyle = '#2a6a48';
+      x.beginPath(); x.ellipse(70, 70, 48, 32, -0.3, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(160, 50, 36, 22, 0.2, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(170, 110, 40, 26, -0.1, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#3a8a60';
+      x.beginPath(); x.ellipse(70, 70, 36, 22, -0.3, 0, Math.PI * 2); x.fill();
+      // crashed saucer
+      x.fillStyle = '#c0d0c8'; x.beginPath(); x.ellipse(92, 58, 16, 6, 0.4, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#80f0c0'; x.lineWidth = 1.4; x.stroke();
+      x.fillStyle = '#40c090'; x.beginPath(); x.ellipse(92, 56, 5, 3, 0.4, 0, Math.PI * 2); x.fill();
+      // virus mark
+      x.strokeStyle = '#e04040'; x.lineWidth = 2;
+      x.beginPath(); x.arc(168, 108, 12, 0, Math.PI * 2); x.stroke();
+      for (let a = 0; a < 6; a++) {
+        const ang = a * Math.PI / 3;
+        x.beginPath(); x.moveTo(168 + Math.cos(ang) * 12, 108 + Math.sin(ang) * 12);
+        x.lineTo(168 + Math.cos(ang) * 18, 108 + Math.sin(ang) * 18); x.stroke();
+      }
+      // lab icon
+      x.fillStyle = '#203830'; x.fillRect(28, 112, 28, 22);
+      x.strokeStyle = '#80f0c0'; x.strokeRect(28, 112, 28, 22);
+      x.fillStyle = '#40e0a0'; x.fillRect(32, 116, 8, 5); x.fillRect(44, 116, 8, 5);
+      // circuit traces
+      x.strokeStyle = 'rgba(80,240,180,0.7)'; x.lineWidth = 1.2;
+      x.beginPath(); x.moveTo(92, 58); x.lineTo(120, 80); x.lineTo(168, 108); x.stroke();
+      x.beginPath(); x.moveTo(42, 123); x.lineTo(70, 90); x.lineTo(92, 58); x.stroke();
+      x.fillStyle = 'rgba(200,255,230,0.8)'; x.font = '9px sans-serif';
+      x.fillText('UFO', 104, 48); x.fillText('LAB', 30, 110);
+      ENV.mapFull = c;
+      ENV.mapPiece = [];
+      const cw = W / 3, ch = H / 2;
+      for (let i = 0; i < 6; i++) {
+        const [pc, px] = mkCanvas(cw, ch);
+        const col = i % 3, row = (i / 3) | 0;
+        px.drawImage(c, col * cw, row * ch, cw, ch, 0, 0, cw, ch);
+        ENV.mapPiece[i] = pc;
+      }
+    })();
   };
 })();
 

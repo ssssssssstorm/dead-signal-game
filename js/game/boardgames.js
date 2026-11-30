@@ -144,177 +144,143 @@ function bgRemember(st, mv) {
 function drawChessPiece(ctx, p, cx, cy, ts, white) {
   const k = (p || '').toLowerCase();
   ctx.save();
-  ctx.translate(cx, cy + ts * 0.02);
-  // Design box is 80 units tall; scale so the glyph fills ~80% of the square.
-  const sc = (ts * 0.80) / 80;
+  ctx.translate(cx, cy + ts * 0.01);
+  // Design is 100 units tall (y=-50..+50). Scale so the glyph fills ~82% of the square.
+  const sc = (ts * 0.82) / 100;
   ctx.scale(sc, sc);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const fill = white ? '#f4ead6' : '#1c1612';
-  const stroke = white ? '#2a2218' : '#efe6d4';
-  ctx.lineWidth = 4.4;
-  const paint = () => { ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.stroke(); };
+  const fill = white ? '#f6ead4' : '#222222';
+  const stroke = white ? '#2a2218' : '#e8e0d0';
+  ctx.lineWidth = 5.2;
+  const paint = () => {
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = stroke; ctx.stroke();
+    ctx.fillStyle = fill; ctx.fill();
+  };
   const foot = (w) => {
-    ctx.moveTo(-w, 40); ctx.lineTo(w, 40);
-    ctx.lineTo(w - 1.5, 33); ctx.lineTo(-w + 1.5, 33);
+    ctx.moveTo(-w, 50); ctx.lineTo(w, 50);
+    ctx.lineTo(w - 2, 41); ctx.lineTo(-w + 2, 41);
     ctx.closePath();
   };
-  const collar = (y, w, h) => {
-    ctx.moveTo(-w, y + h); ctx.lineTo(w, y + h);
-    ctx.quadraticCurveTo(w + 1, y, w - 2, y - h * 0.2);
-    ctx.lineTo(-w + 2, y - h * 0.2);
-    ctx.quadraticCurveTo(-w - 1, y, -w, y + h);
+  const collar = (y, w) => {
+    ctx.moveTo(-w, y + 5); ctx.lineTo(w, y + 5);
+    ctx.quadraticCurveTo(w + 1.5, y, w - 2, y - 4);
+    ctx.lineTo(-w + 2, y - 4);
+    ctx.quadraticCurveTo(-w - 1.5, y, -w, y + 5);
     ctx.closePath();
   };
   ctx.beginPath();
   if (k === 'p') {
-    // Staunton pawn: flared base, slim stem, collar, sphere
-    foot(16);
+    // Pawn spans ~98 design units so it fills ~80% of the square like the king
+    foot(22);
     paint();
+    ctx.beginPath(); collar(16, 14); paint();
     ctx.beginPath();
-    collar(14, 9, 4);
-    paint();
-    ctx.beginPath();
-    ctx.moveTo(-4.2, 16); ctx.lineTo(4.2, 16); ctx.lineTo(4.6, 6); ctx.lineTo(-4.6, 6);
+    ctx.moveTo(-6.5, 18); ctx.lineTo(6.5, 18); ctx.lineTo(7, -4); ctx.lineTo(-7, -4);
     ctx.closePath(); paint();
     ctx.beginPath();
-    ctx.arc(0, -2, 9.4, 0, Math.PI * 2);
+    ctx.arc(0, -26, 22, 0, Math.PI * 2);
     paint();
   } else if (k === 'r') {
-    // Crenellated tower
-    foot(20);
+    foot(24);
     paint();
+    ctx.beginPath(); collar(20, 18); paint();
     ctx.beginPath();
-    ctx.moveTo(-13, 33); ctx.lineTo(13, 33); ctx.lineTo(13, -8); ctx.lineTo(-13, -8);
+    ctx.moveTo(-16, 22); ctx.lineTo(16, 22); ctx.lineTo(16, -10); ctx.lineTo(-16, -10);
     ctx.closePath(); paint();
+    const top = -32, mid = -10, tw = 8, gap = 4;
     ctx.beginPath();
-    collar(8, 15, 3.5);
-    paint();
-    // merlons: three battlements, two gaps
-    const top = -22, mid = -8, tw = 6.2, gap = 3.2;
-    const xs = [-13, -13 + tw + gap, -13 + 2 * (tw + gap)];
-    ctx.beginPath();
-    ctx.moveTo(-13, mid);
-    ctx.lineTo(-13, top);
-    ctx.lineTo(-13 + tw, top); ctx.lineTo(-13 + tw, mid + 2);
-    ctx.lineTo(xs[1], mid + 2); ctx.lineTo(xs[1], top);
-    ctx.lineTo(xs[1] + tw, top); ctx.lineTo(xs[1] + tw, mid + 2);
-    ctx.lineTo(xs[2], mid + 2); ctx.lineTo(xs[2], top);
-    ctx.lineTo(13, top); ctx.lineTo(13, mid);
+    ctx.moveTo(-16, mid);
+    ctx.lineTo(-16, top); ctx.lineTo(-16 + tw, top); ctx.lineTo(-16 + tw, mid + 3);
+    ctx.lineTo(-16 + tw + gap, mid + 3); ctx.lineTo(-16 + tw + gap, top);
+    ctx.lineTo(-16 + 2 * tw + gap, top); ctx.lineTo(-16 + 2 * tw + gap, mid + 3);
+    ctx.lineTo(16 - tw, mid + 3); ctx.lineTo(16 - tw, top);
+    ctx.lineTo(16, top); ctx.lineTo(16, mid);
     ctx.closePath(); paint();
   } else if (k === 'n') {
-    // Horse head in profile, facing right
-    foot(18);
+    foot(22);
     paint();
     ctx.beginPath();
-    ctx.moveTo(-12, 33);
-    ctx.lineTo(10, 33);
-    ctx.lineTo(8, 16);
-    ctx.quadraticCurveTo(12, 6, 4, -6);
-    // ear
-    ctx.lineTo(6, -18);
-    ctx.lineTo(1, -26);
-    ctx.lineTo(-2, -16);
-    // mane / crest
-    ctx.lineTo(-8, -28);
-    ctx.lineTo(-16, -18);
-    ctx.quadraticCurveTo(-22, -4, -14, 10);
-    ctx.lineTo(-12, 22);
+    ctx.moveTo(-15, 42);
+    ctx.lineTo(13, 42);
+    ctx.lineTo(10, 18);
+    ctx.quadraticCurveTo(16, 4, 6, -12);
+    ctx.lineTo(8, -28);
+    ctx.lineTo(2, -40);
+    ctx.lineTo(-4, -26);
+    ctx.lineTo(-12, -42);
+    ctx.lineTo(-22, -26);
+    ctx.quadraticCurveTo(-28, -4, -18, 16);
     ctx.closePath(); paint();
-    // muzzle
     ctx.beginPath();
-    ctx.moveTo(4, -6);
-    ctx.quadraticCurveTo(16, -10, 22, -2);
-    ctx.quadraticCurveTo(24, 4, 16, 6);
-    ctx.quadraticCurveTo(10, 2, 4, 2);
+    ctx.moveTo(6, -10);
+    ctx.quadraticCurveTo(22, -16, 30, -4);
+    ctx.quadraticCurveTo(32, 6, 20, 8);
+    ctx.quadraticCurveTo(12, 2, 4, 2);
     ctx.closePath(); paint();
-    // eye
-    ctx.beginPath(); ctx.arc(2, -8, 2.2, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(2, -12, 2.8, 0, Math.PI * 2);
     ctx.fillStyle = stroke; ctx.fill();
-    ctx.beginPath(); ctx.arc(2.6, -8.4, 0.7, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(2.8, -12.6, 0.9, 0, Math.PI * 2);
     ctx.fillStyle = fill; ctx.fill();
   } else if (k === 'b') {
-    // Mitre with a slit and a finial
-    foot(17);
+    foot(21);
     paint();
+    ctx.beginPath(); collar(20, 13); paint();
     ctx.beginPath();
-    collar(16, 10, 3.5);
-    paint();
-    ctx.beginPath();
-    ctx.moveTo(-6, 18); ctx.lineTo(6, 18);
-    ctx.quadraticCurveTo(9, 4, 7, -6);
-    ctx.quadraticCurveTo(10, -18, 0, -30);
-    ctx.quadraticCurveTo(-10, -18, -7, -6);
-    ctx.quadraticCurveTo(-9, 4, -6, 18);
+    ctx.moveTo(-7, 22); ctx.lineTo(7, 22);
+    ctx.quadraticCurveTo(12, 4, 9, -10);
+    ctx.quadraticCurveTo(13, -26, 0, -42);
+    ctx.quadraticCurveTo(-13, -26, -9, -10);
+    ctx.quadraticCurveTo(-12, 4, -7, 22);
     ctx.closePath(); paint();
-    // slit
     ctx.beginPath();
-    ctx.moveTo(0, -24); ctx.lineTo(0, -6);
-    ctx.strokeStyle = stroke; ctx.lineWidth = 3.2; ctx.stroke();
-    ctx.lineWidth = 4.4;
-    // finial
-    ctx.beginPath(); ctx.arc(0, -32, 3.6, 0, Math.PI * 2); paint();
+    ctx.moveTo(0, -34); ctx.lineTo(0, -8);
+    ctx.strokeStyle = stroke; ctx.lineWidth = 4; ctx.stroke();
+    ctx.lineWidth = 5.2;
+    ctx.beginPath(); ctx.arc(0, -44, 4.6, 0, Math.PI * 2); paint();
   } else if (k === 'q') {
-    // Vase body + coronet with five balls
-    foot(19);
+    foot(23);
     paint();
+    ctx.beginPath(); collar(20, 15); paint();
     ctx.beginPath();
-    collar(16, 12, 3.5);
-    paint();
-    ctx.beginPath();
-    ctx.moveTo(-8, 18);
-    ctx.lineTo(8, 18);
-    ctx.quadraticCurveTo(14, 6, 9, -6);
-    ctx.lineTo(14, -10);
-    ctx.lineTo(-14, -10);
-    ctx.lineTo(-9, -6);
-    ctx.quadraticCurveTo(-14, 6, -8, 18);
+    ctx.moveTo(-10, 22); ctx.lineTo(10, 22);
+    ctx.quadraticCurveTo(17, 6, 11, -8);
+    ctx.lineTo(17, -14); ctx.lineTo(-17, -14); ctx.lineTo(-11, -8);
+    ctx.quadraticCurveTo(-17, 6, -10, 22);
     ctx.closePath(); paint();
-    // coronet spikes
-    const pts = [[-16, -10], [-8, -22], [0, -12], [8, -22], [16, -10]];
     ctx.beginPath();
-    ctx.moveTo(-14, -10);
-    ctx.lineTo(-16, -18);
-    ctx.lineTo(-8, -10);
-    ctx.lineTo(-8, -26);
-    ctx.lineTo(0, -10);
-    ctx.lineTo(0, -18);
-    ctx.lineTo(8, -10);
-    ctx.lineTo(8, -26);
-    ctx.lineTo(16, -18);
-    ctx.lineTo(14, -10);
+    ctx.moveTo(-17, -14);
+    ctx.lineTo(-20, -28); ctx.lineTo(-10, -14);
+    ctx.lineTo(-10, -36); ctx.lineTo(0, -14);
+    ctx.lineTo(0, -26); ctx.lineTo(10, -14);
+    ctx.lineTo(10, -36); ctx.lineTo(20, -28);
+    ctx.lineTo(17, -14);
     ctx.closePath(); paint();
-    for (const [x, y] of [[-16, -20], [-8, -28], [0, -20], [8, -28], [16, -20]]) {
-      ctx.beginPath(); ctx.arc(x, y, 3.8, 0, Math.PI * 2); paint();
+    for (const [x, y] of [[-20, -30], [-10, -40], [0, -28], [10, -40], [20, -30]]) {
+      ctx.beginPath(); ctx.arc(x, y, 4.6, 0, Math.PI * 2); paint();
     }
   } else if (k === 'k') {
-    // Taller vase + cross
-    foot(19);
+    foot(23);
     paint();
+    ctx.beginPath(); collar(20, 15); paint();
     ctx.beginPath();
-    collar(16, 12, 3.5);
-    paint();
-    ctx.beginPath();
-    ctx.moveTo(-8, 18);
-    ctx.lineTo(8, 18);
-    ctx.quadraticCurveTo(13, 4, 8, -8);
-    ctx.lineTo(11, -14);
-    ctx.lineTo(-11, -14);
-    ctx.lineTo(-8, -8);
-    ctx.quadraticCurveTo(-13, 4, -8, 18);
+    ctx.moveTo(-10, 22); ctx.lineTo(10, 22);
+    ctx.quadraticCurveTo(16, 4, 10, -10);
+    ctx.lineTo(13, -18); ctx.lineTo(-13, -18); ctx.lineTo(-10, -10);
+    ctx.quadraticCurveTo(-16, 4, -10, 22);
     ctx.closePath(); paint();
-    // cap
     ctx.beginPath();
-    ctx.moveTo(-11, -14); ctx.lineTo(11, -14); ctx.lineTo(9, -20); ctx.lineTo(-9, -20);
+    ctx.moveTo(-13, -18); ctx.lineTo(13, -18); ctx.lineTo(11, -26); ctx.lineTo(-11, -26);
     ctx.closePath(); paint();
-    // cross
     ctx.beginPath();
-    ctx.moveTo(-2.4, -20); ctx.lineTo(2.4, -20); ctx.lineTo(2.4, -28); ctx.lineTo(7.5, -28);
-    ctx.lineTo(7.5, -33); ctx.lineTo(2.4, -33); ctx.lineTo(2.4, -40); ctx.lineTo(-2.4, -40);
-    ctx.lineTo(-2.4, -33); ctx.lineTo(-7.5, -33); ctx.lineTo(-7.5, -28); ctx.lineTo(-2.4, -28);
+    ctx.moveTo(-3.2, -26); ctx.lineTo(3.2, -26); ctx.lineTo(3.2, -36);
+    ctx.lineTo(9.5, -36); ctx.lineTo(9.5, -43); ctx.lineTo(3.2, -43);
+    ctx.lineTo(3.2, -50); ctx.lineTo(-3.2, -50); ctx.lineTo(-3.2, -43);
+    ctx.lineTo(-9.5, -43); ctx.lineTo(-9.5, -36); ctx.lineTo(-3.2, -36);
     ctx.closePath(); paint();
   } else {
-    ctx.arc(0, 0, 18, 0, Math.PI * 2); paint();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2); paint();
   }
   ctx.restore();
 }
@@ -645,8 +611,9 @@ MG.register('bg_rps', {
     const c = ['R', 'P', 'S'][i];
     BGLogic.apply(st.logic, { c });
     if (st.logic.turn === 1 && !BGLogic.status(st.logic).over) {
-      const mv = BGLogic.move(st.logic, 'ai', st.seed + st.logic.moves * 13);
-      if (mv) BGLogic.apply(st.logic, mv);
+      // Live play: uncorrelated random throw (tests still use BGLogic.ai with a seed).
+      const mv = { c: ['R', 'P', 'S'][(Math.random() * 3) | 0] };
+      BGLogic.apply(st.logic, mv);
     }
     st.reveal = 0.15;
     MG.bump(1); bgSyncEnd(st);

@@ -473,9 +473,9 @@ const BGLogic = (() => {
     start() { return { kind: 'bg_rps', score: [0, 0], throws: [null, null], hist: [], turn: 0, moves: 0 }; },
     legal: () => rpsLegal(),
     apply: rpsApply, status: rpsStatus,
-    ai: (st, seed) => ({ c: pick(rand((seed || 4) + st.moves * 19 + (st.turn + 1) * 10007), RPS) }),
-    greedy: (st, seed) => ({ c: pick(rand((seed || 4) + st.moves * 19 + (st.turn + 1) * 10007), RPS) }),
-    random: (st, seed) => ({ c: pick(rand((seed || 4) + st.moves * 19 + (st.turn + 1) * 10007), RPS) })
+    ai: (st, seed) => { const rnd = rand(((seed || 1) * 1664525 + ((st.moves || 0) + 3) * 1013904223 + ((st.hist && st.hist.length) || 0) * 9973) >>> 0 || 1); return { c: pick(rnd, RPS) }; },
+    greedy: (st, seed) => GAMES.bg_rps.ai(st, seed),
+    random: (st, seed) => GAMES.bg_rps.ai(st, (seed || 1) + 7919)
   };
 
 

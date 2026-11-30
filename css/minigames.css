@@ -59,15 +59,16 @@ body.portrait.compact .mg-card{max-width:100%}
 }
 
 /* short landscape: side column for chrome, board uses the height */
-body.short:not(.portrait) #mg{grid-template-columns:minmax(150px,32%) 1fr;grid-template-rows:auto 1fr;border-width:8px}
+body.short:not(.portrait) #mg{grid-template-columns:minmax(168px,26%) 1fr;grid-template-rows:auto auto 1fr;border-width:8px}
 body.short:not(.portrait) #mg .mg-bar{grid-column:1;grid-row:1;flex-direction:column;align-items:stretch;border-bottom:0;border-right:1px solid #6a5030;min-height:0}
 body.short:not(.portrait) #mg .mg-title{white-space:normal;font-size:.8em}
 body.short:not(.portrait) #mg .mg-stat{margin:0;order:0}
 body.short:not(.portrait) #mg .mg-acts{flex-wrap:wrap;justify-content:flex-start}
-body.short:not(.portrait) #mg .mg-rules{grid-column:1;grid-row:2;border-bottom:0;border-right:1px solid #6a5030;align-self:stretch;overflow:auto}
-body.short:not(.portrait) #mg-cv{grid-column:2;grid-row:1 / span 2;height:100%}
+body.short:not(.portrait) #mg .mg-rules{grid-column:1;grid-row:2;border-bottom:0;border-right:1px solid #6a5030;align-self:start;overflow:auto;max-height:none}
+body.short:not(.portrait) #mg #mg-side{grid-column:1;grid-row:3;align-self:stretch;overflow:auto;border-right:1px solid #6a5030}
+body.short:not(.portrait) #mg-cv{grid-column:2;grid-row:1 / span 3;height:100%}
 
-#mg.picking .mg-bar,#mg.picking #mg-cv,#mg.picking .mg-rules{display:none}
+#mg.picking .mg-bar,#mg.picking #mg-cv,#mg.picking .mg-rules,#mg.picking #mg-side{display:none}
 #mg.picking{grid-template-rows:1fr;grid-template-columns:1fr}
 
 .mg-hintbtn{min-height:40px}
@@ -76,3 +77,14 @@ body.short:not(.portrait) #mg-cv{grid-column:2;grid-row:1 / span 2;height:100%}
 #mg.battle .mg-title{white-space:normal;letter-spacing:.04em;line-height:1.15;font-size:.88em;overflow:visible;text-overflow:unset}
 body.portrait #mg.battle .mg-title,body.narrow #mg.battle .mg-title,body.compact #mg.battle .mg-title{font-size:.76em;letter-spacing:.03em}
 #mg.battle .mg-rules{font-size:.8em;padding:.18em .75em .22em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:2.2em}
+
+#mg-side{position:relative;z-index:2;padding:.25em .6em .4em;background:linear-gradient(180deg,rgba(28,22,16,.85),rgba(16,12,10,.8));border-bottom:1px solid rgba(106,80,48,.6);min-height:0;overflow:auto}
+#mg-side.hidden{display:none}
+#mg-inspect{background:rgba(22,16,12,.92);border:1px solid #c4a06a;border-radius:4px;padding:.4em .55em;margin-bottom:.35em;color:#f2e6cf}
+#mg-inspect.hidden{display:none}
+#mg-inspect .mgi-name{color:#e8b45a;font-family:var(--stamp);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:.15em}
+#mg-inspect .mgi-line{font-size:.78em;color:#e6d5b8;line-height:1.35}
+#mg-blog{font-size:.72em;color:#c8b8a0;line-height:1.35;max-height:7.5em;overflow:auto}
+#mg-blog div{border-top:1px solid rgba(106,80,48,.35);padding:.12em 0}
+#mg.battle #mg-side{display:block}
+body.portrait #mg-side,body.narrow #mg-side{padding:.2em .55em .3em}

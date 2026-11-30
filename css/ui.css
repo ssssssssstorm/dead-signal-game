@@ -494,6 +494,7 @@ body.narrow #clock .tools .ibtn{width:2.15em;height:2.15em}
 body.narrow #compass{top:auto;bottom:calc(9.8em + 7.6em);left:auto;right:max(.8em,env(safe-area-inset-right));transform:none}
 body.narrow:not(.touch) #compass{bottom:8em}
 body.narrow #toasts{top:auto;bottom:calc(9.8em + 7.3em + 3.6em);flex-direction:column-reverse}
+body.tiny.narrow #toasts{bottom:calc(9.8em + 9.4em + 3.6em)}
 body.narrow:not(.touch) #toasts{bottom:calc(7.8em + 3.6em)}
 @media (max-width:700px) and (orientation:portrait){
   .logo .l1{font-size:3.8em} .logo .l2{font-size:1.4em} .logo .lbar{width:5.6em} .tune canvas,.tune .freq,.tune .fl{width:13em}
@@ -736,6 +737,14 @@ body.short:not(.portrait) #inv .det .ibtns .btn{min-height:40px;min-width:40px}
 #cardp,#stampp{width:min(36em,96vw);max-height:86vh}
 .colsum{text-align:center;margin:.2em 0 .5em;color:#e8b45a;font-weight:700}
 .cardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;padding:.2em .4em .8em}
+.mapboard{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);gap:3px;max-width:420px;margin:.4em auto 1em;background:#0a1210;border:2px solid #3a6050;padding:4px}
+.mapcell{aspect-ratio:1.5/1;background:#121a18;border:1px dashed #3a5048;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.mapcell.have{border-style:solid;border-color:#40c090;background:#0e1816}
+.mapcell img{width:100%;height:100%;object-fit:fill;image-rendering:auto;display:block}
+.mapempty{color:#6a8078;font:700 14px sans-serif}
+.mapboard.done{gap:0;border-color:#80f0c0;box-shadow:0 0 18px rgba(80,240,180,.35)}
+.mapboard.done .mapcell{border:0}
+
 .cface{display:flex;flex-direction:column;align-items:center;gap:.2em;font-size:.75em}
 .cface.miss{opacity:.55}
 .stampgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.4em,1fr));gap:.28em;padding:.2em .5em .8em;max-height:60vh;overflow:auto}

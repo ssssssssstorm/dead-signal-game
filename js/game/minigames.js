@@ -72,6 +72,7 @@ const MG = {
         </div>
       </div>
       <div class="mg-rules" id="mg-rules"></div>
+      <div id="mg-side" class="hidden"><div id="mg-inspect" class="hidden"></div><div id="mg-blog"></div></div>
       <canvas id="mg-cv"></canvas>
       <div id="mg-picker" class="hidden"><div class="mg-card"><h2 id="mg-pick-h"></h2><p id="mg-pick-p"></p><div class="mg-grid" id="mg-pick-grid"></div><div class="mg-askbtns" style="margin-top:.7em"><button type="button" class="btn" id="mg-pick-no"></button></div></div></div>
       <div id="mg-win" class="hidden"><div class="mg-card"><div class="mg-win-mark" id="mg-win-mark">★</div><h2 id="mg-win-h"></h2><p id="mg-win-p"></p><div class="mg-winbtns"><button type="button" class="btn pri" id="mg-enter"></button><button type="button" class="btn" id="mg-win-close"></button></div></div></div>
@@ -228,6 +229,8 @@ const MG = {
     this.el.querySelector('#mg-ask').classList.add('hidden');
     this.el.querySelector('#mg-hint').classList.add('hidden');
     this.el.classList.toggle('battle', this.isBattle());
+    const side = this.el.querySelector('#mg-side');
+    if (side) side.classList.toggle('hidden', !this.isBattle());
     this.el.classList.toggle('board', this.isBoard() && !this.isBattle());
     const titleKey = this.isBattle() ? 'btTitle' : ((id.indexOf('bg_') === 0 || this.isBoard()) ? id : ('mg_' + id));
     this.el.querySelector('#mg-title').textContent = T(titleKey);
@@ -259,7 +262,7 @@ const MG = {
     if (this.st) {
       this.st.t = (this.st.t || 0) + dt;
       if (this.st.shake) this.st.shake = Math.max(0, this.st.shake - dt * 8);
-      if (this.st.anim) {
+      if (typeof this.st.anim === 'number') {
         this.st.anim -= dt;
         if (this.st.anim <= 0) { this.st.anim = 0; if (this.st.afterAnim) { const f = this.st.afterAnim; this.st.afterAnim = null; f(); } }
       }
