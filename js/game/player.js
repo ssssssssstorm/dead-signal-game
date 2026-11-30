@@ -33,20 +33,29 @@ function nudgeToFree(e, prefer) {
   }
   return false;
 }
+function inWalkBounds(x, y) {
+  const S = G.scene;
+  if (S && S !== WORLD && S.w) return x >= 12 && y >= 12 && x <= S.w - 12 && y <= S.h - 12;
+  return true;
+}
 function clampWalkable(e) {
-  if (!e || G.scene === WORLD) return;
-  const S = G.scene; if (!S || !S.w) return;
-  if (e.x < 8 || e.y < 8 || e.x > S.w - 8 || e.y > S.h - 8 || !boxFree(e.x, e.y)) nudgeToFree(e, sceneMid());
+  if (!e) return;
+  const S = G.scene;
+  if (S && S !== WORLD && S.w) {
+    if (e.x < 8 || e.y < 8 || e.x > S.w - 8 || e.y > S.h - 8 || !boxFree(e.x, e.y)) nudgeToFree(e, sceneMid());
+    return;
+  }
+  if (!boxFree(e.x, e.y)) nudgeToFree(e, { x: e.hx, y: e.hy });
 }
 function nudgeTowardOpen(e, prefer, maxRad) {
   const S = G.scene, mid = prefer || sceneMid() || { x: e.hx, y: e.hy };
-  if (!S || !S.w) return false;
+  if (!S) return false;
   const d0 = Math.hypot(e.x - mid.x, e.y - mid.y);
   const ddx = mid.x - e.x, ddy = mid.y - e.y, len = Math.hypot(ddx, ddy) || 1;
   let lastFree = null;
   for (let t = 6; t <= (maxRad || 96); t += 6) {
     const x = e.x + ddx / len * t, y = e.y + ddy / len * t;
-    if (x < 12 || y < 12 || x > S.w - 12 || y > S.h - 12) break;
+    if (!inWalkBounds(x, y)) break;
     if (boxFree(x, y)) lastFree = { x, y }; else break;
   }
   if (lastFree && Math.hypot(lastFree.x - e.x, lastFree.y - e.y) >= 8) { e.x = lastFree.x; e.y = lastFree.y; return true; }
@@ -56,7 +65,7 @@ function nudgeTowardOpen(e, prefer, maxRad) {
     for (let i = 0; i < n; i++) {
       const a = Math.atan2(ddy, ddx) + i / n * TAU;
       const x = e.x + Math.cos(a) * rad, y = e.y + Math.sin(a) * rad * 0.75;
-      if (x < 12 || y < 12 || x > S.w - 12 || y > S.h - 12 || !boxFree(x, y)) continue;
+      if (!inWalkBounds(x, y) || !boxFree(x, y)) continue;
       const d = Math.hypot(x - mid.x, y - mid.y);
       if (d < bestS - 4) { bestS = d; best = { x, y }; }
     }
@@ -68,17 +77,22 @@ function nudgeTowardOpen(e, prefer, maxRad) {
 function stuckWatch(e, dt, moved) {
   if (!(e.def && e.def.boss)) return;
   const px = e._sx, py = e._sy;
-  if (moved > 0.35 || (px != null && Math.hypot(e.x - px, e.y - py) > 8)) { e.stuckT = 0; e._sx = e.x; e._sy = e.y; return; }
+  if (moved > 0.35 || (px != null && Math.hypot(e.x - px, e.y - py) > 8)) { e.stuckT = 0; e._sx = e.x; e._sy = e.y; e._stuckN = 0; return; }
   e.stuckT = (e.stuckT || 0) + dt;
   if (e.stuckT < 1.5) return;
   e.stuckT = 0; e._sx = e.x; e._sy = e.y;
+  e._stuckN = (e._stuckN || 0) + 1;
   const mid = sceneMid() || { x: e.hx, y: e.hy };
   const p = G.player;
   const aim = p && !p.dead ? { x: (p.x + mid.x) * 0.5, y: (p.y + mid.y) * 0.5 } : mid;
+  const before = { x: e.x, y: e.y };
   nudgeToFree(e, aim);
-  nudgeTowardOpen(e, aim, 96);
-  // re-path through open space / the room centre, then resume chasing
-  e.wp = { x: aim.x, y: aim.y, t: 2.2 };
+  nudgeTowardOpen(e, aim, e._stuckN >= 2 ? 200 : 96);
+  if (Math.hypot(e.x - before.x, e.y - before.y) < 4 && e._stuckN >= 2) {
+    if (inWalkBounds(mid.x, mid.y) && boxFree(mid.x, mid.y)) { e.x = mid.x; e.y = mid.y; }
+    else nudgeToFree(e, mid);
+  }
+  e.wp = { x: aim.x, y: aim.y, t: 2.4 };
   clampWalkable(e);
 }
 function faceTo(e, dx, dy) { if (Math.abs(dx) > Math.abs(dy) * 0.9) { e.dir = 'side'; e.flip = dx < 0; } else e.dir = dy > 0 ? 'down' : 'up'; if (CHARS[e.key].type !== 'h' && Math.abs(dx) > 0.01) e.flip = dx < 0; }

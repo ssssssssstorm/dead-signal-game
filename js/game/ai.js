@@ -107,6 +107,8 @@ function updateEnemy(e, dt, def, p) {
       // flank a little so packs surround the player instead of queueing
       const fl = d0.pack ? ((hash2(e.hx | 0, e.hy | 0, 4) - 0.5) * 50) : 0; const sm = steer(e, ax - dy / d * fl, ay + dx / d * fl, d0.sp * (e.key === 'zombie' && nk > 0.5 ? 1.25 : 1), dt); e.anim = 'walk'; e.run = d0.sp > 45; e.at += dt * (6 + d0.sp * 0.12); if (d0.boss) { stuckWatch(e, dt, sm); clampWalkable(e); } break; }
   }
+  // a chasing boss that is still closing must look like it's walking, not idling in place
+  if (d0.boss && e.atk <= 0 && e.busy <= 0 && e.charge <= 0 && e.state === 'chase' && d > d0.range + 4) e.anim = 'walk';
 }
 // keep enemies from stacking on top of each other
 function separate() { const L = G.ents, P = G.player; for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.kind !== 'enemy' || a.dead) continue;
