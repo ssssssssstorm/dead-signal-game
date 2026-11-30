@@ -578,6 +578,7 @@ body.touch #b-wheel .badge, body.touch #b-skills .badge{transform:scale(.95)}
    v1.7.4 — portrait / short-viewport safe layout (Yandex iframe, Android visualViewport, safe-area)
    ===================================================================================================== */
 body.panel-open #hud{visibility:hidden;pointer-events:none}
+body.panel-open #toasts{visibility:hidden}
 body.dialog-open #touch,body.dialog-open #bottom,body.dialog-open #compass{visibility:hidden;pointer-events:none}
 #dialog{z-index:16;max-width:var(--panel-max-w);width:min(40em,var(--panel-max-w));max-height:min(22em,calc(var(--vvh) - var(--safe-t) - var(--safe-b) - 8.4em));overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;bottom:max(0.7em,var(--safe-b))}
 body.touch #dialog,body.narrow #dialog,body.portrait #dialog,body.short #dialog{bottom:max(0.7em,var(--safe-b));max-height:min(18em,calc(var(--vvh) - var(--safe-t) - var(--safe-b) - 8.6em))}
@@ -716,7 +717,32 @@ body.short #hud-left{max-height:calc(var(--vvh) - var(--hud-b, 5.8em) - 0.5em)}
 body.short:not(.portrait) .grid{grid-template-columns:repeat(auto-fill,minmax(40px,3.2em));width:100%;max-width:none}
 body.short:not(.portrait) .grid .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:40px;min-height:40px;justify-self:stretch}
 body.short:not(.portrait) #inv .inv-main{flex:1 1 auto;min-height:0;overflow:auto}
-body.short:not(.portrait) #inv .det{max-height:40%}
+body.short:not(.portrait) #inv .det{max-height:none;overflow:hidden;flex:0 0 auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:.25em .55em;padding:.32em .6em .36em;transform:none}
+body.short:not(.portrait) #inv .det .big{width:2.5em;height:2.5em;margin:0;align-self:center}
+body.short:not(.portrait) #inv .det h3{font-size:.95em;flex:1;margin:0}
+body.short:not(.portrait) #inv .det .rar,body.short:not(.portrait) #inv .det p,body.short:not(.portrait) #inv .det .row{display:none}
+body.short:not(.portrait) #inv .det .ibtns{flex:1 0 100%;margin:0;margin-top:.05em}
+body.short:not(.portrait) #inv .det .ibtns .btn{min-height:40px;min-width:40px}
 #sink{z-index:37;padding:.28em .55em .35em;background:rgba(12,10,6,.78);border:1px solid #6a5a38;border-radius:.2em}
 #sink .bar{height:.7em}
 #sink span{font-size:.8em;color:#ffe9b0}
+
+/* Stage 2: gender pick, collections, fuel chip */
+#genderp{width:min(28em,94vw)}
+.gpick{display:flex;gap:.8em;justify-content:center;padding:.6em .8em 1em}
+.gopt{flex:1;display:flex;flex-direction:column;align-items:center;gap:.4em;background:rgba(20,16,14,.7);border:1px solid #6a5a48;border-radius:8px;color:#f2e6cf;cursor:pointer;padding:.4em}
+.gopt:hover,.gopt:focus{border-color:#e8b45a;outline:none}
+.gopt canvas{width:8em;height:10em;image-rendering:auto}
+#cardp,#stampp{width:min(36em,96vw);max-height:86vh}
+.colsum{text-align:center;margin:.2em 0 .5em;color:#e8b45a;font-weight:700}
+.cardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;padding:.2em .4em .8em}
+.cface{display:flex;flex-direction:column;align-items:center;gap:.2em;font-size:.75em}
+.cface.miss{opacity:.55}
+.stampgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.4em,1fr));gap:.28em;padding:.2em .5em .8em;max-height:60vh;overflow:auto}
+.stampgrid canvas{width:100%;height:auto;background:#1a1614;border-radius:2px}
+.colbtns{display:flex;flex-wrap:wrap;gap:.35em;margin:.35em 0}
+.fuelchip{position:absolute;left:50%;top:calc(var(--vv-top,0px) + 2.4em);transform:translateX(-50%);z-index:30;background:rgba(18,15,13,.82);border:1px solid #6a5a48;border-radius:4px;padding:.15em .45em .2em;min-width:7em;pointer-events:none}
+.fuelchip i{display:block;height:.35em;background:#e8b45a;width:0;margin-bottom:.15em}
+.fuelchip span{font-size:.7em;color:#f2e6cf}
+body.short .fuelchip{top:calc(var(--vv-top,0px) + 1.6em)}
+body.short:not(.portrait) .colbtns .btn{min-height:40px}

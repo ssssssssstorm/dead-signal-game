@@ -5,9 +5,9 @@
 // tool: usable held item (rod, watering can, feed), stack: max per slot (default 99), q: can be asked for in "bring" quests.
 const RARITY = [
   { id: 0, col: '#a7a39a', ru: 'Частый', rau: 'Частый', en: 'Common' },
-  { id: 1, col: '#6cc04a', ru: 'Средний', rau: 'Средний', en: 'Uncommon' },
-  { id: 2, col: '#4aa2f0', ru: 'Редкий', rau: 'Редкий', en: 'Rare' },
-  { id: 3, col: '#f2a83a', ru: 'Очень редкий', rau: 'Очень редкий', en: 'Very rare' },
+  { id: 1, col: '#6cc04a', ru: 'Редкий', rau: 'Редкий', en: 'Rare' },
+  { id: 2, col: '#4aa2f0', ru: 'Очень редкий', rau: 'Очень редкий', en: 'Very rare' },
+  { id: 3, col: '#f2a83a', ru: 'Легендарный', rau: 'Легендарный', en: 'Legendary' },
 ];
 const ITEMS = {
   // ---- common: junk, sells for a few coins

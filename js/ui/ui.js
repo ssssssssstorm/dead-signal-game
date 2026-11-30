@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.8.0';
+const GAME_VER = 'v1.9.0';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -162,7 +162,7 @@ const UI = {
   setMusic(m) { UI.musicOn = !!m; try { localStorage.setItem('ds_music', UI.musicOn ? '1' : '0'); } catch (e) {} applyAudioState(); if (typeof saveSoon === 'function') saveSoon(); if (G.uiOpen === 'settings') UI.renderSettings(); },
   openMenu() { G.uiOpen = 'menu'; G.started = false; UI.$('#menu').classList.add('open'); document.body.classList.add('hud-off'); UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start');
     UI.$('#menu .mstat').innerHTML = G.killsTotal ? `${SVG.skull}<span>${T('kills')}: <b>${G.killsTotal}</b></span>` : ''; PLATFORM.gameplayStop(); },
-  startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => UI.welcome()); saveSoon(); },
+  startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => { if (G.uiOpen === 'gender') return; UI.welcome(); }); saveSoon(); },
   welcome() { UI.openModal('welcome'); ev('paper'); },
   syncChrome() { const open = !!(G.uiOpen && G.uiOpen !== 'menu'); document.body.classList.toggle('panel-open', open); document.body.classList.toggle('dialog-open', !!G.dialog); UI.measureHud(); },
   openModal(name) { UI.root.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); const m = UI.$('#m-' + name); if (!m) return; m.classList.add('open'); G.uiOpen = name; UI.renderPanel(name); if (typeof PLATFORM !== 'undefined') PLATFORM.gameplayStop(); UI.syncChrome(); if (typeof applyAudioState === 'function') applyAudioState(); },
@@ -329,7 +329,7 @@ const UI = {
   hideDeath() { UI.$('#death').classList.remove('open'); if (G.uiOpen === 'death') G.uiOpen = null; PLATFORM.gameplayStart(); UI.syncChrome(); },
   // ---------- bestiary ----------
   renderBestiary() { const b = UI.$('#best .pbody'); UI.root.querySelectorAll('[data-bt]').forEach(t => t.classList.toggle('on', t.dataset.bt === UI.btab));
-    const groups = { chars: ['player', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat'], monsters: ['boss', 'zombie', 'mutant', 'mutdog'] };
+    const groups = { chars: ['player', 'playerF', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB', 'military'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat', 'horse'], monsters: ['boss', 'zombie', 'mutant', 'mutdog', 'skeleton', 'gargoyle', 'ghoul', 'leshy', 'dino', 'robot', 'alien', 'alien2', 'alien3'] };
     if (UI.btab === 'items') { b.innerHTML = [3, 2, 1, 0].map(r => `<div class="rsec"><h4 style="color:${RARITY[r].col}">${NM(RARITY[r])}<i></i></h4><div class="icons">${Object.keys(ITEMS).filter(id => ITEMS[id].r === r).map(id => `<div class="it">${UI.slotHTML(id, 1)}<span>${NM(ITEMS[id])}</span><em>${ITEMS[id].p} ¢</em></div>`).join('')}</div></div>`).join(''); UI.bcards = []; return; }
     const keys = groups[UI.btab]; const sub = (k) => { const d = ENEMY[k]; if (k === 'cow' || k === 'dog' || k === 'cat') return LANG === 'ru' ? 'ферма · питомец' : 'farm · pet'; if (!d) return LANG === 'ru' ? 'нейтральный' : 'neutral'; return `HP ${d.hp} · ${T('dmg')} ${d.dmg}`; };
     b.innerHTML = `<div class="cards">${keys.map(k => `<div class="card ${k === 'boss' ? 'boss' : ''}"><canvas width="${k === 'boss' ? 480 : 240}" height="${k === 'boss' ? 480 : 240}" data-k="${k}"></canvas><b>${LANG === 'ru' ? CHARS[k].name[0] : CHARS[k].name[1]}</b><small>${sub(k)}</small></div>`).join('')}</div>`;

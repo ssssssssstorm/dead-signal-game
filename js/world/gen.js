@@ -84,6 +84,19 @@ function isSwamp(x, y) {
   if (waterV(x, y) > 0 || roadDist(x, y) <= ROAD_HW + 8) return false;
   return !!swampAt(x, y);
 }
+function swampNear(x, y, pad = 16) {
+  if (G && G.scene && G.scene !== WORLD) return false;
+  const ss = typeof starterSwamp === 'function' ? starterSwamp() : null;
+  if (ss && Math.hypot(x - ss.x, (y - ss.y) * 1.12) < ss.rad + pad) return true;
+  if (typeof SWCACHE === 'undefined') return !!isSwamp(x, y);
+  const cx = Math.floor(x / CS), cy = Math.floor(y / CS);
+  for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+    const key = i + ',' + j; let s = SWCACHE.get(key);
+    if (s === undefined) { s = swampCenter(i, j) || null; SWCACHE.set(key, s); }
+    if (s && Math.hypot(x - s.x, (y - s.y) * 1.12) < s.rad + pad) return true;
+  }
+  return false;
+}
 
 // ---------- biomes ----------
 function biome(x, y) {
@@ -244,7 +257,7 @@ function scatter(grid, k, x0, y0, x1, y1, fn) {
   }
 }
 function treesIn(x0, y0, x1, y1, out) {
-  scatter(30, 20, x0, y0, x1, y1, (x, y, h1, h2) => { const b = biome(x, y); const p = 0.025 + b.forest * 0.62 * (1 - b.rocky * 0.6); if (h1 > p) return; if (blocked(x, y, 4)) return;
+  scatter(30, 20, x0, y0, x1, y1, (x, y, h1, h2) => { const b = biome(x, y); const p = 0.025 + b.forest * 0.62 * (1 - b.rocky * 0.6); if (h1 > p) return; if (blocked(x, y, 4) || (typeof swampNear === 'function' && swampNear(x, y, 22))) return;
     const pine = h2 < (b.t > 0.5 ? 0.8 : b.autumn > 0.5 ? 0.25 : 0.5); out.push({ kind: pine ? 'pine' : 'leaf', i: (h2 * 997 | 0) % 5, x, y }); });
 }
 

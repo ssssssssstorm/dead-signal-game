@@ -155,7 +155,7 @@ const SHUM = { tip: null };
     const ca = Math.cos(a), sa = Math.sin(a), T = (d, n = 0) => [g[0] + ca * d * ls - sa * n, g[1] + sa * d * ls + ca * n];
     X.save(); X.translate(g[0], g[1]);
     let tip = null;
-    if (kind === 'bat' || kind === 'spikebat' || kind === 'pistol' || kind === 'rifle' || kind === 'goldrifle') { X.rotate(a); X.scale(ls, 1); drawWeapon(X, kind, 0, 0, 0, 1); X.restore(); tip = T(kind === 'pistol' ? 5.8 : kind.endsWith('rifle') ? 13.6 : 12.4);
+    if (kind === 'bat' || kind === 'spikebat' || kind === 'pistol' || kind === 'rifle' || kind === 'goldrifle' || kind === 'rustknife' || kind === 'magicsword' || kind === 'cardblade' || kind === 'staff' || kind === 'shortbow' || kind === 'hunterbow' || kind === 'magicbow') { X.rotate(a); X.scale(ls, 1); drawWeapon(X, kind, 0, 0, 0, 1); X.restore(); tip = T(kind === 'pistol' || kind === 'rustknife' ? 5.8 : (kind.endsWith('rifle') || kind === 'staff' || kind.indexOf('bow') >= 0) ? 13.6 : 12.4);
       if (o.flash) { const f = T(kind === 'pistol' ? 7.2 : 15.2); star(X, f[0], f[1], 3.4, 'rgba(255,170,60,0.9)'); star(X, f[0], f[1], 2.2, '#ffe890'); D.ell(X, f[0], f[1], 1.0, 1.0, '#fffdf0', null); }
       return tip; }
     if (kind === 'rod') { X.rotate(a); X.scale(ls, 1); D.line(X, [[-2.2, 0], [2.4, 0]], OUT, 1.9); D.line(X, [[-2.2, 0], [2.4, 0]], '#c89858', 1.2); D.line(X, [[2.4, 0], [22, 0]], OUT, 1.0); D.line(X, [[2.4, 0], [22, 0]], '#8a5a30', 0.55); D.ell(X, 0.6, 1.2, 1.0, 1.0, '#9aa0a6', OUT, 0.5); D.ell(X, 22, 0, 0.45, 0.45, '#e8c080', OUT, 0.3); X.restore(); return T(22); }

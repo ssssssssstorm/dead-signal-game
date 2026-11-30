@@ -5,7 +5,7 @@ const ckey = (cx, cy) => cx + ',' + cy;
 function getChunk(cx, cy) { return CH.map.get(ckey(cx, cy)); }
 function chunkAt(x, y) { return CH.map.get(ckey(Math.floor(x / CS), Math.floor(y / CS))); }
 function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); CH.map.set(k, c); } c.used = performance.now(); return c; }
-function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof SWCACHE !== "undefined") SWCACHE.clear(); if (WG) { WG.starterLair = undefined; WG.starterSwamp = undefined; } if (typeof ambReset === "function") ambReset(); }
+function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof SWCACHE !== "undefined") SWCACHE.clear(); if (WG) { WG.starterLair = undefined; WG.starterSwamp = undefined; WG.s2 = null; } if (typeof ambReset === "function") ambReset(); }
 // world collision: unknown (not generated) chunks are solid so nothing walks off the generated area
 function worldSolid(x, y) { const c = chunkAt(x, y); if (!c) return true; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] !== 0; }
 function worldWater(x, y) { const c = chunkAt(x, y); if (!c) return false; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] === 2; }
@@ -40,7 +40,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   scatter(66, 40, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.14) return; if (blocked(x, y, 2)) return; prop(ENV.bushes[(h2 * 3) | 0], x, y, { r: 6, sway: 0.4, berry: h2 > 0.33 && h2 < 0.66 }); });
   scatter(150, 50, X0 - M, Y0 - M, X0 + CS + M, Y0 + CS + M, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > 0.05 + b.forest * 0.3) return; if (blocked(x, y, 6)) return; if (h2 < 0.6) prop(ENV.stump, x, y, { r: 6 }); else prop(ENV.log, x, y, { rect: [-15, -6, 30, 6] }); });
   // ---- non-colliding decor (anchor inside only)
-  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8) || (typeof isSwamp === 'function' && isSwamp(x, y)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; const b = biome(x, y);
+  scatter(22, 60, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.42) return; if (blocked(x, y, -8) || (typeof swampNear === 'function' && swampNear(x, y, 18)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; const b = biome(x, y);
     if (h2 < 0.42) prop(ENV.tufts[(h2 * 11.9) | 0 % 5], x, y, { shadow: 0, sway: 1.4, k: 'tuft' });
     else if (h2 < 0.6 && b.forest < 0.6) prop(ENV.flowers[((h2 - 0.42) * 33) | 0 % 6], x, y, { shadow: 0, sway: 0.6, k: 'tuft' });
     else if (h2 < 0.82) prop(ENV.tallGrass[((h2 - 0.6) * 13.6) | 0 % 3], x, y, { shadow: 0, sway: 1.2, k: 'tuft' });
@@ -48,7 +48,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   // ---- mushrooms (pickable, forest)
   scatter(84, 70, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const b = biome(x, y); if (h1 > b.forest * 0.3) return; if (blocked(x, y, 0)) return; const id = 'm' + Math.round(x) + '_' + Math.round(y); const o = prop(ENV.mush[h2 < 0.5 ? 0 : 1], x, y, { shadow: 0, mush: id }); c.inter.push({ k: 'mush', id, o, x, y, lab: 'pick' }); });
   // ---- shore: reeds, lilies, ripples
-  scatter(28, 81, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (!(typeof isSwamp === 'function' && isSwamp(x, y)) || h1 > 0.65) return; if (ENV.reeds) prop(ENV.reeds[(h2 * 3) | 0], x, y, { shadow: 2, sway: 1 }); });
+  // reeds stay out of bogs (the pool painter already draws a short rim); do not plant tall grass props on the edge
   scatter(15, 80, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const v = wAt(x, y); if (v < -0.022 || v > 0.006 || h1 > 0.55) return; if (roadDist(x, y) < ROAD_HW + 14) return; prop(ENV.reeds[(h2 * 3) | 0], x, y + 4, { shadow: 0, sway: 1 }); });
   scatter(44, 90, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (wAt(x, y) < 0.03 || h1 > 0.35) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.lilies.push({ x, y, i: (h2 * 4) | 0, ph: h1 * 40 }); });
   scatter(34, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.012) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
@@ -85,7 +85,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     scatter(120, 330, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.3 || roadDist(x, y) > ROAD_HW - 8 || waterRaw(x, y) > -0.05) return; c.puddles.push({ x, y, rx: 5 + h2 * 9, ry: 2.6 + h2 * 4, road: 1, ph: h1 * 40 }); });
     scatter(170, 340, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.12 || blocked(x, y, 4)) return; const b = biome(x, y); if (b.forest > 0.6) return; c.puddles.push({ x, y, rx: 9 + h2 * 10, ry: 4.5 + h2 * 4, ph: h1 * 40 }); });
     // extra wildflowers in meadows
-    scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
+    scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || (typeof swampNear === 'function' && swampNear(x, y, 16)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
   for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
   // ---- sites (this chunk + neighbours for collision)
@@ -98,6 +98,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     prop(ENV.crate, TW.x + 60, TW.y + 10, { rect: [-6, -6, 12, 6] }); const tch = prop(ENV.chest, TW.x + 62, TW.y + 40, { rect: [-8, -8, 16, 8], chestId: 'towercache' }); inter({ k: 'loot', id: 'towercache', table: 'cave', camp: 1, x: TW.x + 62, y: TW.y + 48, lab: 'open', n: 4, chest: tch || 1 }); prop(ENV.barrel, TW.x - 58, TW.y + 14, { r: 5 }); }
   // ---- wild spawns
   wildSpawns(c, r, inC);
+  if (typeof placeStage2 === 'function') placeStage2(c);
   // ---- ground
   paintChunk(c);
   c.ms = Math.round(performance.now() - t0);
@@ -229,10 +230,10 @@ function wildSpawns(c, r, inC) {
     if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 360) continue;
     if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 420) continue;
     const b = biome(x, y), u = r(), nearRoad = roadDist(x, y) < 200; let pack = [];
-    if (nearRoad && u < 0.35) pack = r() < 0.5 ? ['bandit', 'bandit'] : ['zombie', 'zombie', 'zombie'];
-    else if (b.forest > 0.5) pack = u < 0.3 ? ['wolf', 'wolf', 'wolf'] : u < 0.48 ? ['bear'] : u < 0.62 ? ['boar'] : u < 0.8 ? ['zombie', 'zombie'] : ['tiger'];
-    else if (b.rocky > 0.4) pack = u < 0.35 ? ['mutdog'] : u < 0.6 ? ['tiger'] : u < 0.8 ? ['mutant'] : ['wolf', 'wolf'];
-    else pack = u < 0.3 ? ['boar'] : u < 0.55 ? ['zombie', 'zombie'] : u < 0.7 ? ['wolf', 'wolf'] : u < 0.82 ? ['bandit'] : [];
+    if (nearRoad && u < 0.35) pack = r() < 0.28 ? ['military', 'military'] : r() < 0.55 ? ['bandit', 'bandit'] : ['zombie', 'zombie', 'zombie'];
+    else if (b.forest > 0.5) pack = u < 0.22 ? ['wolf', 'wolf', 'wolf'] : u < 0.36 ? ['bear'] : u < 0.46 ? ['boar'] : u < 0.58 ? ['leshy'] : u < 0.72 ? ['zombie', 'zombie'] : u < 0.86 ? ['skeleton', 'skeleton'] : ['tiger'];
+    else if (b.rocky > 0.4) pack = u < 0.22 ? ['mutdog'] : u < 0.4 ? ['tiger'] : u < 0.55 ? ['mutant'] : u < 0.7 ? ['gargoyle'] : u < 0.82 ? ['dino'] : ['wolf', 'wolf'];
+    else pack = u < 0.22 ? ['boar'] : u < 0.4 ? ['zombie', 'zombie'] : u < 0.52 ? ['ghoul'] : u < 0.64 ? ['skeleton'] : u < 0.74 ? ['wolf', 'wolf'] : u < 0.82 ? ['robot'] : u < 0.9 ? ['bandit'] : [];
     pack.forEach((key, m) => c.spawns.push({ key, x: x + (m % 2) * 26 - 13, y: y + Math.floor(m / 2) * 22, kind: 'enemy', wander: 70, id: c.cx + '_' + c.cy + '_' + k + '_' + m }));
   }
 }

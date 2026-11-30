@@ -48,7 +48,7 @@ function paintChunk(c) {
   // 5) grass blades, batched by colour
   const blades = [['rgba(110,140,64,0.55)', []], ['rgba(28,44,22,0.5)', []], ['rgba(140,150,80,0.45)', []], ['rgba(60,90,40,0.6)', []]];
   const nearRoad = roadDist(X0 + CS / 2, Y0 + CS / 2) < CS;
-  for (let i = 0; i < 4200; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS; if (!land(x, y, -0.02)) continue; if (typeof isSwamp === 'function' && isSwamp(x, y)) continue; if (nearRoad && roadDist(x, y) < ROAD_HW + 4) continue; if (c.noGrass && c.noGrass(x, y)) continue; if (c.puddles && c.puddles.length && c.puddles.some(q => Math.abs(x - q.x) < q.rx + 2 && Math.abs(y - q.y) < q.ry + 2)) continue;
+  for (let i = 0; i < 4200; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS; if (!land(x, y, -0.02)) continue; if (typeof swampNear === 'function' ? swampNear(x, y, 14) : (typeof isSwamp === 'function' && isSwamp(x, y))) continue; if (nearRoad && roadDist(x, y) < ROAD_HW + 4) continue; if (c.noGrass && c.noGrass(x, y)) continue; if (c.puddles && c.puddles.length && c.puddles.some(q => Math.abs(x - q.x) < q.rx + 2 && Math.abs(y - q.y) < q.ry + 2)) continue;
     const n = vnoise(x / 30, y / 30, 9); if (r() > 0.35 + n * 0.8) continue; const b = blades[r() < 0.5 ? (n > 0.5 ? 0 : 3) : (r() < 0.6 ? 1 : 2)][1]; const h = r.range(1.5, 3.5), lean = r.range(-1.2, 1.2); b.push(x, y, x + lean, y - h); }
   ctx.lineCap = 'round'; ctx.lineWidth = 0.7; for (const [cl, arr] of blades) { ctx.beginPath(); for (let i = 0; i < arr.length; i += 4) { ctx.moveTo(arr[i], arr[i + 1]); ctx.lineTo(arr[i + 2], arr[i + 3]); } ctx.strokeStyle = cl; ctx.stroke(); }
   // 6) flower clusters

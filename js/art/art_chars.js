@@ -30,7 +30,24 @@ function drawWeapon(ctx, kind, x, y, ang, sc = 1) {
     D.blob(ctx, [[-5.5, -1.2], [-1.6, -1.4], [-1.6, 0.8], [-5.5, 2.4]], w2, OUT, 0.8); D.blob(ctx, [[4, 0.3], [6, 0.3], [5.4, 3.6], [4, 3.6]], m, OUT, 0.8);
     D.line(ctx, [[-1, -1], [12.5, -0.8]], 'rgba(255,255,255,0.35)', 0.5); }
   else if (kind === 'claw') { for (let i = -1; i <= 1; i++) D.line(ctx, [[0, i * 1.2], [3.5, i * 1.8 - 0.5], [5, i * 2.2 + 0.6]], '#e8dcc0', 0.8); }
-  else if (kind === 'knife') { D.blob(ctx, [[0, -0.6], [2, -0.6], [6.5, -0.2], [2, 0.8], [0, 0.6]], '#c8ccd2', OUT, 0.8); D.rr(ctx, -2, -0.8, 2.4, 1.6, 0.5, '#3a2a22', null); }
+  else if (kind === 'knife' || kind === 'rustknife') { D.blob(ctx, [[0, -0.6], [2, -0.6], [6.5, -0.2], [2, 0.8], [0, 0.6]], kind === 'rustknife' ? '#8a6a40' : '#c8ccd2', OUT, 0.8); D.rr(ctx, -2, -0.8, 2.4, 1.6, 0.5, '#3a2a22', null); }
+  else if (kind === 'magicsword' || kind === 'cardblade') {
+    const blade = kind === 'cardblade' ? '#d8c060' : '#c8e8ff', hilt = kind === 'cardblade' ? '#6a2a2a' : '#6a50c0';
+    D.blob(ctx, [[-1, -1], [2, -0.7], [13, -0.15], [14.2, 0], [13, 0.15], [2, 0.7], [-1, 1]], blade, OUT, 0.8);
+    D.line(ctx, [[2, -0.15], [12.5, 0]], 'rgba(255,255,255,0.7)', 0.5);
+    D.rr(ctx, -2.2, -1.6, 3.2, 3.2, 0.5, hilt, OUT, 0.7);
+    if (kind === 'cardblade') { D.line(ctx, [[3, -2.2], [8, 2.2]], '#8a2020', 0.7); D.line(ctx, [[3, 2.2], [8, -2.2]], '#8a2020', 0.7); }
+  }
+  else if (kind === 'staff') {
+    D.line(ctx, [[-2, 0], [14, 0]], '#6a4a28', 2.2); D.line(ctx, [[-2, 0], [14, 0]], '#8a6a40', 1.2);
+    D.ell(ctx, 14.4, 0, 2.4, 2.4, '#80e0ff', OUT, 0.8); D.ell(ctx, 14.4, 0, 1.2, 1.2, '#fff8e0', null);
+  }
+  else if (kind === 'shortbow' || kind === 'hunterbow' || kind === 'magicbow') {
+    const col = kind === 'magicbow' ? '#6a50c0' : kind === 'hunterbow' ? '#5a3a20' : '#8a6238';
+    D.line(ctx, [[1, -6], [0, 0], [1, 6]], col, 1.6);
+    D.line(ctx, [[1, -6], [8, 0], [1, 6]], 'rgba(230,220,200,0.85)', 0.6);
+    if (kind === 'magicbow') D.ell(ctx, 8, 0, 1.2, 1.2, '#80e0ff', null);
+  }
   ctx.restore();
 }
 
@@ -41,7 +58,7 @@ function human(ctx, c, dir, anim, f) {
   const walking = anim === 'walk', att = anim === 'attack' ? f : -1, sit = anim === 'sit';
   let bob = walking ? -Math.abs(Math.sin(p)) * 0.9 + 0.3 : (anim === 'idle' || sit ? Math.sin(p) * 0.35 : 0);
   if (k === 'zombie' && walking) bob = -Math.abs(Math.sin(p)) * 0.5;
-  const sc = c.scale || 1;
+  const sc = c.scale || 1, fem = c.sex === 'f';
   ctx.save(); ctx.scale(sc, sc);
   const skin = c.skin, top = c.top, pants = c.pants, boots = c.boots || '#2e2620';
   const hipY = sit ? -5 : -9, shY = (sit ? -14 : -18) + bob, headY = (sit ? -19.5 : -23.6) + bob;
@@ -69,8 +86,10 @@ function human(ctx, c, dir, anim, f) {
     // backpack
     if (c.pack) part(ctx, rrP(ctx, -6.4, shY + 0.5, 4, 8, 1.6), c.pack, -6.4, shY, 4, 8);
     // torso
-    const tw = hunch ? 4.6 : 3.6;
-    const torso = hunch ? [[-tw, shY + 1], [tw - 0.5, shY - 0.6], [tw + 1, shY + 4], [3.2, hipY + 0.5], [-3.6, hipY + 0.5]] : [[-tw + lean, shY], [tw + lean, shY], [3.2, hipY + 0.8], [-3.4, hipY + 0.8]];
+    const tw = hunch ? 4.6 : (fem ? 3.15 : 3.6);
+    const hw = fem ? 3.8 : 3.2;
+    const torso = hunch ? [[-tw, shY + 1], [tw - 0.5, shY - 0.6], [tw + 1, shY + 4], [3.2, hipY + 0.5], [-3.6, hipY + 0.5]] : [[-tw + lean, shY], [tw + lean, shY], [hw, hipY + 0.8], [-hw - 0.2, hipY + 0.8]];
+    if (fem && !hunch) { /* slight chest on the side view */ }
     part(ctx, spoly(ctx, torso), top, -tw, shY, tw * 2, hipY - shY + 1, 1.1);
     if (c.top2) { D.line(ctx, [[2.2 + lean, shY + 1], [2.4, hipY]], c.top2, 0.8); }
     D.line(ctx, [[-3.2, hipY], [3.2, hipY]], c.belt || shade(pants, -0.4), 1.1, 'butt');
@@ -150,9 +169,14 @@ function human(ctx, c, dir, anim, f) {
   if (!front && c.pack) { /* drawn after torso */ }
   if (front && c.pack) { D.rr(ctx, -5.6, shY + 0.6, 1.2, 6, 0.5, shade(c.pack, -0.2), OUT, 0.6); D.rr(ctx, 4.4, shY + 0.6, 1.2, 6, 0.5, shade(c.pack, -0.2), OUT, 0.6); }
   // torso
-  const tw = hunch ? 6.4 : 5;
-  const torso = hunch ? [[-tw, shY + 0.5], [-2, shY - 1.5], [2, shY - 1.5], [tw, shY + 0.5], [4.8, hipY + 0.8], [-4.8, hipY + 0.8]] : [[-tw, shY + 0.2], [-3.4, shY - 0.6], [3.4, shY - 0.6], [tw, shY + 0.2], [4.4, hipY + 0.9], [-4.4, hipY + 0.9]];
+  const tw = hunch ? 6.4 : (fem ? 4.5 : 5);
+  const hw = fem ? 5.0 : 4.4;
+  const torso = hunch ? [[-tw, shY + 0.5], [-2, shY - 1.5], [2, shY - 1.5], [tw, shY + 0.5], [4.8, hipY + 0.8], [-4.8, hipY + 0.8]] : [[-tw, shY + 0.2], [-3.2, shY - 0.6], [3.2, shY - 0.6], [tw, shY + 0.2], [hw, hipY + 0.9], [-hw, hipY + 0.9]];
   part(ctx, spoly(ctx, torso), top, -tw, shY - 1, tw * 2, hipY - shY + 2, 1.1);
+  if (fem && front && !hunch) {
+    D.ell(ctx, -2.15, shY + 3.1, 1.85, 1.55, shade(top, 0.08), null);
+    D.ell(ctx, 2.15, shY + 3.1, 1.85, 1.55, shade(top, 0.08), null);
+  }
   if (front) {
     if (c.top2) { D.line(ctx, [[0, shY + 0.5], [0, hipY]], c.top2, 0.9); D.line(ctx, [[-2.6, shY - 0.2], [0, shY + 2.2], [2.6, shY - 0.2]], shade(top, -0.3), 0.8); }
     if (c.vest) { part(ctx, spoly(ctx, [[-4.6, shY + 1], [-1.2, shY + 0.3], [-1.6, hipY - 0.4], [-4.2, hipY - 0.4]]), c.vest, -5, shY, 4, 9); part(ctx, spoly(ctx, [[4.6, shY + 1], [1.2, shY + 0.3], [1.6, hipY - 0.4], [4.2, hipY - 0.4]]), c.vest, 1, shY, 4, 9); }
@@ -199,6 +223,7 @@ function hatFB(ctx, c, front, hy, hr) {
   if (c.hat === 'beanie') { part(ctx, spoly(ctx, [[-hr - 0.3, hy - 0.6], [-hr + 0.2, hy - 4], [0, hy - hr - 1.4], [hr - 0.2, hy - 4], [hr + 0.3, hy - 0.6]]), col, -hr, hy - hr - 1, hr * 2, hr); D.rr(ctx, -hr - 0.3, hy - 1.8, hr * 2 + 0.6, 1.8, 0.8, shade(col, -0.15), OUT, 0.8); }
   if (c.hat === 'wide') { D.ell(ctx, 0, hy - 2.2, hr + 3.2, 2.6, shade(col, -0.1), OUT, 1); part(ctx, spoly(ctx, [[-hr + 0.6, hy - 2], [-hr + 1.2, hy - 5.6], [0, hy - 6.8], [hr - 1.2, hy - 5.6], [hr - 0.6, hy - 2]]), col, -hr, hy - 7, hr * 2, 5); D.line(ctx, [[-hr + 0.8, hy - 2.8], [hr - 0.8, hy - 2.8]], '#6a3a20', 0.9); }
   if (c.hat === 'bandana') { part(ctx, spoly(ctx, [[-hr - 0.2, hy - 1], [-hr + 0.4, hy - 3.8], [0, hy - hr - 0.8], [hr - 0.4, hy - 3.8], [hr + 0.2, hy - 1]]), col, -hr, hy - hr, hr * 2, hr); if (!front) D.line(ctx, [[0.5, hy - 1], [1.6, hy + 2.5]], col, 1); }
+  if (c.hat === 'helmet') { part(ctx, spoly(ctx, [[-hr - 0.4, hy + 0.4], [-hr - 0.2, hy - 3.4], [0, hy - hr - 1.2], [hr + 0.2, hy - 3.4], [hr + 0.4, hy + 0.4]]), col, -hr, hy - hr, hr * 2, hr + 2); D.rr(ctx, -hr - 0.8, hy + 0.1, hr * 2 + 1.6, 1.4, 0.4, shade(col, -0.2), OUT, 0.7); if (front) D.rr(ctx, -2.2, hy - 1.2, 4.4, 1.6, 0.3, '#1a1c10', null); }
 }
 function hairSide(ctx, c, hx, hy, hr) {
   if (c.hood || c.hairStyle === 'bald' || !c.hair) return;
@@ -212,6 +237,7 @@ function hatSide(ctx, c, hx, hy, hr) {
   if (c.hat === 'beanie') { part(ctx, spoly(ctx, [[hx - hr - 0.3, hy - 0.4], [hx - hr + 0.2, hy - 4], [hx, hy - hr - 1.4], [hx + hr - 0.2, hy - 4], [hx + hr + 0.3, hy - 0.6]]), col, hx - hr, hy - hr - 1, hr * 2, hr); D.rr(ctx, hx - hr - 0.3, hy - 1.8, hr * 2 + 0.6, 1.8, 0.8, shade(col, -0.15), OUT, 0.8); }
   if (c.hat === 'wide') { D.ell(ctx, hx, hy - 2.2, hr + 3.4, 1.6, shade(col, -0.1), OUT, 1); part(ctx, spoly(ctx, [[hx - hr + 0.6, hy - 2], [hx - hr + 1.2, hy - 5.6], [hx, hy - 6.8], [hx + hr - 1.2, hy - 5.6], [hx + hr - 0.6, hy - 2]]), col, hx - hr, hy - 7, hr * 2, 5); D.line(ctx, [[hx - hr + 0.8, hy - 2.8], [hx + hr - 0.8, hy - 2.8]], '#6a3a20', 0.9); }
   if (c.hat === 'bandana') { part(ctx, spoly(ctx, [[hx - hr - 0.2, hy - 0.8], [hx - hr + 0.4, hy - 3.8], [hx, hy - hr - 0.8], [hx + hr - 0.4, hy - 3.6], [hx + hr, hy - 1]]), col, hx - hr, hy - hr, hr * 2, hr); D.line(ctx, [[hx - hr, hy - 1.4], [hx - hr - 2.4, hy + 1.6]], col, 1.2); }
+  if (c.hat === 'helmet') { part(ctx, spoly(ctx, [[hx - hr - 0.3, hy + 0.6], [hx - hr, hy - 3.2], [hx, hy - hr - 1.1], [hx + hr, hy - 3], [hx + hr + 0.4, hy + 0.4]]), col, hx - hr, hy - hr, hr * 2, hr + 2); D.rr(ctx, hx - hr - 0.6, hy + 0.2, hr * 2 + 1.4, 1.3, 0.3, shade(col, -0.2), OUT, 0.7); }
 }
 // boss: huge club-arm + bone spikes, drawn on top of humanoid body
 function bossFront(ctx, c, front, p, att, shY, hipY) {

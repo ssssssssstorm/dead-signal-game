@@ -34,7 +34,7 @@ function completeFetch(q) {
   gainXP(25 + Math.round(Q.reward / 3)); ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold');
   G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward });
   const next = advanceFetch();
-  if (next === 'all') UI.toast(T('fetchAll'), 'gold');
+  if (next === 'all') { let line = T('fetchAll'); if (LANG === 'ru' && typeof broughtVerb === 'function') line = line.replace('принёс', broughtVerb(false)).replace('Принёс', broughtVerb(true)); UI.toast(line, 'gold'); }
   else if (next === 'more') UI.toast(T('fetchMore'), '');
   UI.refresh(); saveSoon();
 }
@@ -62,7 +62,7 @@ function talkCiv(e) {
   const act = G.quests.find(q => q.giver === e.id && !q.done);
   if (s.done) { UI.dialog(nm, T('alreadyQ'), [{ t: T('close'), f: () => {} }], e.key); return; }
   if (act) {
-    if (Q.t === 'bring') { const id = bringItemId(Q); if (id) { const acc = NMAcc(ITEMS[id]), nom = NM(ITEMS[id]), accQ = LANG === 'ru' ? acc.charAt(0).toLowerCase() + acc.slice(1) : acc; UI.dialog(nm, LANG === 'ru' ? ('Принёс ' + accQ + '?') : ('Got the ' + nom + '?'), [{ t: T('giveItem') + ': ' + acc, f: () => { invTake(id, 1); completeQuest(act); } }, { t: T('later'), f: () => {} }], e.key); return; } }
+    if (Q.t === 'bring') { const id = bringItemId(Q); if (id) { const acc = NMAcc(ITEMS[id]), nom = NM(ITEMS[id]), accQ = LANG === 'ru' ? acc.charAt(0).toLowerCase() + acc.slice(1) : acc; const asked = LANG === 'ru' ? ((typeof broughtVerb === 'function' ? broughtVerb(true) : 'Принёс') + ' ' + accQ + '?') : ('Got the ' + nom + '?'); UI.dialog(nm, asked, [{ t: T('giveItem') + ': ' + acc, f: () => { invTake(id, 1); completeQuest(act); } }, { t: T('later'), f: () => {} }], e.key); return; } }
     UI.dialog(nm, T('busyQ') + '\n\n' + questIcon(Q) + ' ' + NM(Q), [{ t: T('close'), f: () => {} }], e.key); return;
   }
   UI.dialog(nm, line + '\n\n' + questIcon(Q) + ' ' + NM(Q) + '  ·  ' + T('reward') + ': ' + Q.reward + ' ¢', [{ t: T('take'), f: () => takeQuest(e, Q) }, { t: T('later'), f: () => {} }], e.key);

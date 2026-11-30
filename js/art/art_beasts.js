@@ -353,7 +353,7 @@ function bakeChar(key) {
   if (def.box) { W = def.box[0]; Hh = def.box[1]; }
   else { const big = def.c && def.c.scale ? def.c.scale : (def.q && def.q.scale ? def.q.scale : 1); W = Math.ceil((def.type === 'h' ? 36 : 48) * big); Hh = Math.ceil((def.type === 'h' ? 40 : 34) * big); }
   const dirs = def.type === 'h' ? DIRS : ['side'];
-  const anims = Object.assign({}, ANIMS, (key === 'survivorA' || key === 'survivorB' || key === 'civilian' || key === 'player' || key === 'trader' || key === 'dog' || key === 'cat') ? { sit: 4 } : {});
+  const anims = Object.assign({}, ANIMS, (key === 'survivorA' || key === 'survivorB' || key === 'civilian' || key === 'player' || key === 'playerF' || key === 'trader' || key === 'dog' || key === 'cat' || key === 'horse') ? { sit: 4 } : {});
   for (const d of dirs) { out[d] = {}; for (const [a, n] of Object.entries(anims)) { out[d][a] = []; for (let i = 0; i < n; i++) out[d][a].push(bake(W, Hh, W / 2, Hh - 2, (ctx) => { ctx.translate(W / 2, Hh - 2); if (def.type === 'h') human(ctx, def.c, d, a, i / n); else if (def.type === 'b') beast(ctx, def.q, a, i / n); else if (def.type === 'm') monster(ctx, def.m, a, i / n); else quad(ctx, def.q, a, i / n); })); } }
   SPR[key] = out; return out;
 }

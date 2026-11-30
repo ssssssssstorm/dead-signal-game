@@ -135,9 +135,9 @@ function updatePlayer(dt, inp) {
   } else { p.anim = p.attackT > 0 ? 'attack' : 'idle'; p.at += dt * 2.5; p.run = false; }
   if (p.attackT > 0) p.atkP = 1 - p.attackT / p.atkDur;
   // pick up drops
-  for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.kind !== 'drop' || e.age < 0.5) continue; if (Math.hypot(e.x - p.x, e.y - p.y) < 16) { if (invAdd(e.item, e.n)) { G.ents.splice(i, 1); ev('pickup', e.x, e.y); UI.toast('+' + (e.n > 1 ? e.n + ' ' : '') + NM(ITEMS[e.item]), 'r' + ITEMS[e.item].r); UI.refresh(); } else e.age = -2; } }
+  for (let i = G.ents.length - 1; i >= 0; i--) { const e = G.ents[i]; if (e.kind !== 'drop' || e.age < 0.5) continue; if (Math.hypot(e.x - p.x, e.y - p.y) < 16) { if (invAdd(e.item, e.n)) { if (e.id) { G.picked = G.picked || {}; G.picked[e.id] = G.day; if (e.persistDrop) { G.foundGear = G.foundGear || {}; G.foundGear[e.id] = 1; } } G.ents.splice(i, 1); ev('pickup', e.x, e.y); UI.toast('+' + (e.n > 1 ? e.n + ' ' : '') + NM(ITEMS[e.item]), 'r' + ITEMS[e.item].r); UI.refresh(); } else e.age = -2; } }
 }
-const ATKDUR = { fist: 0.36, bat: 0.5, spikebat: 0.5, pistol: 0.36, rifle: 0.6, goldrifle: 0.6, rod: 0.5, wateringcan: 0.8, feed: 0.6, medkit: 0.8 };
+const ATKDUR = { fist: 0.36, bat: 0.5, spikebat: 0.5, rustknife: 0.32, magicsword: 0.5, cardblade: 0.5, pistol: 0.36, rifle: 0.6, goldrifle: 0.6, shortbow: 0.5, hunterbow: 0.55, magicbow: 0.55, staff: 0.55, rod: 0.5, wateringcan: 0.8, feed: 0.6, medkit: 0.8 };
 function startAction(w) { const p = G.player; p.atkItem = w; p.atkDur = ATKDUR[w] || 0.4; p.attackT = p.atkDur; p.atkP = 0; p.anim = 'attack'; }
 function muzzlePos(p) { const fx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0; if (p.dir === 'side') return [p.x + fx * 16, p.y - 16]; if (p.dir === 'down') return [p.x + 7, p.y - 6]; return [p.x + 4, p.y - 26]; }
 function fireShot(id, dmg, aim) {

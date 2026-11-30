@@ -164,7 +164,7 @@ function buildCave(s) {
   // enemies
   const cleared = G.cleared[s.id] !== undefined && G.day - G.cleared[s.id] < 3;
   if (!cleared) {
-    const pool = ['zombie', 'zombie', 'mutant', 'mutdog', 'wolf', 'bear', 'mutant'];
+    const pool = ['zombie', 'zombie', 'mutant', 'mutdog', 'wolf', 'bear', 'mutant', 'skeleton', 'ghoul', 'gargoyle'];
     const n = r.int(4, 7); for (let k = 0; k < n; k++) { const c = r.pick(fl.filter(c => c[2] > 12)) || far; const [px, py] = P(c); S.spawns.push({ key: r.pick(pool), x: px, y: py, kind: 'enemy', wander: 40, id: s.id + 'e' + k, guard: s.id }); }
     const bp = placeCaveBoss(S, floor, P, far, U, fx, fy);
     S.spawns.push({ key: s.mini && !s.boss ? 'boss' : 'boss', x: bp.x, y: bp.y, kind: 'enemy', wander: 24, id: s.id + 'boss', guard: s.id, mini: s.mini ? 1 : 0 });

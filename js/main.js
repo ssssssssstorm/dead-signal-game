@@ -48,7 +48,9 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { G.hidden = document.hidden; G.keys = {}; applyAudioState(); if (document.hidden) saveNow(true); });
   window.addEventListener('pagehide', () => saveNow(true));
   PLATFORM.ready();
+  if (typeof applyGender === 'function') applyGender();
   if (/[?&]play\b/.test(location.search) || RECORD) { G.everStarted = true; UI.startGame(); UI.closePanel(); } else UI.openMenu();
+  if (typeof bootStage2 === 'function') bootStage2();
   if (RECORD) { setupRecord(); window.__ready = true; return; }
   setupInput();
   let last = performance.now(), lastAmb = 0;

@@ -131,12 +131,12 @@ const HUM = { OUT: '#1a1216', COLORS: new Set(), ITEMS: ['fist', 'bat', 'spikeba
   function fillRot(h, a, u0, u1, v0, v1, colFn) { const ca = Math.cos(a), sa = Math.sin(a); for (let v = v0; v <= v1; v += 0.5) for (let u = u0; u <= u1; u += 0.5) px(h[0] + u * ca - v * sa, h[1] + u * sa + v * ca, colFn(u, v)); }
   function drawItem(kind, h, a, ls, o = {}) {
     const v = dirv(a); let tip = null;
-    if (kind === 'bat' || kind === 'spikebat') { const g = at(h, v, 3 * ls), t = at(h, v, 12 * ls), col = kind === 'bat' ? '#c48c52' : '#8a643e';
+    if (kind === 'bat' || kind === 'spikebat' || kind === 'magicsword' || kind === 'cardblade' || kind === 'rustknife') { const g = at(h, v, 3 * ls), t = at(h, v, (kind === 'rustknife' ? 7 : 12) * ls), col = kind === 'magicsword' ? '#c8e8ff' : kind === 'cardblade' ? '#e8d060' : kind === 'rustknife' ? '#8a6a40' : kind === 'bat' ? '#c48c52' : '#8a643e';
       limb(h, g, 1, '#3a2a22'); limb(g, t, 2, col); line(at(h, v, 4 * ls)[0], at(h, v, 4 * ls)[1], at(h, v, 11 * ls)[0], at(h, v, 11 * ls)[1], shade(col, 0.3), 1);
       if (kind === 'spikebat') for (let d = 7; d <= 11; d += 2) { const q = at(h, v, d * ls); px(q[0] - v[1] * 2, q[1] + v[0] * 2, '#dfe3e6'); px(q[0] + v[1] * 2 + 1, q[1] - v[0] * 2, '#dfe3e6'); }
       tip = t; }
     else if (kind === 'pistol') { const t = at(h, v, 5 * ls); limb(h, t, 2, '#2c2f34'); const gp = [h[0] - v[1] * 2 * (v[0] >= 0 ? -1 : 1) * 0 + 0, h[1] + 2]; limb(h, gp, 1, '#3a3026'); px(at(h, v, 1)[0], at(h, v, 1)[1], '#7a8088'); px(at(h, v, 3 * ls)[0], at(h, v, 3 * ls)[1], '#5a6068'); tip = t; if (o.flash) flash(t, v); }
-    else if (kind === 'rifle' || kind === 'goldrifle') { const m = kind === 'rifle' ? '#2a2c30' : '#c9a23a', w = kind === 'rifle' ? '#6a4428' : '#7a4a20';
+    else if (kind === 'rifle' || kind === 'goldrifle' || kind === 'staff' || kind === 'shortbow' || kind === 'hunterbow' || kind === 'magicbow') { const m = kind === 'staff' ? '#40c8e8' : kind.indexOf('bow') >= 0 ? '#8a6238' : kind === 'rifle' ? '#2a2c30' : '#c9a23a', w = kind === 'staff' ? '#6a4a28' : kind === 'rifle' ? '#6a4428' : '#7a4a20';
       const s0 = at(h, v, -5 * ls), b0 = at(h, v, 7 * ls), t = at(h, v, 13 * ls);
       limb(s0, h, 2, w); limb(h, b0, 2, m); limb(b0, t, 1, m); const mg = at(h, v, 3 * ls); limb(mg, [mg[0] + 0.5, mg[1] + 3], 1, m); const fg = at(h, v, 5 * ls); px(fg[0], fg[1] + 1, w); px(at(h, v, 2)[0], at(h, v, 2)[1], shade(m, 0.4)); px(at(h, v, 5)[0], at(h, v, 5)[1], shade(m, 0.4));
       tip = t; if (o.flash) flash(t, v); }
@@ -164,6 +164,10 @@ const HUM = { OUT: '#1a1216', COLORS: new Set(), ITEMS: ['fist', 'bat', 'spikeba
     medkit: [{ h: [4, -14] }, { h: [4, -15], open: 1 }, { h: [1, -15], open: 1, band: 1 }, { h: [2, -13], plus: 1 }],
   };
   ATK.spikebat = ATK.bat; ATK.goldrifle = ATK.rifle;
+  ATK.rustknife = ATK.fist; ATK.magicsword = ATK.bat; ATK.cardblade = ATK.bat;
+  ATK.staff = ATK.rifle; ATK.shortbow = ATK.rifle; ATK.hunterbow = ATK.rifle; ATK.magicbow = ATK.rifle;
+  HOLD.rustknife = HOLD.pistol; HOLD.magicsword = HOLD.bat; HOLD.cardblade = HOLD.bat;
+  HOLD.staff = HOLD.rifle; HOLD.shortbow = HOLD.rifle; HOLD.hunterbow = HOLD.rifle; HOLD.magicbow = HOLD.rifle;
   const FISH = [0, 0.06, 0.12, 0.06].map(d => ({ h: [5, -15], a: -0.55 + d }));
   const REEL = [[3, -14], [4, -13], [3, -12], [2, -13]].map(f => ({ h: [4, -17], a: -1.0, f2: f }));
   // side -> front/back conversion
@@ -291,7 +295,7 @@ const HUM = { OUT: '#1a1216', COLORS: new Set(), ITEMS: ['fist', 'bat', 'spikeba
   };
 })();
 // characters drawn by hand now: richer configs (style, held items) on top of the old catalogue
-Object.assign(CHARS.player.c, { style: 'jacket', hair: '#6a3a1e', skin: '#eab08a', top: '#4f6a3a', hat: 'cap', hatCol: '#5a4a32' }); CHARS.player.items = HUM.ITEMS; CHARS.player.hold = 'bat';
+Object.assign(CHARS.player.c, { style: 'jacket', hair: '#6a3a1e', skin: '#eab08a', top: '#4f6a3a', hat: 'cap', hatCol: '#5a4a32' }); CHARS.player.items = HUM.ITEMS; CHARS.player.hold = 'bat'; CHARS.player.sit = true;
 Object.assign(CHARS.civilian.c, { style: 'plaid' });
 Object.assign(CHARS.trader.c, { style: 'vest', hairStyle: 'short' });
 Object.assign(CHARS.bandit.c, { style: 'hoodie', top: '#4a4a54', hood: '#40424c', sleeve: '#4a4a54', pants: '#384858', boots: '#2a2420' }); CHARS.bandit.items = ['pistol']; CHARS.bandit.hold = 'pistol';
