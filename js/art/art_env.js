@@ -92,10 +92,15 @@ function stump() { return bake(18, 14, 9, 11, (ctx) => { ctx.translate(9, 11); D
 function logH(len) { return bake(len + 6, 12, (len + 6) / 2, 10, (ctx) => { ctx.translate((len + 6) / 2, 10); D.rr(ctx, -len / 2, -8, len, 7, 3.4, PAL.bark, OUT, 1); D.line(ctx, [[-len / 2 + 2, -6.5], [len / 2 - 3, -6.5]], 'rgba(255,220,170,0.25)', 0.8); for (let i = 0; i < 5; i++) D.line(ctx, [[-len / 2 + 4 + i * len / 5, -4], [-len / 2 + 8 + i * len / 5, -3.6]], 'rgba(0,0,0,0.35)', 0.6); D.ell(ctx, len / 2 - 0.5, -4.5, 2.4, 3.4, '#c8a070', OUT, 0.9); D.ell(ctx, len / 2 - 0.5, -4.5, 1.2, 1.8, null, '#8a6040', 0.5); }); }
 function fencePieceH(len) { return bake(len + 4, 22, 1, 19, (ctx) => { ctx.translate(1, 19); for (let x = 0; x <= len - 3.2; x += 6) { D.blob(ctx, [[x, 0], [x, -14], [x + 1.6, -16.5], [x + 3.2, -14], [x + 3.2, 0]], '#d8ccb4', OUT, 0.9); D.line(ctx, [[x + 2.4, -14], [x + 2.4, -1]], 'rgba(60,40,30,0.35)', 0.8); } D.rr(ctx, 0, -11, len, 2.2, 0.5, '#bcae94', OUT, 0.8); D.rr(ctx, 0, -5, len, 2.2, 0.5, '#bcae94', OUT, 0.8); }); }
 function fencePieceV(len) {
-  // exact length: rails and pickets stay inside [0, -len] so side runs meet corner posts and do not poke through the top/bottom
-  return bake(8, len + 4, 4, len + 2, (ctx) => { ctx.translate(4, len + 2);
-    for (let y = 0; y < len; y += 8) { const h = Math.min(14, len - y); if (h >= 13) D.blob(ctx, [[-1.6, -y], [-1.6, -y - 11], [0, -y - 13.5], [1.6, -y - 11], [1.6, -y]], '#d8ccb4', OUT, 0.9); else D.rr(ctx, -1.6, -y - h, 3.2, h, 0.4, '#d8ccb4', OUT, 0.9); }
-    D.rr(ctx, -0.7, -len, 1.4, len, 0.3, '#bcae94', OUT, 0.7);
+  // N-S run in 3/4 view: pickets stand a short way up and repeat along the length; rails follow the run
+  return bake(18, len + 16, 9, len + 2, (ctx) => { ctx.translate(9, len + 2);
+    D.rr(ctx, -3.6, -len, 1.5, len, 0.3, '#bcae94', OUT, 0.65);
+    D.rr(ctx, 2.0, -len, 1.7, len, 0.3, '#c4b69a', OUT, 0.7);
+    for (let y = 0; y < len - 1; y += 5.5) {
+      const py = -y;
+      D.blob(ctx, [[-4, py], [-4, py - 9], [0, py - 11.5], [4, py - 9], [4, py]], '#d8ccb4', OUT, 0.85);
+      D.line(ctx, [[1, py - 8.5], [1, py - 1]], 'rgba(60,40,30,0.3)', 0.6);
+    }
   });
 }
 function fencePost() { return bake(10, 26, 5, 20, (ctx) => { ctx.translate(5, 20); D.rr(ctx, -2.3, -18, 4.6, 18, 0.4, '#d8ccb4', OUT, 0.95); D.line(ctx, [[-0.7, -17], [-0.7, -1]], 'rgba(60,40,30,0.35)', 0.7); D.blob(ctx, [[-2.5, -18], [0, -21.5], [2.5, -18]], '#d0c4ac', OUT, 0.85); D.rr(ctx, -2.7, -11, 5.4, 2, 0.3, '#bcae94', OUT, 0.6); D.rr(ctx, -2.7, -5, 5.4, 2, 0.3, '#bcae94', OUT, 0.6); }); }

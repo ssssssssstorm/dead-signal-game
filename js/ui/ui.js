@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.15.0';
+const GAME_VER = 'v1.16.0';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -338,8 +338,20 @@ const UI = {
   animBestiary() { if (!UI.bcards || !UI.bcards.length) return; const t = G.t;
     for (const cv of UI.bcards) { const k = cv.dataset.k, x = cv.getContext('2d'), CW = cv.width; x.clearRect(0, 0, CW, CW); const def = CHARS[k]; const cyc = (t * 0.5) % 3; const anim = cyc < 1 ? 'idle' : cyc < 2 ? 'walk' : 'attack'; const ft = anim === 'idle' ? t * 3 : anim === 'walk' ? t * 10 : t * 7; const dirs = def.type === 'h' ? ['down', 'side'] : ['side']; const dir = dirs[Math.floor(t * 0.5 / 3) % dirs.length];
       const S = SPR[k] && SPR[k][dir]; const an = def.type === 'h' && S && S.attack === S.idle && anim === 'attack' ? 'run' : anim; const fr = charFrame(k, dir, an, an === 'run' ? t * 12 : ft); const ref = charFrame(k, dir, 'idle', 0);
-      const sc = Math.max(1, Math.floor(Math.min((CW - 16) / (ref.w * (def.type === 'h' ? 1.9 : 1.15)), (CW - 30) / (ref.h * (def.type === 'h' ? 1.3 : 1.1))))); const w = fr.w * sc, h = fr.h * sc;
-      const X = Math.round(CW / 2 - fr.ax * sc), Y = Math.round(CW - 18 - fr.ay * sc);
+      let sc, X, Y, w, h;
+      if (def.type === 'x') {
+        const visH = Math.max(28, (typeof charTop === 'function' ? charTop(k) : ref.ay * 0.7) + 18);
+        const visW = Math.min(ref.w * 0.78, visH * 1.15);
+        const padT = 16, padB = 22;
+        sc = Math.min((CW - 24) / visW, (CW - padT - padB) / visH);
+        w = fr.w * sc; h = fr.h * sc;
+        X = CW / 2 - fr.ax * sc;
+        Y = padT - (fr.ay - visH) * sc;
+      } else {
+        sc = Math.max(1, Math.floor(Math.min((CW - 16) / (ref.w * (def.type === 'h' ? 1.9 : 1.15)), (CW - 30) / (ref.h * (def.type === 'h' ? 1.3 : 1.1)))));
+        w = fr.w * sc; h = fr.h * sc;
+        X = Math.round(CW / 2 - fr.ax * sc); Y = Math.round(CW - 18 - fr.ay * sc);
+      }
       x.fillStyle = 'rgba(0,0,0,0.4)'; const sw = Math.round(charShadow(k) * PD * sc); if (SMOOTH) { x.beginPath(); x.ellipse(CW / 2, CW - 18, sw, sw * 0.32, 0, 0, 7); x.fill(); } else for (let i = 0; i < 3; i++) { const ww = sw * (1 - i * 0.22); x.fillRect(Math.round(CW / 2 - ww), CW - 18 - sc * (2 - i) + sc, Math.round(ww * 2), sc); }
       x.imageSmoothingEnabled = SMOOTH; x.imageSmoothingQuality = "high"; x.drawImage(fr.c, X, Y, w, h);
       x.fillStyle = 'rgba(230,210,170,0.55)'; x.font = SMOOTH ? `600 ${CW > 300 ? 26 : 13}px ${WFONT}, sans-serif` : `${CW > 300 ? 32 : 16}px Tiny5, monospace`; x.textAlign = 'right'; x.fillText(an.toUpperCase(), CW - 8, CW > 300 ? 34 : 20); }

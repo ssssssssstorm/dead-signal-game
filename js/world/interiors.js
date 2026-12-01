@@ -58,7 +58,16 @@ function buildHouse(b) {
   const np = npcDesc(b.id, role === 'trader' ? 'trader' : 'civ');
   if (role === 'trader') { let ty = stallY + 22; while (ty < H - 36 && sceneSolidAt(S, W / 2, ty)) ty += 4; S.spawns.push({ key: 'trader', x: W / 2, y: ty, kind: 'npc', talk: 'trader', ttype: b.ttype || 'general', id: b.id + 'npc', name: np.name, gender: 'm', dir: 'down' }); }
   else if (role === 'civ') { S.spawns.push({ key: np.key, x: W / 2 - 50, y: H / 2 + 10, kind: 'npc', talk: 'civ', id: b.id + 'npc', name: np.name, gender: np.gender, wander: 20 });
-    if (r() < 0.3) { const id2 = b.id + 'n2', n2 = npcDesc(id2, 'civ'); S.spawns.push({ key: n2.key, x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: n2.name, gender: n2.gender, wander: 16 }); } }
+    if (r() < 0.3) {
+      const id2 = b.id + 'n2';
+      let n2 = npcDesc(id2, 'civ');
+      // two residents in one house must not be identical clones
+      if (n2.gender === np.gender && n2.key === np.key) {
+        const g2 = np.gender === 'm' ? 'f' : 'm';
+        n2 = { gender: g2, name: npcName(id2, g2), key: npcSprite(id2, g2) };
+      }
+      S.spawns.push({ key: n2.key, x: W / 2 + 50, y: H / 2 + 30, kind: 'npc', talk: 'civ', id: id2 + 'npc', name: n2.name, gender: n2.gender, wander: 16 });
+    } }
   else if ((role === 'bandit' || role === 'zombie') && !cleared) { const n = r.int(2, 3); for (let k = 0; k < n; k++) S.spawns.push({ key: role === 'bandit' ? 'bandit' : 'zombie', x: W * (0.3 + k * 0.2), y: H * 0.55 + (k % 2) * 20, kind: 'enemy', wander: 30, id: b.id + 'e' + k, guard: b.id }); }
   S.amb = () => { const n = nightK(); return [lerp(0.66, 0.34, n), lerp(0.62, 0.31, n), lerp(0.57, 0.33, n)]; };
   return S;

@@ -87,7 +87,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     // extra wildflowers in meadows
     scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || (typeof swampNear === 'function' && swampNear(x, y, 16)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
-  for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r });
+  for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r, c });
   // ---- sites (this chunk + neighbours for collision)
   for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (s) buildSite(c, s, { prop, inter, sRect, sCirc, inC }); }
   const HM = WG.home; if (HM) { const b = HM.b; if (HM.x0 - 60 < X0 + CS && HM.x1 + 60 > X0 && b.y - 80 < Y0 + CS && b.y + b.h + 80 > Y0) { const hh = { prop, inter, sRect, sCirc, inC, r }; addBuilding(c, b, hh); homeYard(c, HM, hh); } }
@@ -112,58 +112,89 @@ function sprFenceH(len) { len = Math.max(6, Math.round(len)); return _FH[len] ||
 function sprFenceV(len) { len = Math.max(6, Math.round(len)); return _FV[len] || (_FV[len] = ENV.mkFenceV(len)); }
 function fenceEnclosure(h, x, y, w, ht, gaps) {
   gaps = gaps || [];
-  const inset = 1;
+  const inset = 2;
+  const inGap = (side, pos, origin) => {
+    for (const g of gaps) if (g.side === side && pos + 1 > origin + g.at && pos < origin + g.at + g.span) return origin + g.at + g.span;
+    return null;
+  };
+  const nextGap = (side, pos, origin, end) => {
+    let n = end;
+    for (const g of gaps) if (g.side === side && origin + g.at > pos) n = Math.min(n, origin + g.at);
+    return n;
+  };
   const runH = (x0, x1, yy, side) => {
     let xx = x0;
-    while (xx < x1 - 2) {
-      let skipTo = null;
-      for (const g of gaps) if (g.side === side && xx < x + g.at + g.span && xx + 1 > x + g.at) skipTo = Math.max(skipTo || 0, x + g.at + g.span);
+    while (xx < x1 - 1) {
+      const skipTo = inGap(side, xx, x);
       if (skipTo != null) { xx = Math.max(xx, skipTo); continue; }
-      let next = x1;
-      for (const g of gaps) if (g.side === side && x + g.at > xx) next = Math.min(next, x + g.at);
-      const len = Math.min(30, x1 - xx, next - xx);
-      if (len < 6) { xx += Math.max(len, 4); continue; }
-      h.prop(sprFenceH(len), xx, yy, { shadow: 0 });
+      const next = nextGap(side, xx, x, x1);
+      let len = Math.min(30, next - xx);
+      if (len < 3) { xx = next; continue; }
+      if (next - xx <= 34) len = next - xx; // one piece up to the post / corner, no leftover hole
+      h.prop(sprFenceH(Math.max(4, Math.round(len))), xx, yy, { shadow: 0, fence: 1 });
       xx += len;
     }
   };
   const runV = (y0, y1, xx, side) => {
     let yy = y0;
-    while (yy < y1 - 2) {
-      let skipTo = null;
-      for (const g of gaps) if (g.side === side && yy < y + g.at + g.span && yy + 1 > y + g.at) skipTo = Math.max(skipTo || 0, y + g.at + g.span);
+    while (yy < y1 - 1) {
+      const skipTo = inGap(side, yy, y);
       if (skipTo != null) { yy = Math.max(yy, skipTo); continue; }
-      let next = y1;
-      for (const g of gaps) if (g.side === side && y + g.at > yy) next = Math.min(next, y + g.at);
-      const len = Math.min(30, y1 - yy, next - yy);
-      if (len < 6) { yy += Math.max(len, 4); continue; }
-      h.prop(sprFenceV(len), xx, yy + len, { shadow: 0 });
+      const next = nextGap(side, yy, y, y1);
+      let len = Math.min(30, next - yy);
+      if (len < 3) { yy = next; continue; }
+      if (next - yy <= 34) len = next - yy;
+      // place by the far end so the sprite (anchor at the bottom) covers [yy, yy+len]
+      h.prop(sprFenceV(Math.max(4, Math.round(len))), xx, yy + len, { shadow: 0, fence: 1 });
       yy += len;
     }
   };
-  // rails first, then posts so equal-y posts draw in front of the join
   runH(x + inset, x + w - inset, y, 'n');
   runH(x + inset, x + w - inset, y + ht, 's');
   runV(y + inset, y + ht - inset, x, 'w');
   runV(y + inset, y + ht - inset, x + w, 'e');
-  const post = (px, py) => h.prop(ENV.fencePost, px, py, { shadow: 0 });
+  const post = (px, py) => h.prop(ENV.fencePost, px, py, { shadow: 0, fence: 1 });
   post(x, y); post(x + w, y); post(x, y + ht); post(x + w, y + ht);
+  for (let px = x + 30; px < x + w - 8; px += 30) { if (!inGap('n', px, x)) post(px, y); if (!inGap('s', px, x)) post(px, y + ht); }
+  for (let py = y + 30; py < y + ht - 8; py += 30) { if (!inGap('w', py, y)) post(x, py); if (!inGap('e', py, y)) post(x + w, py); }
   for (const g of gaps) {
     if (g.side === 'n') { post(x + g.at, y); post(x + g.at + g.span, y); }
     if (g.side === 's') { post(x + g.at, y + ht); post(x + g.at + g.span, y + ht); }
     if (g.side === 'w') { post(x, y + g.at); post(x, y + g.at + g.span); }
     if (g.side === 'e') { post(x + w, y + g.at); post(x + w, y + g.at + g.span); }
   }
-  // solid perimeter, then punch every drawn opening (v=0) so collision matches the art
-  h.sRect(x - 2, y - 4, w + 4, 5);
-  h.sRect(x - 2, y + ht - 4, w + 4, 5);
-  h.sRect(x - 2, y, 5, ht);
-  h.sRect(x + w - 3, y, 5, ht);
+  // solid perimeter, then a wide punch at every opening so a walking player fits
+  h.sRect(x - 3, y - 5, w + 6, 7);
+  h.sRect(x - 3, y + ht - 4, w + 6, 7);
+  h.sRect(x - 3, y, 7, ht);
+  h.sRect(x + w - 4, y, 7, ht);
   for (const g of gaps) {
-    if (g.side === 'n') h.sRect(x + g.at, y - 6, g.span, 12, 0);
-    if (g.side === 's') h.sRect(x + g.at, y + ht - 6, g.span, 12, 0);
-    if (g.side === 'w') h.sRect(x - 6, y + g.at, 12, g.span, 0);
-    if (g.side === 'e') h.sRect(x + w - 6, y + g.at, 12, g.span, 0);
+    const pad = 6, span = g.span + pad * 2, at = g.at - pad;
+    if (g.side === 'n') h.sRect(x + at, y - 14, span, 24, 0);
+    if (g.side === 's') h.sRect(x + at, y + ht - 14, span, 24, 0);
+    if (g.side === 'w') h.sRect(x - 14, y + at, 24, span, 0);
+    if (g.side === 'e') h.sRect(x + w - 14, y + at, 24, span, 0);
+  }
+  // drop trees / bushes that landed in a gate or on the fence line
+  if (h.c) {
+    const insideGap = (ox, oy) => {
+      for (const g of gaps) {
+        if (g.side === 'n' && Math.abs(oy - y) < 18 && ox > x + g.at - 8 && ox < x + g.at + g.span + 8) return true;
+        if (g.side === 's' && Math.abs(oy - (y + ht)) < 18 && ox > x + g.at - 8 && ox < x + g.at + g.span + 8) return true;
+        if (g.side === 'w' && Math.abs(ox - x) < 18 && oy > y + g.at - 8 && oy < y + g.at + g.span + 8) return true;
+        if (g.side === 'e' && Math.abs(ox - (x + w)) < 18 && oy > y + g.at - 8 && oy < y + g.at + g.span + 8) return true;
+      }
+      const onFence = (ox >= x - 10 && ox <= x + w + 10 && (Math.abs(oy - y) < 8 || Math.abs(oy - y - ht) < 8))
+        || (oy >= y - 10 && oy <= y + ht + 10 && (Math.abs(ox - x) < 8 || Math.abs(ox - x - w) < 8));
+      return onFence;
+    };
+    if (h.c.trees) h.c.trees = h.c.trees.filter(tr => !insideGap(tr.x, tr.y));
+    if (h.c.objs) h.c.objs = h.c.objs.filter(o => {
+      if (o.fence || o.spr === ENV.fencePost) return true;
+      if (o.k === 'bld') return true;
+      const veg = !!(o.tomato || o.mush || o.sway || o.k === 'tuft' || o.k === 'decal' || o.k === 'tree');
+      return !veg || !insideGap(o.x, o.y);
+    });
   }
 }
 function addBuilding(c, b, h) {

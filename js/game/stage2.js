@@ -80,9 +80,9 @@ function s2LandOK(x, y, pad) {
   if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 200) return false;
   if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 220) return false;
   if (WG.home && typeof inHomeArea === 'function' && inHomeArea(x, y, 160)) return false;
-  if (typeof villageBlock === 'function' && villageBlock(x, y, 120)) return false;
-  if (typeof siteBlock === 'function' && siteBlock(x, y, 160)) return false;
-  if (buildingNear(x, y, 90)) return false;
+  if (typeof villageBlock === 'function' && villageBlock(x, y, 180)) return false;
+  if (typeof siteBlock === 'function' && siteBlock(x, y, 200)) return false;
+  if (buildingNear(x, y, 140)) return false;
   if (treeNear(x, y, Math.max(52, pad + 40))) return false;
   return true;
 }
@@ -112,8 +112,8 @@ function stage2Sites() {
     }
   };
   const nearRoad = (x, y) => { const d = roadDist(x, y); return d > ROAD_HW + 18 && d < 110 && s2LandOK(x, y, 18); };
-  pushN(S.cars, 6, 520, 2600, nearRoad);
-  pushN(S.horses, 5, 640, 2800);
+  pushN(S.cars, 3, 900, 2800, nearRoad);
+  pushN(S.horses, 3, 1000, 3000);
   pushN(S.ufos, 3, 1100, 3200);
   pushN(S.petrol, 8, 400, 2400);
   pushN(S.saddles, 3, 800, 2600);
@@ -291,6 +291,33 @@ function setupTestZone() {
 
 // ----- persistents (companion + moved rides) -----
 function isPersistent(e) { return !!(e && (e.companion || e.persist || e === G.player || e.kind === 'player')); }
+// Only the dog companion comes indoors. Rides, quest givers and other persistents stay in the world.
+function followsIndoors(e) { return !!(e && e.companion && e.key === 'dog' && e.kind !== 'ride'); }
+function parkRidesAt(door, list) {
+  const ents = list || (G.scene === WORLD ? G.ents : (G.worldEnts || G.ents)) || [];
+  if (!door) return;
+  let i = 0;
+  for (const e of ents) {
+    if (!e || e.kind !== 'ride' || e.dead) continue;
+    const a = i * 1.15; i++;
+    e.x = door.x + Math.cos(a) * (26 + (i % 3) * 10);
+    e.y = door.y + 20 + Math.sin(a) * 10;
+    if (typeof nudgeToFree === 'function') nudgeToFree(e, { x: door.x, y: door.y + 24 });
+  }
+}
+function evictIndoorRides() {
+  if (G.scene === WORLD) return;
+  const door = G.worldPos;
+  const evicted = [];
+  G.ents = (G.ents || []).filter(e => {
+    if (e && e.kind === 'ride') { evicted.push(e); return false; }
+    return true;
+  });
+  if (!evicted.length) return;
+  G.worldEnts = G.worldEnts || [];
+  for (const e of evicted) if (!G.worldEnts.includes(e)) G.worldEnts.push(e);
+  parkRidesAt(door, G.worldEnts);
+}
 function packRides() {
   const ents = (G.scene === WORLD ? G.ents : (G.worldEnts || G.ents)) || [];
   return ents.filter(e => e.kind === 'ride' && !e.dead).map(e => ({ key: e.key, x: Math.round(e.x), y: Math.round(e.y), fuel: e.fuel || 0, id: e.id, ride: e.ride || e.key }));
@@ -303,8 +330,14 @@ function packDog() {
 }
 function restoreRides() {
   if (!G.rides) return;
+  if (G.scene !== WORLD) return; // never rebuild vehicles inside a house / cave / lab
   for (const r of G.rides) {
     if (G.ents.some(e => e.id === r.id || (e.kind === 'ride' && e.key === r.key && Math.hypot(e.x - r.x, e.y - r.y) < 8))) continue;
+    if (buildingNear(r.x, r.y, 80) || (typeof villageBlock === 'function' && villageBlock(r.x, r.y, 80))) {
+      // dump a misplaced save just outside the nearest clear pad
+      const p = G.player || { x: r.x, y: r.y + 40 };
+      r.x = p.x + 30; r.y = p.y + 24;
+    }
     spawnEnt({ key: r.key, x: r.x, y: r.y, kind: 'ride', ride: r.ride || r.key, fuel: r.fuel || 0, persist: 1, id: r.id || ('ride' + r.x) });
   }
 }
@@ -326,15 +359,26 @@ function takePersistents(list) {
 (function wrapScenes() {
   const _enter = enterScene, _exit = exitScene, _sync = syncWorldEnts;
   enterScene = function (S, door) {
-    const { keep } = takePersistents(G.ents);
+    if (G.mount) {
+      const m = G.mount; G.mount = null; if (G.player) G.player.anim = 'idle';
+      if (m) { m.x = (door && door.x) || (G.player && G.player.x) || m.x; m.y = ((door && door.y) || (G.player && G.player.y) || m.y) + 16; }
+    }
+    const followers = (G.ents || []).filter(followsIndoors);
     _enter(S, door);
-    for (const e of keep) { if (!G.ents.includes(e)) G.ents.push(e); e.x = G.player.x + (e.companion ? -16 : 20); e.y = G.player.y + 8; }
-    if (G.mount) { G.mount = null; G.player.anim = 'idle'; }
+    if (G.worldEnts) G.worldEnts = G.worldEnts.filter(e => e !== G.player && !followers.includes(e));
+    parkRidesAt(door || G.worldPos, G.worldEnts);
+    // escort / quest NPCs wait at the door outdoors; only the dog comes in
+    for (const e of followers) {
+      if (!G.ents.includes(e)) G.ents.push(e);
+      e.x = G.player.x - 16; e.y = G.player.y + 10;
+    }
+    evictIndoorRides();
   };
   exitScene = function () {
-    const indoorKeep = takePersistents(G.ents).keep;
+    evictIndoorRides();
+    const indoorFollow = (G.ents || []).filter(followsIndoors);
     _exit();
-    for (const e of indoorKeep) if (!G.ents.includes(e)) G.ents.push(e);
+    for (const e of indoorFollow) if (!G.ents.includes(e)) G.ents.push(e);
   };
   syncWorldEnts = function () {
     _sync();
@@ -1011,50 +1055,20 @@ function bootStage2() {
 
 function drawMountedRider(ctx, horse) {
   const f = (typeof playerGender === 'function' ? playerGender() : G.gender) === 'f';
-  const C = (f ? CHARS.playerF : CHARS.player) && (f ? CHARS.playerF : CHARS.player).c || {};
-  const skin = C.skin || '#e8b48c', hair = C.hair || '#4a3020', top = C.top || '#4f6a3a';
-  const pants = C.pants || '#3b3f4a', boots = C.boots || '#3a2a20';
+  const key = f && CHARS.playerF ? 'playerF' : 'player';
   const dir = horse.dir || (G.player && G.player.dir) || 'down';
   const flip = !!(dir === 'side' && (horse.flip || (G.player && G.player.flip)));
+  // saddle is roughly 28–34 above the horse feet; sit hips sit on it
+  const saddle = dir === 'up' ? -30 : dir === 'side' ? -32 : -28;
+  const fr = typeof charFrame === 'function' ? charFrame(key, dir, 'sit', 0) : null;
   ctx.save();
-  ctx.globalAlpha = 1;
   ctx.translate(horse.x, horse.y);
   if (flip) ctx.scale(-1, 1);
-  // sit astride the saddle: hips at ~-28, head clearly above the horse
-  const hy = dir === 'up' ? -30 : dir === 'side' ? -34 : -28;
-  if (dir === 'side') {
-    D.line(ctx, [[-3, hy + 6], [-6, hy + 16]], pants, 2.4);
-    D.line(ctx, [[3, hy + 6], [5, hy + 16]], pants, 2.4);
-    D.ell(ctx, -6, hy + 17, 1.8, 1.1, boots, null);
-    D.ell(ctx, 5, hy + 17, 1.8, 1.1, boots, null);
-    D.blob(ctx, [[-5, hy + 6], [5, hy + 6], [4, hy - 6], [-4, hy - 6]], top, OUT, 0.95);
-    D.line(ctx, [[-4, hy - 2], [-8, hy + 4]], top, 2);
-    D.line(ctx, [[4, hy - 2], [8, hy + 2]], top, 2);
-    D.ell(ctx, 0, hy - 11, 3.6, 3.8, skin, OUT, 0.9);
-    if (f) D.blob(ctx, [[-4, hy - 10], [-6, hy - 2], [0, hy - 6], [5, hy - 2], [3, hy - 12], [0, hy - 16]], hair, OUT, 0.7);
-    else D.blob(ctx, [[-3, hy - 14], [3, hy - 14], [2, hy - 10], [-2, hy - 10]], hair, OUT, 0.6);
-  } else if (dir === 'up') {
-    D.line(ctx, [[-5, hy + 4], [-7, hy + 14]], pants, 2.4);
-    D.line(ctx, [[5, hy + 4], [7, hy + 14]], pants, 2.4);
-    D.ell(ctx, -7, hy + 15, 1.8, 1.1, boots, null);
-    D.ell(ctx, 7, hy + 15, 1.8, 1.1, boots, null);
-    D.blob(ctx, [[-6, hy + 5], [6, hy + 5], [5, hy - 6], [-5, hy - 6]], top, OUT, 0.95);
-    D.ell(ctx, 0, hy - 11, 3.5, 3.6, skin, OUT, 0.9);
-    D.blob(ctx, [[-3.5, hy - 14], [3.5, hy - 14], [3, hy - 8], [-3, hy - 8]], hair, OUT, 0.7);
-    if (f) D.blob(ctx, [[-4, hy - 8], [-5, hy + 2], [5, hy + 2], [4, hy - 8]], hair, null);
-  } else {
-    D.line(ctx, [[-5, hy + 5], [-7, hy + 15]], pants, 2.5);
-    D.line(ctx, [[5, hy + 5], [7, hy + 15]], pants, 2.5);
-    D.ell(ctx, -7, hy + 16, 1.9, 1.2, boots, null);
-    D.ell(ctx, 7, hy + 16, 1.9, 1.2, boots, null);
-    D.blob(ctx, [[-6, hy + 6], [6, hy + 6], [5, hy - 6], [-5, hy - 6]], top, OUT, 1);
-    D.line(ctx, [[-5, hy - 2], [-8, hy + 4]], top, 2);
-    D.line(ctx, [[5, hy - 2], [8, hy + 4]], top, 2);
-    D.ell(ctx, 0, hy - 12, 3.8, 4.0, skin, OUT, 0.95);
-    D.ell(ctx, -1.2, hy - 12.2, 0.55, 0.6, '#1a1210', null);
-    D.ell(ctx, 1.2, hy - 12.2, 0.55, 0.6, '#1a1210', null);
-    if (f) D.blob(ctx, [[-4, hy - 12], [-5, hy - 4], [0, hy - 8], [5, hy - 4], [4, hy - 14], [0, hy - 18]], hair, OUT, 0.75);
-    else D.blob(ctx, [[-3.2, hy - 16], [3.2, hy - 16], [2.6, hy - 11], [-2.6, hy - 11]], hair, OUT, 0.65);
+  if (fr && fr.c) {
+    ctx.imageSmoothingEnabled = !!SMOOTH;
+    ctx.imageSmoothingQuality = 'high';
+    // sit sprite feet are at ay; hips are ~10 px above the feet
+    ctx.drawImage(fr.c, -fr.ax, saddle + 10 - fr.ay, fr.w, fr.h);
   }
   ctx.restore();
 }
@@ -1065,5 +1079,14 @@ function drawMountedRider(ctx, horse) {
     if (e === G.player && G.mount) return;
     _d(ctx, e);
     if (e === G.mount && e.ride === 'horse' && !e.dead) drawMountedRider(ctx, e);
+  };
+})();
+
+(function wrapEvictTick() {
+  if (typeof update !== 'function') return;
+  const _u = update;
+  update = function (dt, inp) {
+    if (G.scene && G.scene !== WORLD) evictIndoorRides();
+    _u(dt, inp);
   };
 })();

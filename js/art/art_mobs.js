@@ -5,16 +5,16 @@ CHARS.military = { type: 'h', name: ['Военный', 'Soldier'], c: { skin: '#
 
 Object.assign(CHARS, {
   skeleton: { type: 'x', name: ['Скелет', 'Skeleton'], top: 38, shadow: 8 },
-  gargoyle: { type: 'x', name: ['Горгулья', 'Gargoyle'], top: 40, shadow: 8 },
-  ghoul:    { type: 'x', name: ['Упырь', 'Ghoul'], top: 38, shadow: 8 },
-  leshy:    { type: 'x', name: ['Леший', 'Leshy'], top: 44, shadow: 10 },
-  dino:     { type: 'x', name: ['Динозавр', 'Dinosaur'], top: 42, shadow: 14 },
-  robot:    { type: 'x', name: ['Робот', 'Robot'], top: 36, shadow: 8 },
-  alien:    { type: 'x', name: ['Пришелец', 'Alien'], top: 40, shadow: 8 },
-  alien2:   { type: 'x', name: ['Пришелец-страж', 'Alien guard'], top: 42, shadow: 8 },
-  alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 44, shadow: 8 },
+  gargoyle: { type: 'x', name: ['Горгулья', 'Gargoyle'], top: 48, shadow: 12 },
+  ghoul:    { type: 'x', name: ['Упырь', 'Ghoul'], top: 44, shadow: 10 },
+  leshy:    { type: 'x', name: ['Леший', 'Leshy'], top: 54, shadow: 14 },
+  dino:     { type: 'x', name: ['Динозавр', 'Dinosaur'], top: 50, shadow: 16 },
+  robot:    { type: 'x', name: ['Робот', 'Robot'], top: 46, shadow: 12 },
+  alien:    { type: 'x', name: ['Пришелец', 'Alien'], top: 48, shadow: 10 },
+  alien2:   { type: 'x', name: ['Пришелец-страж', 'Alien guard'], top: 50, shadow: 10 },
+  alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 50, shadow: 10 },
   horse:    { type: 'x', name: ['Лошадь', 'Horse'], top: 56, shadow: 22 },
-  car:      { type: 'x', name: ['Машина', 'Car'], top: 40, shadow: 24 },
+  car:      { type: 'x', name: ['Машина', 'Car'], top: 34, shadow: 22 },
   alienBoss:{ type: 'x', name: ['Повелитель улья', 'Hive overlord'], top: 88, shadow: 20 }
 });
 
@@ -363,18 +363,21 @@ function bakeMobX(key) {
   const dirs = ['down', 'up', 'side'], anims = { idle: 4, walk: 6, attack: 4 };
   if (key === 'horse') anims.sit = 4;
   if (key === 'gargoyle' || key === 'alien3') anims.swoop = 4;
-  const SZ = key === 'horse' ? { W: 128, H: 104, ax: 64, ay: 90 }
-    : key === 'car' ? { W: 112, H: 96, ax: 56, ay: 48 }
+  const SZ = key === 'horse' ? { W: 140, H: 110, ax: 70, ay: 94 }
+    : key === 'car' ? { W: 128, H: 80, ax: 64, ay: 62 }
     : key === 'alienBoss' ? { W: 144, H: 160, ax: 72, ay: 132 }
-    : { W: 80, H: 80, ax: 40, ay: 64 };
+    : key === 'dino' || key === 'leshy' ? { W: 120, H: 124, ax: 60, ay: 104 }
+    : { W: 104, H: 114, ax: 52, ay: 94 };
   const { W, H, ax, ay } = SZ;
+  const K = (typeof SB === 'number' && SB > 1) ? SB : 4;
   SPR[key] = {};
   for (const dir of dirs) {
     SPR[key][dir] = {};
     for (const [anim, n] of Object.entries(anims)) {
       const frames = [];
       for (let i = 0; i < n; i++) {
-        const [c, x] = mkCanvas(W, H);
+        const [c, x] = mkCanvas(W * K, H * K);
+        x.scale(K, K);
         x.translate(ax, ay);
         mobXDraw(x, key, anim, n > 1 ? i / n : 0, dir);
         frames.push({ c, w: W, h: H, ax, ay });
