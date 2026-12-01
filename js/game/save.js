@@ -3,7 +3,7 @@
 const SAVE_KEY = 'ds_save_v1';
 function snapshot() {
   const p = G.player, inWorld = G.scene === WORLD, pos = inWorld ? [Math.round(p.x), Math.round(p.y)] : [Math.round(G.worldPos.x), Math.round(G.worldPos.y + 12)];
-  return { v: 1, ts: Date.now(), seed: G.seed, pos, time: Math.round(G.time), day: G.day, coins: G.coins, hp: Math.round(G.hp), food: Math.round(G.food), inv: G.inv, sel: G.sel, armor: G.armor,
+  return { v: 1, ts: Date.now(), seed: G.seed, pos, time: Math.round(G.time), day: G.day, coins: G.coins, hp: Math.round(G.hp), food: Math.round(G.food), stam: Math.round(G.stam == null ? 100 : G.stam), stamLock: !!G.stamLock, inv: G.inv, sel: G.sel, armor: G.armor,
     kills: G.kills, killsTotal: G.killsTotal, ex: packExplored(G.explored), minimap: G.minimap !== false, mapCollapsed: !!G.mapCollapsed, skills: G.skills || {}, skillPts: G.skillPts || 0, wheel: G.wheel || { lastFree: 0, lastAd: 0, seen: 0 }, story: G.story ? { step: G.story.step, intro: G.story.intro, lairSeen: G.story.lairSeen } : undefined, level: G.level, xp: G.xp, base: G.base, traps: G.traps.filter(t => t.armed), stats: G.stats, ach: G.ach, quests: G.quests, cleared: G.cleared, looted: prune(G.looted, 3), picked: prune(G.picked, 2), gardens: G.gardens, npcs: G.npcs, deaths: pruneMin(G.deaths), dead: G.dead, everStarted: G.everStarted, music: !!(typeof UI !== 'undefined' ? UI.musicOn !== false : true), ammoActive: G.ammoActive || 'ammoR', fetchQ: G.fetchQ || null, maps: G.maps || [], stamps: G.stamps || {}, cards: G.cards || {}, gender: G.gender || 'm' };
 }
 function prune(o, days) { const r = {}; for (const k in o) if (G.day - o[k] < days) r[k] = o[k]; return r; }
@@ -18,7 +18,7 @@ async function loadSave() {
 }
 function applySave(s) {
   WG.seed = G.seed = s.seed; resetChunks(); const anchor = pickSpawn(G.seed); WG.spawn = anchor; WG.tower = towerPos(G.seed, anchor); WG.home = homePos(G.seed, anchor); bindSpawnToHome(); resetChunks();
-  Object.assign(G, { time: s.time, day: s.day, coins: s.coins, hp: s.hp, food: s.food, inv: (s.inv || []).slice(), sel: s.sel || 0, armor: s.armor || null, kills: s.kills || 0, killsTotal: s.killsTotal || 0,
+  Object.assign(G, { time: s.time, day: s.day, coins: s.coins, hp: s.hp, food: s.food, stam: (s.stam == null ? 100 : s.stam), stamMax: 100, stamLock: !!s.stamLock, inv: (s.inv || []).slice(), sel: s.sel || 0, armor: s.armor || null, kills: s.kills || 0, killsTotal: s.killsTotal || 0,
     quests: s.quests || [], cleared: s.cleared || {}, looted: s.looted || {}, picked: s.picked || {}, gardens: s.gardens || {}, npcs: s.npcs || {}, deaths: s.deaths || {}, everStarted: !!s.everStarted, dead: false, explored: unpackExplored(s.ex), minimap: s.minimap !== false, mapCollapsed: !!s.mapCollapsed, skills: s.skills || {}, skillPts: s.skillPts, wheel: s.wheel || { lastFree: 0, lastAd: 0, seen: 0 }, story: s.story ? { step: s.story.step, intro: s.story.intro, lairSeen: s.story.lairSeen } : { step: 0 }, level: s.level || 1, xp: s.xp || 0, base: s.base || null, traps: s.traps || [], stats: s.stats || {}, ach: s.ach || {} }); baseInit();
   if (G.story.step === 4) G.story.step = 3; // a defence interrupted by reload restarts at the tower (items were spent: give them back)
   if (s.story && s.story.step === 4) { invAdd('radio', 1); invAdd('battery', 2); invAdd('antenna', 3); }

@@ -160,6 +160,11 @@ body.hud-off #hud{display:none}
 .hp.food .bar{width:6.2em;background:#1a1206}
 .hp.food .bar i{background:linear-gradient(180deg,#ffc860,#d88a1c 60%,#8a520a)}
 .hp.food.low .bar{animation:lowpulse 1s infinite}
+.hp.stam .ic{color:#7ad0a0}
+.hp.stam .bar{width:5.5em;background:#0a1610}
+.hp.stam .bar i{background:linear-gradient(180deg,#9af0c0,#2a9a60 60%,#146038);transition:width .15s}
+.hp.stam.lock .bar,.hp.stam.low .bar{animation:lowpulse 1s infinite}
+
 @keyframes lowpulse{50%{border-color:#ff4a2a}}
 .hp .num,.stat b{font-family:var(--stamp);font-weight:600;font-size:.95em;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:#f2ead6}
 .stat{display:flex;align-items:center;gap:.28em;padding-left:.55em;border-left:1px solid rgba(0,0,0,.5);box-shadow:-1px 0 0 rgba(255,255,220,.07)}
@@ -498,7 +503,7 @@ body.tiny.narrow #toasts{bottom:calc(9.8em + 9.4em + 3.6em)}
 body.narrow:not(.touch) #toasts{bottom:calc(7.8em + 3.6em)}
 @media (max-width:700px) and (orientation:portrait){
   .logo .l1{font-size:3.8em} .logo .l2{font-size:1.4em} .logo .lbar{width:5.6em} .tune canvas,.tune .freq,.tune .fl{width:13em}
-  .hp .bar{width:6.2em} .hp.food .bar{width:4.2em} #stats{gap:.4em;padding:.3em .55em}
+  .hp .bar{width:5.4em} .hp.food .bar{width:3.6em} .hp.stam .bar{width:4.4em} #stats{gap:.35em;padding:.3em .5em}
   #inv .pbody,#stashp .pbody,#trade .pbody{flex-direction:column} .tcol,.det{width:100%} .det{transform:none}
   .grid{grid-template-columns:repeat(5,3.3em)} .grid .slot{width:3.3em;height:3.3em}
   #menu .author{left:50%;transform:translateX(-50%) rotate(-1.5deg);bottom:max(2.6em,env(safe-area-inset-bottom));white-space:nowrap}
@@ -669,9 +674,19 @@ body.narrow #clock .adbtns,body.compact #clock .adbtns{max-width:100%}
 /* 320-class widths: keep the hotbar inside the viewport (4×2, 40px taps) */
 body.tiny #bottom,body.tiny #stats,body.tiny #slots{max-width:calc(var(--vvw) - var(--safe-l) - var(--safe-r) - 0.4em);box-sizing:border-box}
 body.tiny #stats{flex-wrap:wrap;justify-content:center;gap:.25em;padding:.25em .4em}
-body.tiny .hp .bar{width:4.4em} body.tiny .hp.food .bar{width:3.2em}
+body.tiny .hp .bar{width:4.2em} body.tiny .hp.food .bar{width:3em} body.tiny .hp.stam .bar{width:3.4em}
 body.tiny #slots{display:grid;grid-template-columns:repeat(4,minmax(40px,1fr));gap:.2em;width:min(17em,100%);justify-content:center}
 body.tiny #slots .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:40px;min-height:40px;justify-self:stretch}
+body.narrow #bottom,body.portrait.compact #bottom{max-width:calc(var(--vvw) - var(--safe-l) - var(--safe-r) - 0.4em);box-sizing:border-box}
+body.narrow #stats,body.portrait.compact #stats{flex-wrap:wrap;justify-content:center;max-width:100%;gap:.3em;padding:.28em .4em}
+body.narrow .hp .bar,body.portrait.compact .hp .bar{width:4.8em}
+body.narrow .hp.food .bar,body.portrait.compact .hp.food .bar{width:3.3em}
+body.narrow .hp.stam .bar,body.portrait.compact .hp.stam .bar{width:3.6em}
+body.short #stats{gap:.3em;padding:.26em .4em}
+body.short .hp .bar{width:6.2em}
+body.short .hp.food .bar{width:4em}
+body.short .hp.stam .bar{width:4.2em}
+
 
 /* v1.7.7 — HUD insets, compact short landscape, fly-to-inventory */
 #flyfx{position:fixed;inset:0;pointer-events:none;z-index:40}

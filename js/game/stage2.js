@@ -641,7 +641,7 @@ function updateMount(dt, inp) {
 (function wrapPlayerMove() {
   const _up = updatePlayer, _atk = playerAttack, _fire = fireShot, _ammo = ammoKinds;
   updatePlayer = function (dt, inp) {
-    if (G.mount) { updateMount(dt, inp); return; }
+    if (G.mount) { updateMount(dt, inp); if (typeof tickStamina === 'function') tickStamina(dt, false, false); return; }
     _up(dt, inp);
   };
   ammoKinds = function (id) {

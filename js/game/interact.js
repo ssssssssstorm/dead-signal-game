@@ -42,6 +42,7 @@ function interact() {
       if (lootedRecently(it.id)) { UI.toast(T('emptyC'), ''); ev('deny'); break; } G.looted[it.id] = G.day; ev(it.chest ? 'chest' : 'open', it.x, it.y);
       const n = Math.max(1, Math.round((it.n || 2) * (0.6 + Math.random() * 0.7))); const got = []; const dep = lootDepth(it.x, it.y); for (let k = 0; k < n; k++) got.push(rollLoot(it.table, Math.random, dep)); statAdd('opened');
       if (Math.random() < antennaChance(it.camp ? 'camp' : it.table)) got.push({ id: 'antenna', n: 1 });
+      if (typeof genPartChance === 'function' && Math.random() < genPartChance()) got.push({ id: 'genpart', n: 1 });
       if (Math.random() < 0.5) { const cn = 3 + Math.floor(Math.random() * 10); G.parts.push({ k: 'coin', x: it.x, y: it.y - 14, vy: -40, life: 1.4, max: 1.4, val: cn }); setTimeout0(0.5, () => { G.coins += cn; ev('coin'); UI.refresh(); }); }
       got.forEach((l, i) => setTimeout0(i * 0.32, () => { invAdd(l.id, l.n); ev('pickup', it.x, it.y); UI.toast(T('looted') + ': ' + NM(ITEMS[l.id]) + (l.n > 1 ? ' ×' + l.n : ''), 'r' + ITEMS[l.id].r); G.parts.push({ k: 'icon', id: l.id, x: it.x + (i - 1) * 8, y: it.y - 20, vy: -26, life: 1.3, max: 1.3 }); UI.refresh(); }));
       saveSoon(); break; }
@@ -89,7 +90,7 @@ function traderState(e) {
   let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {};
   if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; const tt = e.ttype || 'general';
     // three kinds of traders with their own goods; the stock rotates every day
-    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'rod', 'feed', 'wateringcan', 'ammoRD', 'hay', 'arrow'], extra: ['pistol', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches', 'ammoRD', 'petrol', 'leather', 'shortbow', 'saddle', 'hay'], b: [160, 320] },
+    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'medkit', 'rod', 'feed', 'wateringcan', 'ammoRD', 'hay', 'arrow'], extra: ['pistol', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches', 'ammoRD', 'petrol', 'leather', 'shortbow', 'saddle', 'hay'], b: [160, 320] },
       gunsmith: { base: ['ammo', 'ammoR', 'ammoRD', 'arrow', 'pistol', 'bat', 'rustknife'], extra: ['rifle', 'armor', 'spikebat', 'heavyarmor', 'flashlight', 'ammo', 'ammoR', 'ammoRD', 'hunterbow', 'shortbow', 'arrow', 'raiderarmor', 'magicsword', 'staff', 'magicbow', 'magecloak', 'saddle'], b: [260, 480] },
       medic: { base: ['medkit', 'bandage', 'food', 'water'], extra: ['medkit', 'tomato', 'fish', 'berries', 'clothes', 'armor', 'mushrooms'], b: [180, 340] } }[tt];
     s.budget = Math.max(s.budget || 0, r.int(T0.b[0], T0.b[1])); const stock = T0.base.slice();
@@ -97,8 +98,10 @@ function traderState(e) {
   return s;
 }
 const buyPack = (id) => id === 'ammo' ? 10 : (id === 'ammoR' || id === 'ammoRD' || id === 'arrow') ? 15 : 1; // ammo is sold in packs
+const BUY_MUL = 2;
+const listPrice = (id) => Math.max(1, Math.round((ITEMS[id].p || 0) * BUY_MUL));
 const sellPrice = (id) => { const base = ITEMS[id].full ? ITEMS[id].p : Math.max(1, Math.round(ITEMS[id].p * 0.4)); return Math.max(1, Math.round(base * (1 + sk('t_price') * 0.08))); };
-const buyPrice = (id) => Math.max(1, Math.round(ITEMS[id].p * buyPack(id) * (1 - sk('t_price') * 0.08)));
+const buyPrice = (id) => Math.max(1, Math.round(listPrice(id) * buyPack(id) * (1 - sk('t_price') * 0.08)));
 function tradeBuy(e, id) { const s = traderState(e), n = buyPack(id), price = buyPrice(id); if (G.coins < price) { UI.toast(T('noMoney'), 'red'); ev('deny'); return; }
   if (!invAdd(id, n)) { UI.toast(T('invFull'), 'red'); ev('deny'); return; } G.coins -= price; s.budget += price; const c = ITEMS[id].comes; if (c) invAdd(c[0], c[1]); ev('coin'); ev('pickup'); UI.toast(T('bought') + ': ' + NM(ITEMS[id]) + (n > 1 ? ' ×' + n : '') + (c ? ' + ' + c[1] + ' ' + NM(ITEMS[c[0]]) : ''), 'r' + ITEMS[id].r); const row = document.querySelector('[data-buy="' + id + '"]'); UI.flyIcon(id, row && row.closest('.trow')); UI.refresh(); saveSoon(); }
 function tradeSell(e, idx) { const s = traderState(e), sl = G.inv[idx]; if (!sl || ITEMS[sl.id].story) return; const p = sellPrice(sl.id); if (s.budget < p) { UI.toast(T('noBudget'), 'red'); ev('deny'); return; }

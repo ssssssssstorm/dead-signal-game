@@ -16,6 +16,7 @@ Object.assign(ITEMS, {
   hay:        { r: 1, p: 12, ru: 'Сено', rau: 'Сено', en: 'Hay', dru: 'Корм для лошади. Нужно, чтобы сесть в седло.', den: 'Horse feed. Required to mount.', food: 0, stack: 99 },
   cardblade:  { r: 3, p: 0, ru: 'Клинок колоды', rau: 'Клинок колоды', en: 'Deck blade', dru: 'Награда за полную коллекцию карт. Урон 34.', den: 'Reward for a complete card set. Damage 34.', w: { dmg: 34, melee: 1, range: 36 } },
   alienblade: { r: 3, p: 0, unique: 1, ru: 'Плазменный клинок', rau: 'Плазменный клинок', en: 'Plasma blade', dru: 'Легендарный клинок из инопланетной лаборатории. Урон 40.', den: 'A legendary blade from the alien laboratory. Damage 40.', w: { dmg: 40, melee: 1, range: 40 } },
+  genpart:    { r: 2, p: 0, story: 1, ru: 'Деталь генератора', rau: 'Деталь генератора', en: 'Generator part', dru: 'Нужна, чтобы починить генератор в лагере выживших. Нужно три штуки.', den: 'Needed to repair the survivors’ generator. You need three of them.' },
   stampcloak: { r: 3, p: 0, ru: 'Плащ коллекционера', rau: 'Плащ коллекционера', en: 'Collector’s cloak', dru: 'Награда за полную коллекцию марок. Защита 55%.', den: 'Reward for a complete stamp set. Defense 55%.', armor: 0.55 }
 });
 WEAPONS.push('rustknife', 'shortbow', 'hunterbow', 'magicsword', 'staff', 'magicbow', 'cardblade', 'alienblade');

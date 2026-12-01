@@ -3,7 +3,7 @@
 const INV_N = 48, HOTBAR = 8;
 const G = {
   t: 0, frame: 0, time: 8 * 60, day: 1, ents: [], parts: [], floats: [], events: [], keys: {},
-  coins: 0, hp: 100, maxHp: 100, food: 100, hurtT: 9, quests: [], inv: [], sel: 0, armor: null, kills: 0, killsTotal: 0,
+  coins: 0, hp: 100, maxHp: 100, food: 100, stam: 100, stamMax: 100, stamLock: false, hurtT: 9, quests: [], inv: [], sel: 0, armor: null, kills: 0, killsTotal: 0,
   shake: 0, flash: 0, paused: false, uiOpen: null, started: false, fishing: null, scene: null, worldEnts: null,
   cleared: {}, looted: {}, picked: {}, gardens: {}, npcs: {}, deaths: {}, seed: 1, dead: false, invuln: 0, everStarted: false, adCd: 0, saveT: 0, explored: new Set(), minimap: true, mapCollapsed: false,
 };

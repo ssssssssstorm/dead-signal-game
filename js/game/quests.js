@@ -91,9 +91,10 @@ function questEvent(type, target, id, role) {
     if (Q.n) { q.prog = (q.prog || 0) + 1; UI.refresh(); if (q.prog < Q.n) continue; }
     completeQuest(q); }
 }
+function questReward(Q) { return Math.max(1, Math.round((Q && Q.reward || 0) * 1.5)); }
 function completeQuest(q) {
-  if (q.done) return; const Q = QBY[q.id]; q.done = true; G.coins += Q.reward; const s = G.npcs[q.giver]; if (s) s.done = true;
-  gainXP(25 + Math.round(Q.reward / 3)); ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + Q.reward + ' ¢', 'gold'); G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: Q.reward }); UI.refresh(); saveSoon();
+  if (q.done) return; const Q = QBY[q.id]; q.done = true; const reward = questReward(Q); G.coins += reward; const s = G.npcs[q.giver]; if (s) s.done = true;
+  gainXP(25 + Math.round(Q.reward / 3)); ev('quest'); UI.toast('✔ ' + T('questDoneT') + ': ' + NM(Q) + '  +' + reward + ' ¢', 'gold'); G.parts.push({ k: 'coin', x: G.player.x, y: G.player.y - 30, vy: -30, life: 1.4, max: 1.4, val: reward }); UI.refresh(); saveSoon();
 }
 // compass target for the HUD: where to go for the first active quest that has a place
 function questTarget() {

@@ -76,23 +76,33 @@ function nudgeTowardOpen(e, prefer, maxRad) {
 }
 function stuckWatch(e, dt, moved) {
   if (!(e.def && e.def.boss)) return;
-  const px = e._sx, py = e._sy;
-  if (moved > 0.35 || (px != null && Math.hypot(e.x - px, e.y - py) > 8)) { e.stuckT = 0; e._sx = e.x; e._sy = e.y; e._stuckN = 0; return; }
+  const p = G.player;
+  const near = p && !p.dead && Math.hypot(e.x - p.x, e.y - p.y) < Math.max(90, (e.def.range || 36) + 55);
+  const attacking = (e.busy || 0) > 0 || e.anim === 'attack' || (e.charge || 0) > 0;
+  // In combat near the player the boss often stands still to swing — that is not "stuck".
+  if (near || attacking) { e.stuckT = 0; e._stuckN = 0; e._sx = e.x; e._sy = e.y; return; }
+  if (moved > 0.35 || (e._sx != null && Math.hypot(e.x - e._sx, e.y - e._sy) > 8)) {
+    e.stuckT = 0; e._sx = e.x; e._sy = e.y; e._stuckN = 0; return;
+  }
   e.stuckT = (e.stuckT || 0) + dt;
-  if (e.stuckT < 1.5) return;
+  if (e.stuckT < 2.8) return;
   e.stuckT = 0; e._sx = e.x; e._sy = e.y;
   e._stuckN = (e._stuckN || 0) + 1;
-  const mid = sceneMid() || { x: e.hx, y: e.hy };
-  const p = G.player;
-  const aim = p && !p.dead ? { x: (p.x + mid.x) * 0.5, y: (p.y + mid.y) * 0.5 } : mid;
+  if (boxFree(e.x, e.y) && inWalkBounds(e.x, e.y) && e._stuckN < 3) return;
   const before = { x: e.x, y: e.y };
+  const aim = p && !p.dead ? { x: p.x, y: p.y } : (sceneMid() || { x: e.hx, y: e.hy });
   nudgeToFree(e, aim);
-  nudgeTowardOpen(e, aim, e._stuckN >= 2 ? 200 : 96);
-  if (Math.hypot(e.x - before.x, e.y - before.y) < 4 && e._stuckN >= 2) {
-    if (inWalkBounds(mid.x, mid.y) && boxFree(mid.x, mid.y)) { e.x = mid.x; e.y = mid.y; }
-    else nudgeToFree(e, mid);
+  let jump = Math.hypot(e.x - before.x, e.y - before.y);
+  if (jump > 48) {
+    e.x = before.x; e.y = before.y;
+    let placed = false;
+    for (let rad = 12; rad <= 40 && !placed; rad += 8) {
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU, x = before.x + Math.cos(a) * rad, y = before.y + Math.sin(a) * rad * 0.75;
+        if (inWalkBounds(x, y) && boxFree(x, y)) { e.x = x; e.y = y; placed = true; break; }
+      }
+    }
   }
-  e.wp = { x: aim.x, y: aim.y, t: 2.4 };
   clampWalkable(e);
 }
 function faceTo(e, dx, dy) { if (Math.abs(dx) > Math.abs(dy) * 0.9) { e.dir = 'side'; e.flip = dx < 0; } else e.dir = dy > 0 ? 'down' : 'up'; if (CHARS[e.key].type !== 'h' && Math.abs(dx) > 0.01) e.flip = dx < 0; }
@@ -117,6 +127,26 @@ function tickSink(dt, bog) {
     if (show) { const i = el.querySelector('i'); if (i) i.style.width = Math.round((G.sink || 0) * 100) + '%'; el.classList.toggle('hot', (G.sink || 0) > 0.6); const sp = el.querySelector('span'); if (sp) sp.textContent = T('swampSink'); }
   }
 }
+function healAmt(n) { return Math.round((n || 0) * (1 + ((typeof sk === 'function' ? sk('s_regen') : 0) * 0.2))); }
+function tickStamina(dt, moving, wantRun) {
+  if (G.stam == null) G.stam = 100;
+  G.stamMax = G.stamMax || 100;
+  // Mounted on a horse or in a car: no drain, slow recovery.
+  if (G.mount) {
+    G.stam = Math.min(G.stamMax, G.stam + dt * 14);
+    if (G.stamLock && G.stam >= 22) G.stamLock = false;
+    return false;
+  }
+  const canRun = !!(wantRun && moving && !G.stamLock && G.stam > 0);
+  if (canRun) {
+    G.stam = Math.max(0, G.stam - dt * 22);
+    if (G.stam <= 0) { G.stam = 0; G.stamLock = true; if (UI && UI.toast) UI.toast(T('stamEmpty'), ''); }
+  } else {
+    G.stam = Math.min(G.stamMax, G.stam + dt * (moving ? 9 : 16));
+    if (G.stamLock && G.stam >= 22) G.stamLock = false;
+  }
+  return canRun;
+}
 function updatePlayer(dt, inp) {
   const p = G.player; if (G.dead) { p.deadT = (p.deadT || 0) + dt; return; }
   if (G.dialog || G.uiOpen) inp = { x: 0, y: 0 };
@@ -125,13 +155,15 @@ function updatePlayer(dt, inp) {
   if (G.fishing) { updateFishing(dt); if (len > 0.3) G.fishing = null; else { p.anim = 'idle'; return; } }
   const bog = typeof isSwamp === 'function' && isSwamp(p.x, p.y);
   tickSink(dt, bog);
-  const slow = (G.food <= 0 ? 0.8 : 1) * (bog ? 0.42 : 1), sp = (inp.run ? 92 : 56) * slow * (1 + sk('s_move') * 0.08);
-  if (len > 0.15) {
+  const moving = len > 0.15;
+  const running = tickStamina(dt, moving, !!(inp.run));
+  const slow = (G.food <= 0 ? 0.8 : 1) * (bog ? 0.42 : 1), sp = (running ? 92 : 56) * slow * (1 + sk('s_move') * 0.08);
+  if (moving) {
     ix /= Math.max(1, len); iy /= Math.max(1, len); const k = Math.min(1, len);
     const m = moveEnt(p, ix * sp * k * dt, iy * sp * k * dt);
     if (p.attackT <= 0) faceTo(p, ix, iy);
-    p.anim = p.attackT > 0 ? 'attack' : 'walk'; p.at += dt * (inp.run ? 14 : 11) * k; p.run = !!inp.run && k > 0.6;
-    p.stepAcc = (p.stepAcc || 0) + m; if (p.stepAcc > (inp.run ? 15 : 12)) { p.stepAcc = 0; const s = surfaceAt(p.x, p.y); ev('step', p.x, p.y, { surf: s, run: inp.run }); if (inp.run && s !== 'wood') dust(p.x, p.y); }
+    p.anim = p.attackT > 0 ? 'attack' : 'walk'; p.at += dt * (running ? 14 : 11) * k; p.run = running && k > 0.6;
+    p.stepAcc = (p.stepAcc || 0) + m; if (p.stepAcc > (running ? 15 : 12)) { p.stepAcc = 0; const s = surfaceAt(p.x, p.y); ev('step', p.x, p.y, { surf: s, run: running }); if (running && s !== 'wood') dust(p.x, p.y); }
   } else { p.anim = p.attackT > 0 ? 'attack' : 'idle'; p.at += dt * 2.5; p.run = false; }
   if (p.attackT > 0) p.atkP = 1 - p.attackT / p.atkDur;
   // pick up drops
@@ -154,8 +186,8 @@ function findTarget(range, anyDir) {
   return best;
 }
 function useConsumable(id) {
-  const it = ITEMS[id]; if (!invTake(id, 1)) return; if (it.food) G.food = Math.min(100, G.food + it.food); if (it.hp) G.hp = Math.min(G.maxHp, G.hp + it.hp);
-  ev(it.food ? 'pickup' : 'heal'); UI.toast(NM(it) + (it.food ? '  🍖+' + it.food : '') + (it.hp ? '  ❤+' + it.hp : ''), 'green'); UI.refresh(); saveSoon();
+  const it = ITEMS[id]; if (!invTake(id, 1)) return; if (it.food) G.food = Math.min(100, G.food + it.food); const healed = it.hp ? healAmt(it.hp) : 0; if (healed) G.hp = Math.min(G.maxHp, G.hp + healed);
+  ev(it.food ? 'pickup' : 'heal'); UI.toast(NM(it) + (it.food ? '  🍖+' + it.food : '') + (healed ? '  ❤+' + healed : ''), 'green'); UI.refresh(); saveSoon();
 }
 function playerAttack(aimX, aimY) {
   const p = G.player; if (G.fishing && !G.dead && !G.uiOpen) { fishStrike(); return; } if (G.dead || p.attackT > 0 || G.dialog || G.uiOpen) return;
@@ -180,7 +212,7 @@ function playerAttack(aimX, aimY) {
     else if (wd.burst) { for (let k = 0; k < wd.burst; k++) setTimeout0(0.1 + k * 0.17, () => { const t2 = best && !best.dead ? best : findTarget(wd.range, G.touchMode); const am = ammoFor(w); fireShot(w, gunDmg(w, wd, am), t2); }); }
     else setTimeout0(0.09, () => { const am = ammoFor(w); fireShot(w, gunDmg(w, wd, am), best); });
   }
-  else if (w === 'medkit') { ev('equip'); setTimeout0(0.55, () => { if (invTake('medkit')) { G.hp = Math.min(G.maxHp, G.hp + ITEMS.medkit.hp); ev('heal'); UI.toast('+' + ITEMS.medkit.hp + ' HP', 'green'); UI.refresh(); } }); }
+  else if (w === 'medkit') { ev('equip'); setTimeout0(0.55, () => { if (invTake('medkit')) { const healed = healAmt(ITEMS.medkit.hp); G.hp = Math.min(G.maxHp, G.hp + healed); ev('heal'); UI.toast('+' + healed + ' HP', 'green'); UI.refresh(); } }); }
   else if (w === 'wateringcan') setTimeout0(0.3, () => { ev('water', p.x, p.y); const [mx, my] = muzzlePos(p); for (let i = 0; i < 10; i++) G.parts.push({ k: 'splash', x: mx + (Math.random() - 0.5) * 8, y: my + 10, vx: (Math.random() - 0.5) * 10, vy: 10, life: 0.4, max: 0.4 }); });
   else if (w === 'feed') ev('pickup', p.x, p.y);
 }
