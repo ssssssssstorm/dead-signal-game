@@ -296,15 +296,17 @@ function packPickDiff(d) {
     _ds();
     const box = UI.$('#death .dbox'); if (!box) return;
     let note = box.querySelector('.hcnote');
-    const rev = UI.$('#d-revive'), rst = UI.$('#d-restart');
+    const rev = UI.$('#d-revive'), coin = UI.$('#d-revive-coin'), rst = UI.$('#d-restart');
     if (packDiff() === 'hardcore') {
-      if (!note) { note = document.createElement('p'); note.className = 'hcnote'; box.insertBefore(note, rev || rst); }
+      if (!note) { note = document.createElement('p'); note.className = 'hcnote'; box.insertBefore(note, rev || coin || rst); }
       note.textContent = T('hcDied');
       if (rev) rev.style.display = 'none';
+      if (coin) coin.style.display = 'none';
       if (rst) { rst.querySelector('span').textContent = T('hcWipe'); const sm = rst.querySelector('small'); if (sm) sm.textContent = T('hcConfirm'); rst.onclick = () => { ev('click'); if (!confirm(T('hcConfirm'))) return; packHardcoreWipe(); }; }
     } else {
       if (note) note.remove();
       if (rev) rev.style.display = '';
+      if (typeof UI.syncReviveCoin === 'function') UI.syncReviveCoin();
       if (rst) { rst.querySelector('span').textContent = T('restart'); const sm = rst.querySelector('small'); if (sm) sm.textContent = T('restartSub'); rst.onclick = () => { ev('click'); restartWithAd(); }; }
     }
   };

@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.18.1';
+const GAME_VER = 'v1.18.2';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -26,7 +26,7 @@ const UI = {
         <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" data-open="skills" title="K" id="b-skills">${SVG.skill}</button><button class="ibtn" data-open="wheel" title="" id="b-wheel">${SVG.wheel}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
         <div class="adbtns"><button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button><button class="btn sm adbtn" id="b-home">${SVG.play2}<span></span></button></div><div class="build" id="build">${GAME_VER}</div></div>
       <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp stam" id="s-stam" title="">${ico('bolt')}<div class="bar"><i></i></div></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl" title="K">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat ammo" id="s-ammowrap" title=""><em id="s-akind"></em>${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
-      <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act">${SVG.hand}</button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
+      <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act" aria-label="E" title="E"><span class="ekey">E</span></button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
     </div>
     <div id="toasts" class="pe-none"></div>
     <div id="sink" hidden><div class="bar"><i></i></div><span></span></div>
@@ -49,7 +49,7 @@ const UI = {
     <div class="modal" id="m-paper"><div class="panel" id="paperp"><div class="ph"><span id="paper-t"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody" id="paper-b"></div></div></div>
     <div class="modal" id="m-pause"><div class="panel" id="pausep"><div class="ph"><span data-t="paused"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"><button class="btn pri" id="p-resume" data-t="resume"></button><button class="btn" id="p-settings" data-t="settings"></button><button class="btn" id="p-menu" data-t="menu"></button><div class="build">${GAME_VER}</div></div></div></div>
     <div class="modal" id="m-welcome"><div class="panel" id="welcome"><div class="nails"><i></i><i></i></div><div class="wb"><h2 data-t="welcomeTitle"></h2><p data-t="welcome"></p><button class="btn pri" id="w-go" data-t="go"></button></div><div class="nails" style="padding:0 .7em .55em"><i></i><i></i></div></div></div>
-    <div id="death"><div class="dbox"><div class="lost" data-t="sigLost"></div><h1 data-t="died"></h1><p data-t="diedSub"></p><div class="dstat"></div><button class="btn pri" id="d-revive">${SVG.play2}<span data-t="revive"></span></button><button class="btn" id="d-restart"><span data-t="restart"></span><small data-t="restartSub"></small></button></div></div>
+    <div id="death"><div class="dbox"><div class="lost" data-t="sigLost"></div><h1 data-t="died"></h1><p data-t="diedSub"></p><div class="dstat"></div><button class="btn pri" id="d-revive">${SVG.play2}<span data-t="revive"></span></button><button class="btn" id="d-revive-coin"><span data-t="reviveCoin"></span><small></small></button><button class="btn" id="d-restart"><span data-t="restart"></span><small data-t="restartSub"></small></button></div></div>
     <div id="menu"><div class="gear"><button class="ibtn langtg" id="mn-lang">EN</button><button class="ibtn" id="mn-snd">${SVG.sndOn}</button><button class="ibtn" id="mn-gear">${SVG.gear}</button></div>
       <div class="center"><div class="logo"><span class="l1">PG</span><i class="lbar"></i><span class="l2">WORLD</span></div>
         <div class="tune pe-none"><canvas class="scope" width="320" height="64"></canvas><div class="freq"><i></i></div><div class="fl"><span class="fs" data-t="scanning"></span><b class="fq">104.7 MHz</b></div></div>
@@ -78,6 +78,7 @@ const UI = {
     root.querySelectorAll('[data-sk]').forEach(t => t.onclick = () => { UI.sktab = t.dataset.sk; UI.renderSkills(); });
     $('#w-go').onclick = () => { ev('click'); UI.closePanel(); };
     $('#d-revive').onclick = () => { ev('click'); reviveWithAd(); };
+    $('#d-revive-coin').onclick = () => { ev('click'); reviveWithCoins(); };
     $('#d-restart').onclick = () => { ev('click'); restartWithAd(); };
     UI.jtab = 'a'; UI.btab = 'chars'; UI.sel = 0;
     UI.resize(v); UI.applyLang(); UI.setMute(UI.muted); UI.refresh(); if (typeof MAP !== 'undefined') MAP.init();
@@ -326,7 +327,16 @@ const UI = {
     b.querySelector('#st-reset').onclick = () => { b.querySelector('#st-confirm').innerHTML = `<p style="font-size:.85em;color:#ffb0a0;margin:.4em 0">${T('resetQ')}</p><div style="display:flex;gap:.5em"><button class="btn sm danger" id="st-y">${T('yes')}</button><button class="btn sm" id="st-n">${T('no')}</button></div>`;
       b.querySelector('#st-y').onclick = () => { resetProgress(); UI.hideDeath(); UI.closePanel(); UI.prevMenu = false; UI.openMenu(); UI.toast('✔ ' + T('reset'), 'gold'); }; b.querySelector('#st-n').onclick = () => UI.renderSettings(); }; },
   // ---------- death ----------
-  deathScreen() { UI.closePanel(); const d = UI.$('#death'); d.classList.add('open'); G.uiOpen = 'death'; d.querySelector('.dstat').innerHTML = `${ico('sun')} ${T('day')} ${G.day} &nbsp;${ico('skull')} ${G.kills} &nbsp;${SVG.coin}${G.coins}`; PLATFORM.gameplayStop(); UI.syncChrome(); },
+  syncReviveCoin() {
+    const b = UI.$('#d-revive-coin'); if (!b) return;
+    const cost = typeof REVIVE_COIN_COST === 'number' ? REVIVE_COIN_COST : 1000;
+    const ok = (G.coins || 0) >= cost;
+    const hc = typeof packDiff === 'function' && packDiff() === 'hardcore';
+    b.classList.toggle('off', !ok);
+    b.style.display = hc ? 'none' : '';
+    const sm = b.querySelector('small'); if (sm) sm.textContent = ok || hc ? '' : T('reviveCoinNeed');
+  },
+  deathScreen() { UI.closePanel(); const d = UI.$('#death'); d.classList.add('open'); G.uiOpen = 'death'; d.querySelector('.dstat').innerHTML = `${ico('sun')} ${T('day')} ${G.day} &nbsp;${ico('skull')} ${G.kills} &nbsp;${SVG.coin}${G.coins}`; UI.syncReviveCoin(); PLATFORM.gameplayStop(); UI.syncChrome(); },
   hideDeath() { UI.$('#death').classList.remove('open'); if (G.uiOpen === 'death') G.uiOpen = null; PLATFORM.gameplayStart(); UI.syncChrome(); },
   // ---------- bestiary ----------
   renderBestiary() { const b = UI.$('#best .pbody'); UI.root.querySelectorAll('[data-bt]').forEach(t => t.classList.toggle('on', t.dataset.bt === UI.btab));

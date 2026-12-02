@@ -17,7 +17,7 @@ const HUDQ = {
     const lis = [...o.querySelectorAll('ul li')]; let cur = lis.find(l => !l.classList.contains('done')) || lis[0];
     lis.forEach(l => l.classList.toggle('cur', l === cur));
     const done = lis.filter(l => l.classList.contains('done')).length;
-    const tx = fold ? '▸' : '▾'; this.btn.title = done + '/' + lis.length; if (this.btn.textContent !== tx) this.btn.textContent = tx;
+    const tx = fold ? '+' : '–'; this.btn.title = tx; this.btn.setAttribute('aria-label', tx); if (this.btn.textContent !== tx) this.btn.textContent = tx;
   }
 };
 (function () {

@@ -423,18 +423,29 @@ function applyTestzoneMaps() {
 })();
 
 (function wrapRevive() {
-  if (typeof reviveWithAd !== 'function') return;
-  const _r = reviveWithAd;
-  reviveWithAd = async function () {
-    const ok = await _r();
-    if (ok && G.scene && G.scene.kind === 'lab' && G.scene.exit && G.player) {
+  const moveOut = () => {
+    if (G.scene && G.scene.kind === 'lab' && G.scene.exit && G.player) {
       G.player.x = G.scene.exit.x;
       G.player.y = G.scene.exit.y - 20;
       G.camSnap = 1;
       G.invuln = Math.max(G.invuln || 0, 3);
     }
-    return ok;
   };
+  if (typeof applyRevive === 'function') {
+    const _a = applyRevive;
+    applyRevive = function () {
+      const ok = _a();
+      if (ok) moveOut();
+      return ok;
+    };
+  } else if (typeof reviveWithAd === 'function') {
+    const _r = reviveWithAd;
+    reviveWithAd = async function () {
+      const ok = await _r();
+      if (ok) moveOut();
+      return ok;
+    };
+  }
 })();
 
 (function wrapStory() {

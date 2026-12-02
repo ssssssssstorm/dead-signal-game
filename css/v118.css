@@ -118,9 +118,35 @@ body.touch.portrait #bottom{max-width:calc(var(--vvw) - .4em)}
 @media (max-height:380px) and (orientation:landscape){ #menu .center .tune{display:flex} #menu .center .tune canvas{height:2em} }
 
 /* v1.18.1: toasts sit below the boss bar when they would cover it; quest notebook folds */
-#obj .ph.tg{position:relative;pointer-events:auto;cursor:pointer;padding-right:2.3em}
+#obj .ph.tg{position:relative;pointer-events:auto;cursor:pointer;padding-right:1.85em}
 #obj .ph.tg>span:first-child{letter-spacing:.07em;max-width:100%}
-#obj-tg{position:absolute;right:.5em;top:50%;transform:translateY(-50%);pointer-events:auto;font:700 .7em var(--stamp);letter-spacing:.04em;white-space:nowrap;color:#6a4a1e;background:rgba(255,248,220,.55);border:1px solid #a89a76;border-radius:.3em;padding:.12em .5em;cursor:pointer;min-width:1.8em;min-height:1.8em}
+#obj-tg{
+  position:absolute;right:.22em;top:50%;transform:translateY(-50%);
+  width:1.2em;height:1.2em;min-width:1.2em;min-height:1.2em;padding:0;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:.2em;border:1px solid #1a140c;
+  background:linear-gradient(180deg,#d8b060,#8a5a18);color:#2a1604;
+  font:700 .85em/1 var(--stamp);letter-spacing:0;white-space:nowrap;
+  cursor:pointer;z-index:2;box-shadow:inset 0 1px 0 rgba(255,240,200,.5);
+}
 #obj.fold .loc{display:none}
 #obj.fold ul li:not(.cur){display:none}
 #obj.fold ul li.cur{display:flex}
+
+/* v1.18.2: E interact button, coin revive, compact death screen */
+#btn-act .ekey{
+  position:relative;z-index:1;pointer-events:none;
+  font:800 1.45em/1 var(--stamp),ui-sans-serif,system-ui,sans-serif;
+  color:#fff8ea;text-shadow:0 1px 0 rgba(0,0,0,.65),0 0 .2em rgba(0,0,0,.4);
+  letter-spacing:0;transform:translateY(.02em);
+}
+#death #d-revive-coin{flex-direction:column;justify-content:center;gap:.1em}
+#death #d-revive-coin.off{opacity:.45;filter:grayscale(.4);cursor:not-allowed}
+#death #d-revive-coin small:empty{display:none}
+body.short #death .dbox,body.compact #death .dbox{gap:.4em;padding:.75em .9em}
+body.short #death h1,body.compact #death h1{font-size:clamp(1.15em,7vw,2.1em);padding:.02em .35em 0;letter-spacing:.08em}
+body.short #death p,body.compact #death p{font-size:1.05em}
+body.short #death .lost,body.compact #death .lost{letter-spacing:.16em}
+body.short #death .dstat,body.compact #death .dstat{padding:.28em .7em;font-size:.9em}
+body.short #death .btn,body.compact #death .btn{min-height:40px;padding:.32em .7em}
+body.short #death .btn small,body.compact #death .btn small{font-size:.62em}

@@ -13,9 +13,10 @@ function playerDie() {
   G._deathTok = (G._deathTok || 0) + 1; const tok = G._deathTok;
   setTimeout0(1.4, () => { if (G.dead && G._deathTok === tok) UI.deathScreen(); }); saveSoon();
 }
-async function reviveWithAd() {
-  const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }
-  const p = G.player; G.dead = false; p.dead = false; p.deadT = 0; p.anim = 'idle'; G.hp = G.maxHp; G.food = Math.max(G.food, 60); G.invuln = 3;
+const REVIVE_COIN_COST = 1000;
+function applyRevive() {
+  const p = G.player; if (!p) return false;
+  G.dead = false; p.dead = false; p.deadT = 0; p.anim = 'idle'; G.hp = G.maxHp; G.food = Math.max(G.food, 60); G.invuln = 3;
   G.sink = 0; G.swampIn = 0; G.sinkGrace = 2;
   if (typeof isSwamp === 'function' && isSwamp(p.x, p.y)) {
     let found = false;
@@ -26,7 +27,20 @@ async function reviveWithAd() {
     }
   }
   for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 160) { e.state = 'return'; e.aggroed = false; }
-  UI.hideDeath(); UI.toast(T('adThanks'), 'gold'); ev('heal'); UI.refresh(); saveNow(); return true;
+  UI.hideDeath(); ev('heal'); UI.refresh(); saveNow(); return true;
+}
+async function reviveWithAd() {
+  const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }
+  if (!applyRevive()) return false;
+  UI.toast(T('adThanks'), 'gold'); return true;
+}
+function reviveWithCoins() {
+  if (typeof packDiff === 'function' && packDiff() === 'hardcore') { UI.toast(T('hcDied'), 'red'); return false; }
+  const cost = REVIVE_COIN_COST;
+  if ((G.coins || 0) < cost) { UI.toast(T('reviveCoinNeed'), 'red'); ev('deny'); return false; }
+  G.coins -= cost;
+  if (!applyRevive()) { G.coins += cost; return false; }
+  UI.toast(T('reviveCoinOk'), 'gold'); return true;
 }
 async function restartWithAd() { await PLATFORM.showInterstitial(); UI.hideDeath(); newGame(); UI.welcome(); }
 function homeAdBusy() {
