@@ -13,7 +13,7 @@ function playerDie() {
   G._deathTok = (G._deathTok || 0) + 1; const tok = G._deathTok;
   setTimeout0(1.4, () => { if (G.dead && G._deathTok === tok) UI.deathScreen(); }); saveSoon();
 }
-const REVIVE_COIN_COST = 1000;
+const REVIVE_COIN_COST = 300;
 function applyRevive() {
   const p = G.player; if (!p) return false;
   G.dead = false; p.dead = false; p.deadT = 0; p.anim = 'idle'; G.hp = G.maxHp; G.food = Math.max(G.food, 60); G.invuln = 3;
