@@ -5,7 +5,7 @@
 (() => {
   const T2 = Math.PI * 2, BONE = '#e6dcc0';
   const talons = (X, hd, ang, n, len, lw) => { for (let i = 0; i < n; i++) { const a = ang + (i - (n - 1) / 2) * 0.35, b = [hd[0] + Math.cos(a) * 1.2, hd[1] + Math.sin(a) * 1.2], e = [b[0] + Math.cos(a + 0.5) * len, b[1] + Math.sin(a + 0.5) * len]; HD.pfill(X, [[b[0] - Math.sin(a) * 0.5, b[1] + Math.cos(a) * 0.5], [b[0] + Math.sin(a) * 0.5, b[1] - Math.cos(a) * 0.5], e], BONE); D.line(X, [b, e], rgba(OUT, 0.7), 0.35); } };
-  const fist = (X, q, x, y, r) => { HD.oval(X, x, y, r, r * 0.92, BONE, { lw: 1, li: 0.35 }); for (const [dx, dy] of [[-0.4, -0.2], [0.32, -0.4], [0.45, 0.32], [-0.28, 0.48]]) pust(X, x + dx * r, y + dy * r, r * 0.16, q.glow); for (const a of [-2.4, -1.6, -0.8, 0, 0.8]) spike(X, x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.88, a, r * 0.5, r * 0.28, BONE); };
+  const fist = (X, q, x, y, r) => { HD.oval(X, x, y, r, r * 0.92, '#8f9a74', { lw: 1, li: 0.4 }); for (const [dx, dy] of [[-0.4, -0.2], [0.32, -0.4], [0.45, 0.32], [-0.28, 0.48]]) HD.oval(X, x + dx * r, y + dy * r, r * 0.2, r * 0.16, q.skin, { lw: 0.7, li: 0.2 }); for (const a of [-2.4, -1.6, -0.8, 0, 0.8]) spike(X, x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.88, a, r * 0.5, r * 0.28, BONE); };
   const eyesRow = (X, q, pts, r) => { for (const [x, y] of pts) { D.ell(X, x, y, r * 1.5, r * 1.25, '#1a0a08', null); HD.glowEye(X, x, y, r, r * 0.85, q.eye, { lw: 0 }); } };
 
   // ---------------- SIDE (faces +x) ----------------
