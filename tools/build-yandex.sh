@@ -8,7 +8,8 @@ import os, sys, zipfile
 out = sys.argv[1]
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     z.write('index.html')
-    for top in ('css', 'js', 'fonts'):
+    z.write('LICENSES.md')
+    for top in ('css', 'js', 'fonts', 'sfx'):
         for root, _, files in os.walk(top):
             for f in sorted(files):
                 if f != '.DS_Store': z.write(os.path.join(root, f))

@@ -1,7 +1,7 @@
 # PG WORLD
 
 Top-down post-apocalyptic survival game (**PG WORLD**) for the browser (Yandex Games first, other portals through a small adapter layer). The GitHub repo and Render URLs still use the earlier project name `dead-signal-game`.
-Plain HTML5 Canvas + vanilla JS, no build step, no external assets: every sprite, tile and sound is generated in code at boot.
+Plain HTML5 Canvas + vanilla JS, no build step. Sprites, tiles, music and most sounds are generated in code at boot; the only files are the CC0 gunshot recordings in `sfx/guns/` (see LICENSES.md).
 Fonts: Rubik, Tiny5, Oswald and Caveat (all SIL OFL, no Reserved Font Names; see `fonts/`).
 
 ## Run locally
