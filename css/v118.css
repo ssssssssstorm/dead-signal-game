@@ -93,3 +93,26 @@ body:not(.short) #mg.battle #mg-blog,body.portrait #mg.battle #mg-blog{max-heigh
 body.portrait #mg.battle .mg-rules,body.narrow #mg.battle .mg-rules{display:none}
 body:not(.short) #mg.battle #mg-side,body.portrait #mg.battle #mg-side{grid-row:3}
 body:not(.short) #mg.battle #mg-cv,body.portrait #mg.battle #mg-cv{grid-row:4}
+
+/* v1.18 lab boss bar: same plate as the forest boss bar */
+#alien-bossbar{font-family:var(--stamp)!important;letter-spacing:.14em;text-transform:uppercase;top:max(.8em,env(safe-area-inset-top))!important;width:min(24em,60vw)}
+#alien-bossbar #abb-n{display:inline-block;font-weight:700;font-size:.95em;color:#ffd8c8;background:linear-gradient(180deg,#5a1e6a,#30103a);padding:.1em .8em;border:1px solid #14041a;text-shadow:0 1px 0 #000}
+#alien-bossbar>div:last-child{height:.9em!important;margin-top:.15em;border:2px solid #111!important;border-radius:0!important;background:repeating-linear-gradient(-45deg,#1a0a22 0 .5em,#0c0410 .5em 1em)!important;box-shadow:0 .2em .5em rgba(0,0,0,.6)}
+#alien-bossbar #abb-f{background:repeating-linear-gradient(90deg,transparent 0 .9em,rgba(0,0,0,.35) .9em 1em),linear-gradient(180deg,#d070ff,#7a1ea8)!important}
+
+/* v1.18 portrait phones: the hotbar is one row of 8 that always fits, sitting right above the joystick */
+body.touch.portrait #slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.18em;width:calc(var(--vvw) - var(--safe-l,0px) - var(--safe-r,0px) - .6em);max-width:30em}
+body.touch.portrait #slots .slot{width:auto;height:auto;aspect-ratio:1/1;min-width:0;min-height:0;justify-self:stretch}
+body.touch.portrait #bottom{max-width:calc(var(--vvw) - .4em)}
+
+/* v1.18 landscape phones: menu in two columns (logo + radio | buttons), nothing clipped top or bottom */
+@media (max-height:500px) and (orientation:landscape){
+  #menu .center{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto auto 1fr;column-gap:2.2em;row-gap:.45em;align-items:center;justify-items:center;max-height:calc(var(--vvh,100vh) - 1.4em)}
+  #menu .center .logo{grid-column:1;grid-row:1}
+  #menu .center .tune{grid-column:1;grid-row:2}
+  #menu .center .tagline{grid-column:1;grid-row:3}
+  #menu .center .mb{grid-column:2;grid-row:1 / span 4;align-self:center;margin:0}
+  #menu .center .mstat{grid-column:1;grid-row:4;align-self:start}
+  #menu .center .mb .btn{padding:.48em 1em .42em}
+}
+@media (max-height:380px) and (orientation:landscape){ #menu .center .tune{display:flex} #menu .center .tune canvas{height:2em} }
