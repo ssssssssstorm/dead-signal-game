@@ -3,7 +3,11 @@
 const MGP = {
   tutSeen(k) { try { return localStorage.getItem('pgw_tut_' + k) === '1'; } catch (e) { return false; } },
   tutMark(k) { try { localStorage.setItem('pgw_tut_' + k, '1'); } catch (e) {} },
-  has(k) { return k === 'snow' || k === 'puzzle'; },
+  // has = kinds with a real "show me the move" hint; tut = kinds with a first-run tutorial (MGP.TUT is filled by mg_look2.js)
+  has(k) { return k === 'snow' || k === 'puzzle' || k === 'match3' || k === 'arrows' || k === 'paint'; },
+  TUT: { snow: ['tutSnowH', 'tutSnowP'], puzzle: ['tutPuzzH', 'tutPuzzP'] },
+  DEMO: {}, HINT: {},
+  tut(k) { return !!this.TUT[k]; },
   ensure() {
     const el = MG.el; if (!el || el.querySelector('#mg-tut')) return;
     const add = (html) => { const d = document.createElement('div'); d.innerHTML = html; const n = d.firstElementChild; el.appendChild(n); return n; };
@@ -23,12 +27,12 @@ const MGP = {
     $('#mg-tut-ok').textContent = T('mgGotIt'); $('#mg-ban-h').textContent = T('mgNoMoves'); $('#mg-ban-p').textContent = T('mgNoMovesP');
     $('#mg-ban-undo').textContent = T('mgUndoBtn'); $('#mg-ban-re').textContent = T('mgRestartBtn');
     const hb = $('#mg-hintbtn'); if (hb) hb.textContent = this.has(MG.kind) ? T('mgShowMe') : T('mgHint');
-    const q = $('#mg-qbtn'); if (q) q.style.display = this.has(MG.kind) ? '' : 'none';
+    const q = $('#mg-qbtn'); if (q) q.style.display = this.tut(MG.kind) ? '' : 'none';
   },
   showTut(k, force) {
-    if (!this.has(k) || (!force && this.tutSeen(k))) return;
-    const el = MG.el; el.querySelector('#mg-tut-h').textContent = T(k === 'snow' ? 'tutSnowH' : 'tutPuzzH');
-    el.querySelector('#mg-tut-p').textContent = T(k === 'snow' ? 'tutSnowP' : 'tutPuzzP');
+    if (!this.tut(k) || (!force && this.tutSeen(k))) return;
+    const el = MG.el; el.querySelector('#mg-tut-h').textContent = T(this.TUT[k][0]);
+    el.querySelector('#mg-tut-p').textContent = T(this.TUT[k][1]);
     el.querySelector('#mg-tut').classList.remove('hidden'); this.tutT = 0;
   },
   showBanner() { MG.el.querySelector('#mg-banner').classList.remove('hidden'); ev && ev('deny'); },
@@ -46,6 +50,7 @@ const MGP = {
   },
   hint() {
     const st = MG.st; if (!st || st.won) return;
+    if (this.HINT[MG.kind]) { this.HINT[MG.kind](st); return; }
     if (MG.kind === 'snow') {
       const mv = snFind(st.snow, st.rock, st.N);
       if (!mv || !mv.run) { this.note(T('mgNoHint')); ev && ev('deny'); return; }
@@ -59,6 +64,7 @@ const MGP = {
     const el = MG.el; if (!el) return; const box = el.querySelector('#mg-tut'); if (!box || box.classList.contains('hidden')) return;
     this.tutT = (this.tutT || 0) + dt; const cv = el.querySelector('#mg-tut-cv'); const ctx = cv.getContext('2d'); const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H); const t = this.tutT % 3;
+    if (this.DEMO[MG.kind]) { this.DEMO[MG.kind](ctx, W, H, t); return; }
     if (MG.kind === 'snow') {
       const ts = 64, x0 = (W - ts * 4) / 2, y0 = (H - ts) / 2 - 6;
       const prog = clamp((t - 0.5) / 1.4, 0, 1);
@@ -420,7 +426,7 @@ MG.register('puzzle', {
   const _start = MG.start.bind(MG);
   MG.start = function (id, opt) {
     _start(id, opt); MGP.ensure(); MGP.hideBanner(); MGP.note(null); MGP.lang();
-    if (MGP.has(id)) setTimeout(() => MGP.showTut(id, false), 150);
+    if (MGP.tut(id)) setTimeout(() => MGP.showTut(id, false), 150);
     else MG.el.querySelector('#mg-tut').classList.add('hidden');
   };
   const _hint = MG.showHint.bind(MG);
@@ -434,6 +440,6 @@ MG.register('puzzle', {
   const _win = MG.onWin.bind(MG);
   MG.onWin = function () {
     const st = this.st, k = this.kind; _win();
-    if (MGP.has(k) && st) { MGP.note(null); const p = this.el.querySelector('#mg-win-p'); p.textContent = T('mgWinGood') + ' ' + T('mgMoves') + ': ' + (st.moves || 0) + '. ' + p.textContent; }
+    if ((k === 'snow' || k === 'puzzle') && st) { MGP.note(null); const p = this.el.querySelector('#mg-win-p'); p.textContent = T('mgWinGood') + ' ' + T('mgMoves') + ': ' + (st.moves || 0) + '. ' + p.textContent; }
   };
 })();
