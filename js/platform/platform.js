@@ -29,7 +29,7 @@ PLATFORM_ADAPTERS.local = {
   async loadCloud() { return null; },
   async saveCloud() {},
   submitScore(board, v) { try { const k = 'ds_lb_' + board; if (v > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, v); } catch (e) {} },
-  lang() { const q = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1]; if (q) return q; const n = String((typeof navigator !== 'undefined' && navigator.language) || 'en').toLowerCase(); return /^(ru|be|kk|uk|uz)\b/.test(n) ? 'ru' : 'en'; },
+  lang() { const q = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1]; return q || null; }, // no portal language → stays Russian
   onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
 };
 
@@ -62,9 +62,9 @@ PLATFORM_ADAPTERS.yandex = {
   async saveCloud(data) { try { if (this.player) await this.player.setData({ save: data }, false); } catch (e) {} },
   submitScore(board, v) { try { const y = this.ysdk; Promise.resolve(y.isAvailableMethod('leaderboards.setScore')).then(ok => { if (ok) y.leaderboards.setScore(board, v); }).catch(() => {}); } catch (e) {} },
   lang() { try { const i18n = this.ysdk.environment.i18n; const l = (i18n && i18n.lang) || this._sdkLang;
-    if (!l) return 'en';
+    if (!l) return null;
     return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } catch (e) {
-    const l = this._sdkLang; if (!l) return 'en';
+    const l = this._sdkLang; if (!l) return null;
     return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } },
   onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
 };

@@ -52,7 +52,7 @@ const LINES = {
 LINES.ru.civ = LINES.ru.civ_m; LINES.en.civ = LINES.en.civ_m;
 let LANG = 'ru';
 const LANG_FORCED = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1];
-try { const l = localStorage.getItem('ds_lang'); if (l === 'en' || l === 'ru') LANG = l; else if (!/^(ru|uk|be|kk|uz)/i.test(navigator.language || 'ru')) LANG = 'en'; } catch (e) {}
+try { const l = localStorage.getItem('ds_lang'); if (l === 'en' || l === 'ru') LANG = l; } catch (e) {} // no saved choice and no portal language → Russian
 if (LANG_FORCED) LANG = LANG_FORCED;
 const T = (k) => (STR[LANG][k] !== undefined ? STR[LANG][k] : k);
 const NM = (o) => LANG === 'ru' ? o.ru : o.en;
