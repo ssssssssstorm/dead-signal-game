@@ -18,7 +18,8 @@ function computeView() {
   const offX = vv ? vv.offsetLeft : 0, offY = vv ? vv.offsetTop : 0;
   let dpr = Math.min(window.devicePixelRatio || 1, 2); const maxPx = 3300000; if (cssW * cssH * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (cssW * cssH));
   const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr), short = Math.min(pw, ph), portrait = ph > pw;
-  let P = portrait ? Math.round(pw / 230) : Math.round(short / 262); P = Math.max(1, P);
+  const coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); // phones in landscape get the same world scale as in portrait
+  let P = portrait || coarse ? Math.round(short / 230) : Math.round(short / 262); P = Math.max(1, P);
   return { cssW, cssH, pw, ph, z: P, P, offX, offY };
 }
 function setLoad(k) { const b = document.querySelector('#loading .ld-bar i'); if (b) b.style.width = Math.round(k * 100) + '%'; }
