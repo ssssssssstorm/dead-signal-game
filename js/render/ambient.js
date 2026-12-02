@@ -171,8 +171,9 @@ function ambWeather(ctx, c) { const w = AMB.wx; if (G.scene !== WORLD) return;
   }
   if (w.fog > 0.02) { const L = 1, F = AMB.spr.fog; ctx.globalAlpha = Math.min(1, w.fog * (L > 1 ? 0.75 : 1));
     for (let l = 0; l < L; l++) { const T = l ? 470 : 340, ox = (G.t * (5 + AMB.wind.s * 10) * (l ? 1.7 : 1) + l * 137) % T, oy = (l * 91 + Math.sin(G.t * 0.05) * 20) % T;
-      const x0 = Math.floor((c.x - ox) / T) * T + ox, y0 = Math.floor((c.y - oy) / T) * T + oy;
-      for (let y = y0; y < c.y + c.h; y += T) for (let x = x0; x < c.x + c.w; x += T) ctx.drawImage(F, x, y, T + 0.6, T + 0.6); }
+      // one repeating pattern fill: tiles meet exactly, so no overlap strip is painted twice (that strip showed as thin bright lines while fog faded in/out)
+      const pat = F._pat || (F._pat = ctx.createPattern(F, 'repeat')), sx = T / F.width, sy = T / F.height;
+      ctx.save(); ctx.translate(ox, oy); ctx.scale(sx, sy); ctx.fillStyle = pat; ctx.fillRect((c.x - ox) / sx, (c.y - oy) / sy, c.w / sx, c.h / sy); ctx.restore(); }
     ctx.globalAlpha = 1; } }
 // additive: water glints and dust motes
 function ambGlow(gx, nk, vis, chunks) { const t = G.t, S = AMB.spr, day = 1 - nk, sun = day * (1 - AMB.wx.rain) * (1 - AMB.wx.fog * 0.7);

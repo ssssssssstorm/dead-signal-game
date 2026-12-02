@@ -1047,6 +1047,10 @@ UI.frame = function () {
     const f = Math.max(0, Math.min(1, G.mount.fuel || 0));
     chip.innerHTML = `<i style="width:${Math.round(f * 100)}%"></i><span>${T('fuel')}</span>`;
     chip.style.display = '';
+    // sits just above the bottom panel, centred: the top of the screen belongs to the clock, notebook, compass and boss bars
+    const bt = document.getElementById('bottom'), hr = document.getElementById('hud').getBoundingClientRect();
+    if (bt && bt.offsetParent !== null) chip.style.top = Math.max(0, bt.getBoundingClientRect().top - hr.top - chip.offsetHeight - 6) + 'px';
+    else chip.style.top = Math.max(0, hr.height - chip.offsetHeight - 14) + 'px';
   } else if (chip) chip.style.display = 'none';
 };
 
