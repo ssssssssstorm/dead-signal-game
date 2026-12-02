@@ -90,3 +90,145 @@ function rpsHand(ctx, id, cx, cy, s, flip, skin) {
     }
   };
 })();
+
+// ===== v1.18: bolts redraw — side-view nuts on steel rods, two rows on phones, the picked nut lifts off its rod =====
+(function () {
+  const def = MG.kinds && MG.kinds.bolts; if (!def) return;
+  function layout(st, L) {
+    const n = st.tubes.length, portrait = L.h > L.w * 1.1;
+    const rows = portrait && n > 4 ? 2 : 1, cols = Math.ceil(n / rows);
+    const pad = Math.max(10, Math.min(L.w, L.h) * 0.04), cellW = (L.w - pad * 2) / cols, cellH = (L.h - pad * 2) / rows;
+    const nutW = Math.min(cellW * 0.74, 90 * (L.dpr || 1)), lift = 1.4;
+    let nutH = Math.min(nutW * 0.42, (cellH * 0.86) / (st.H + lift + 0.9));
+    const rodH = nutH * (st.H + 0.5), totalH = rodH + nutH * (lift + 0.6);
+    const rowH = Math.min(cellH, totalH + pad * 2.5), y00 = (L.h - rowH * rows) / 2;
+    const cells = [];
+    for (let i = 0; i < n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, inRow = r === rows - 1 ? n - cols * (rows - 1) : cols;
+      const offX = (cols - inRow) * cellW / 2;
+      const cx = pad + offX + c * cellW + cellW / 2, y0 = y00 + r * rowH + (rowH - totalH) / 2, base = y0 + totalH;
+      cells.push({ cx, base, top: y0, x: cx - cellW / 2, w: cellW });
+    }
+    return { cells, nutW, nutH, rodH, lift };
+  }
+  function nutSide(ctx, cx, y, w, h, col, sel) {
+    const x = cx - w / 2;
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, shadeHex(col, -0.45)); g.addColorStop(0.18, shadeHex(col, -0.1)); g.addColorStop(0.34, shadeHex(col, 0.25));
+    g.addColorStop(0.5, col); g.addColorStop(0.66, shadeHex(col, -0.15)); g.addColorStop(0.84, shadeHex(col, 0.1)); g.addColorStop(1, shadeHex(col, -0.5));
+    mgRound(ctx, x, y - h, w, h * 0.92, h * 0.18); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = sel ? '#ffe7a0' : 'rgba(20,14,8,.85)'; ctx.lineWidth = sel ? 2.5 : 1.2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1;
+    for (const k of [0.33, 0.67]) { ctx.beginPath(); ctx.moveTo(x + w * k, y - h * 0.86); ctx.lineTo(x + w * k, y - h * 0.12); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + w * 0.1, y - h * 0.84, w * 0.8, Math.max(1, h * 0.1));
+  }
+  def.draw = function (ctx, st, L) {
+    const f = layout(st, L); st.fit2 = f;
+    const H = st.H, nw = f.nutW, nh = f.nutH;
+    f.cells.forEach((c, i) => {
+      const tube = st.tubes[i], done = tube.length === H && tube.every(v => v === tube[0]);
+      const rodTop = c.base - f.rodH - nh * 0.3;
+      // wooden base
+      const bw = nw * 1.35, bx = c.cx - bw / 2;
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(c.cx, c.base + nh * 0.22, bw * 0.55, nh * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+      const wg = ctx.createLinearGradient(0, c.base - nh * 0.1, 0, c.base + nh * 0.3); wg.addColorStop(0, st.sel === i ? '#e0b060' : '#8a6438'); wg.addColorStop(1, '#4a321a');
+      mgRound(ctx, bx, c.base - nh * 0.1, bw, nh * 0.4, nh * 0.12); ctx.fillStyle = wg; ctx.fill(); ctx.strokeStyle = '#2a1a0c'; ctx.lineWidth = 1.2; ctx.stroke();
+      // steel rod with thread
+      const rw = Math.max(4, nw * 0.16), rg = ctx.createLinearGradient(c.cx - rw / 2, 0, c.cx + rw / 2, 0);
+      rg.addColorStop(0, '#5a5a5e'); rg.addColorStop(0.4, '#d8d8dc'); rg.addColorStop(1, '#6a6a70');
+      ctx.fillStyle = rg; mgRound(ctx, c.cx - rw / 2, rodTop, rw, c.base - rodTop, rw / 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(30,30,34,.45)'; ctx.lineWidth = 1;
+      for (let y = rodTop + 4; y < c.base - 2; y += Math.max(3, nh * 0.18)) { ctx.beginPath(); ctx.moveTo(c.cx - rw / 2, y); ctx.lineTo(c.cx + rw / 2, y + 2); ctx.stroke(); }
+      // nuts (the selected top nut floats above the rod)
+      for (let k = 0; k < tube.length; k++) {
+        const lifted = st.sel === i && k === tube.length - 1;
+        const y = lifted ? rodTop - nh * 0.35 - Math.abs(Math.sin((st.t || 0) * 5)) * nh * 0.15 : c.base - nh * 0.1 - k * nh;
+        nutSide(ctx, c.cx, y, nw, nh, BTCOL[tube[k] % BTCOL.length], lifted);
+      }
+      if (done) { ctx.fillStyle = '#8ed07a'; ctx.font = 'bold ' + Math.round(nh * 0.8) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✔', c.cx, rodTop - nh * 0.6); }
+    });
+  };
+  const _ptr = def.pointer;
+  def.pointer = function (st, type, x, y) {
+    const f = st.fit2; if (!f || type !== 'down') return _ptr.call(this, st, type, x, y);
+    let hit = -1; f.cells.forEach((c, i) => { if (x >= c.x && x <= c.x + c.w && y >= c.top - f.nutH && y <= c.base + f.nutH * 0.5) hit = i; });
+    // translate the hit into the old hit-test space so the original move logic runs unchanged
+    const o = st.fit; if (!o) { st.fit = { padX: 0, tw: 10, gap: 0, padY: 0, th: 10 }; }
+    const of = st.fit;
+    if (hit < 0) return _ptr.call(this, st, type, -9999, -9999);
+    return _ptr.call(this, st, type, of.padX + hit * (of.tw + of.gap) + of.tw / 2, of.padY + 1);
+  };
+})();
+
+// ===== v1.18: domino — the hand never leaves the screen (wraps into two rows), bigger chain centred on the table =====
+(function () {
+  const def = MG.kinds && MG.kinds.bg_domino; if (!def) return;
+  def.draw = function (ctx, st, L) {
+    const g = st.logic, u = clamp(Math.min(L.w / 360, L.h / 480), 0.8, 2.6);
+    const hand = g.hands[0], gap = 6 * u;
+    // hand: as many per row as fit at a comfortable width
+    let hw = Math.min(78 * u, (L.w - 24 * u) / Math.max(1, Math.min(7, hand.length)) - gap);
+    let perRow = Math.max(1, Math.floor((L.w - 24 * u + gap) / (hw + gap)));
+    if (hw < 48 * u) { hw = 48 * u; perRow = Math.max(1, Math.floor((L.w - 24 * u + gap) / (hw + gap))); }
+    const hh = hw * 0.5, hRows = Math.max(1, Math.ceil(hand.length / perRow)), handH = hRows * (hh + gap + 4 * u);
+    const hy0 = L.h - handH - 12 * u;
+    const legal = g.turn === 0 ? BGLogic.legal(g) : []; st.legal = legal;
+    const can = new Set(legal.filter(m => m.t === 'play').map(m => m.tile[0] + ':' + m.tile[1]));
+    st.handCells = [];
+    hand.forEach((t, i) => {
+      const r = Math.floor(i / perRow), c = i % perRow, inRow = Math.min(perRow, hand.length - r * perRow);
+      const x = (L.w - inRow * (hw + gap) + gap) / 2 + c * (hw + gap), y = hy0 + r * (hh + gap + 4 * u);
+      st.handCells.push({ x: x - gap / 2, y: y - 4 * u, w: hw + gap, h: hh + 8 * u, t });
+      const ok = can.has(t[0] + ':' + t[1]) || can.has(t[1] + ':' + t[0]);
+      if (ok) { ctx.fillStyle = 'rgba(232,180,90,0.32)'; mgRound(ctx, x - 3 * u, y - 4 * u, hw + 6 * u, hh + 8 * u, 6 * u); ctx.fill(); }
+      if (st.sel && st.sel[0] === t[0] && st.sel[1] === t[1]) { ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 3 * u; mgRound(ctx, x - 3 * u, y - 4 * u, hw + 6 * u, hh + 8 * u, 6 * u); ctx.stroke(); }
+      ctx.globalAlpha = g.turn === 0 && !ok ? 0.75 : 1; dmTile(ctx, x, y, hw, hh, t, 0); ctx.globalAlpha = 1;
+    });
+    // header line
+    ctx.fillStyle = '#d8cbb4'; ctx.font = Math.round(13 * u) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(T('bgOpp') + ' ×' + g.hands[1].length + '   ·   ' + g.bone.length + '   ·   ' + bgTurnLabel(st), L.w / 2, 18 * u);
+    // chain: wrap rows, scale down when long, centred in the free table area
+    const tTop = 36 * u, tBot = hy0 - 60 * u, n = g.chain.length;
+    let tw = Math.min(64 * u, L.w / 6), th = tw * 0.5, cg = 4 * u;
+    const fitRows = () => { const cols = Math.max(1, Math.floor((L.w - 24 * u + cg) / (tw + cg))); return { cols, rows: Math.ceil(Math.max(1, n) / cols) }; };
+    let fr = fitRows(); while (fr.rows * (tw + 8 * u) > tBot - tTop && tw > 22 * u) { tw *= 0.9; th = tw * 0.5; fr = fitRows(); }
+    const rowH = tw + 6 * u; // doubles stand upright, so a row needs the tile length
+    const blockH = fr.rows * rowH, y0 = tTop + Math.max(0, (tBot - tTop - blockH) / 2);
+    st.ends = {};
+    g.chain.forEach((t, i) => {
+      const r = Math.floor(i / fr.cols), c = i % fr.cols, inRow = Math.min(fr.cols, n - r * fr.cols);
+      const x = (L.w - inRow * (tw + cg) + cg) / 2 + c * (tw + cg), y = y0 + r * rowH + (tw - th) / 2;
+      const isD = t[0] === t[1];
+      if (isD) dmTile(ctx, x + (tw - th) / 2, y - (tw - th) / 2, th, tw, t, 1); else dmTile(ctx, x, y, tw, th, t, 0);
+      if (i === 0) st.ends.L = { x, y, w: tw, h: th };
+      if (i === n - 1) st.ends.R = { x, y, w: tw, h: th };
+    });
+    if (st.sel && n) for (const k of ['L', 'R']) { const e = st.ends[k]; if (!e) continue; ctx.strokeStyle = 'rgba(232,180,90,.9)'; ctx.setLineDash([5 * u, 4 * u]); ctx.lineWidth = 2 * u; ctx.strokeRect(e.x - 6 * u, e.y - 6 * u, e.w + 12 * u, e.h + 12 * u); ctx.setLineDash([]); }
+    // draw / pass
+    const extra = legal.find(m => m.t === 'draw' || m.t === 'pass'); st.act = null;
+    if (extra) {
+      const lab = extra.t === 'draw' ? '+' + g.bone.length : T('bgPass'), bw = 92 * u, bh = 42 * u, bx = (L.w - bw) / 2, by = hy0 - bh - 10 * u;
+      mgRound(ctx, bx, by, bw, bh, 8 * u); ctx.fillStyle = '#4a3824'; ctx.fill(); ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2 * u; ctx.stroke();
+      ctx.fillStyle = '#ffd890'; ctx.font = 'bold ' + Math.round(16 * u) + 'px sans-serif'; ctx.fillText(lab, bx + bw / 2, by + bh / 2);
+      st.act = { x: bx, y: by, w: bw, h: bh, mv: extra };
+    }
+  };
+  def.pointer = function (st, type, x, y) {
+    if (type !== 'down' || st.logic.turn !== 0) return;
+    if (st.act && x >= st.act.x && x <= st.act.x + st.act.w && y >= st.act.y && y <= st.act.y + st.act.h) { BGLogic.apply(st.logic, st.act.mv); MG.bump(1); bgSyncEnd(st); return; }
+    const cell = (st.handCells || []).find(c => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
+    if (cell) {
+      const t = cell.t, opts = (st.legal || []).filter(m => m.t === 'play' && m.tile[0] === t[0] && m.tile[1] === t[1]);
+      if (!opts.length) { MG.bump(0); return; }
+      if (opts.length === 1) { BGLogic.apply(st.logic, opts[0]); st.sel = null; MG.bump(1); bgSyncEnd(st); return; }
+      st.sel = t; ev && ev('click'); return;
+    }
+    if (st.sel && st.ends) for (const end of ['L', 'R']) {
+      const e = st.ends[end]; if (!e) continue;
+      if (x >= e.x - 14 && x <= e.x + e.w + 14 && y >= e.y - 14 && y <= e.y + e.h + 14) {
+        const mv = (st.legal || []).find(m => m.t === 'play' && m.end === end && m.tile[0] === st.sel[0] && m.tile[1] === st.sel[1]);
+        if (mv) { BGLogic.apply(st.logic, mv); st.sel = null; MG.bump(1); bgSyncEnd(st); return; }
+      }
+    }
+  };
+})();
