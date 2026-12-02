@@ -265,5 +265,7 @@
   const ANIM = { idle: 4, walk: 6, attack: 4 };
   HD.drawers.dino = (k) => HD.bake(k, { W: 120, H: 100, ax: 60, ay: 86 }, ANIM, drawDino);
   HD.drawers.skeleton = (k) => HD.bake(k, { W: 70, H: 64, ax: 35, ay: 56 }, ANIM, drawSkeleton);
+  HD.EYES.dino = { col: '#ffd040', down: [[-6.6, -50], [6.6, -50]], side: [[25.6, -47.4]], r: 4 };
+  HD.EYES.skeleton = { col: '#8ff4d6', down: [[-2.7, -35.4], [2.7, -35.4]], side: [[3.6, -35.3]], r: 3.4 };
   CHARS.dino.top = 60; CHARS.dino.shadow = 15; CHARS.skeleton.top = 42; CHARS.skeleton.shadow = 8;
 })();

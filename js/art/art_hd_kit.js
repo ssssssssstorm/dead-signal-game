@@ -87,6 +87,23 @@ const HD = {};
     }
     SPR[key] = out; return out;
   };
+  // night eye-shine for the HD creatures (drawn in the additive glow pass, so eyes stay visible in the dark)
+  // HD.EYES[key] = { col, down: [[x, y], ...], side: [[x, y]], r }
+  HD.EYES = {};
+  (function wrapGlow() {
+    if (typeof ambGlow !== 'function') return;
+    const prev = ambGlow;
+    ambGlow = function (gx, nk, vis, chunks) {
+      prev(gx, nk, vis, chunks);
+      if (!(nk > 0.3) || typeof lightSpr !== 'function') return;
+      for (const e of G.ents) {
+        const E = HD.EYES[e.key]; if (!E || e.dead || e.down || !vis(e.x, e.y)) continue;
+        const pts = e.dir === 'side' ? E.side : e.dir === 'down' ? E.down : null; if (!pts) continue;
+        const fl = e.flip ? -1 : 1, r = E.r || 4, k = Math.min(1, 0.65 * nk);
+        gx.globalAlpha = k; for (const q of pts) gx.drawImage(lightSpr(E.col, -1), e.x + q[0] * fl - r, e.y + q[1] - r, r * 2, r * 2); gx.globalAlpha = 1;
+      }
+    };
+  })();
   HD.drawers = {};
   // keys registered here bypass the older drawers
   (function wrapBakeHD() {
