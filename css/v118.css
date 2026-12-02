@@ -85,3 +85,11 @@ body.short .strank{padding:.25em .5em}
 body.short .sthint{margin:.3em 0}
 #statsp .stpts .sm{display:none}
 @media (max-width:400px){#statsp .stpts .lg{display:none}#statsp .stpts .sm{display:inline}}
+
+/* v1.18 battle on phones: the log is a short strip, the board gets the remaining height; no duplicated rules line */
+body:not(.short) #mg.battle,body.portrait #mg.battle{grid-template-rows:auto auto auto minmax(0,1fr)}
+body:not(.short) #mg.battle #mg-side,body.portrait #mg.battle #mg-side{max-height:5.6em}
+body:not(.short) #mg.battle #mg-blog,body.portrait #mg.battle #mg-blog{max-height:4.2em}
+body.portrait #mg.battle .mg-rules,body.narrow #mg.battle .mg-rules{display:none}
+body:not(.short) #mg.battle #mg-side,body.portrait #mg.battle #mg-side{grid-row:3}
+body:not(.short) #mg.battle #mg-cv,body.portrait #mg.battle #mg-cv{grid-row:4}
