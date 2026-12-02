@@ -116,3 +116,11 @@ body.touch.portrait #bottom{max-width:calc(var(--vvw) - .4em)}
   #menu .center .mb .btn{padding:.48em 1em .42em}
 }
 @media (max-height:380px) and (orientation:landscape){ #menu .center .tune{display:flex} #menu .center .tune canvas{height:2em} }
+
+/* v1.18.1: toasts sit below the boss bar when they would cover it; quest notebook folds */
+#obj .ph.tg{position:relative;pointer-events:auto;cursor:pointer;padding-right:2.5em}
+#obj.fold .ph.tg{padding-right:3.9em}
+#obj-tg{position:absolute;right:.5em;top:50%;transform:translateY(-50%);pointer-events:auto;font:700 .7em var(--stamp);letter-spacing:.04em;white-space:nowrap;color:#6a4a1e;background:rgba(255,248,220,.55);border:1px solid #a89a76;border-radius:.3em;padding:.12em .5em;cursor:pointer;min-width:1.8em;min-height:1.8em}
+#obj.fold .loc{display:none}
+#obj.fold ul li:not(.cur){display:none}
+#obj.fold ul li.cur{display:flex}
