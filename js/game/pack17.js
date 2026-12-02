@@ -480,6 +480,31 @@ function packAddCone(addLight, p) {
 }
 
 // ---------- builds ----------
+
+function packTreeNear(x, y, r) {
+  if (typeof visibleChunks === 'function') {
+    for (const c of visibleChunks(40)) for (const tr of (c.trees || [])) if (Math.hypot(tr.x - x, tr.y - y) < r) return tr;
+  } else if (typeof CH !== 'undefined' && CH.map) {
+    for (const c of CH.map.values()) for (const tr of (c.trees || [])) if (Math.hypot(tr.x - x, tr.y - y) < r) return tr;
+  }
+  return null;
+}
+function packClearYard(x0, y0) {
+  const ok = (x, y) => {
+    if (typeof inHomeArea === 'function' && !inHomeArea(x, y, 8)) return false;
+    if (solidAt(x, y) || packBuildAt(x, y)) return false;
+    // Pines have a wide canopy; 26px still hid the chest under the yard tree.
+    if (packTreeNear(x, y, 56)) return false;
+    return true;
+  };
+  if (ok(x0, y0)) return { x: x0, y: y0 };
+  for (const d of [16, 28, 40, 54, 70, 88, 108]) for (let a = 0; a < 16; a++) {
+    const x = Math.round(x0 + Math.cos(a / 16 * Math.PI * 2) * d), y = Math.round(y0 + Math.sin(a / 16 * Math.PI * 2) * d * 0.75);
+    if (ok(x, y)) return { x, y };
+  }
+  return null;
+}
+
 function packPlaceBuild(id) {
   const kind = { barricade: 'barricade', turretkit: 'turret', bedkit: 'bed', chestkit: 'chest' }[id];
   if (!kind) return;
@@ -488,8 +513,10 @@ function packPlaceBuild(id) {
   packInitRun();
   if ((G.base.builds || []).length >= 10) { UI.toast(T('buildMax'), ''); ev('deny'); return; }
   const p = G.player, dx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0, dy = p.dir === 'up' ? -1 : p.dir === 'down' ? 1 : 0;
-  const x = Math.round(p.x + dx * 24), y = Math.round(p.y + dy * 20 + 4);
-  if (solidAt(x, y) || packBuildAt(x, y)) { UI.toast(T('buildNo'), ''); ev('deny'); return; }
+  let x = Math.round(p.x + dx * 24), y = Math.round(p.y + dy * 20 + 4);
+  const spot = packClearYard(x, y);
+  if (!spot) { UI.toast(T('buildNo'), ''); ev('deny'); return; }
+  x = spot.x; y = spot.y;
   if (!invTake(id, 1)) return;
   const b = { k: kind, x, y, hp: kind === 'barricade' ? 90 : kind === 'turret' ? 60 : 40, id: 'bld' + Date.now() + Math.round(Math.random() * 99) };
   if (kind === 'bed') { b.picked = 0; b.wet = 0; }
@@ -622,11 +649,45 @@ function packSprBed(ctx, x, y, b) {
   }
 }
 function packSprCaravan(ctx, x, y, looted) {
-  D.ell(ctx, x - 14, y - 2, 5, 3.4, '#1a1a1c', OUT, 0.8);
-  D.ell(ctx, x + 14, y - 2, 5, 3.4, '#1a1a1c', OUT, 0.8);
-  D.rr(ctx, x - 22, y - 16, 44, 14, 3, looted ? '#6a5a40' : '#8a6a3a', OUT, 1.1);
-  D.blob(ctx, [[-8 + x, y - 16], [10 + x, y - 16], [8 + x, y - 28], [-4 + x, y - 28]], '#7a4a2a', OUT, 0.9);
-  if (!looted) D.rr(ctx, x - 4, y - 12, 8, 6, 1, '#c8a040', OUT, 0.5);
+  // broken shaft + splintered tip
+  D.line(ctx, [[x - 28, y - 4], [x - 42, y + 2], [x - 50, y + 10]], OUT, 2.6);
+  D.line(ctx, [[x - 28, y - 4], [x - 42, y + 2], [x - 50, y + 10]], '#6a4a28', 1.6);
+  D.line(ctx, [[x - 50, y + 10], [x - 56, y + 16]], '#4a3018', 1.3);
+  D.line(ctx, [[x - 50, y + 10], [x - 54, y + 8]], '#4a3018', 1.0);
+  // axle
+  D.line(ctx, [[x - 18, y + 1], [x + 18, y + 1]], '#2a2018', 1.8);
+  // wheels with rims and spokes
+  for (const wx of [x - 16, x + 16]) {
+    D.ell(ctx, wx, y - 1, 7.6, 7.6, '#2a2420', OUT, 1);
+    D.ell(ctx, wx, y - 1, 5.4, 5.4, '#5a4a38', OUT, 0.7);
+    D.ell(ctx, wx, y - 1, 1.6, 1.6, '#1a1410', OUT, 0.5);
+    D.line(ctx, [[wx - 5, y - 1], [wx + 5, y - 1]], '#1a1410', 0.7);
+    D.line(ctx, [[wx, y - 6], [wx, y + 4]], '#1a1410', 0.7);
+    D.line(ctx, [[wx - 3.4, y - 4.4], [wx + 3.4, y + 2.4]], '#1a1410', 0.55);
+    D.line(ctx, [[wx + 3.4, y - 4.4], [wx - 3.4, y + 2.4]], '#1a1410', 0.55);
+  }
+  // wagon bed + side rail
+  D.rr(ctx, x - 26, y - 16, 52, 14, 2, looted ? '#6a5440' : '#8a6236', OUT, 1.15);
+  D.rr(ctx, x - 24, y - 14, 48, 4, 1, 'rgba(255,255,255,0.08)', null);
+  D.rr(ctx, x - 26, y - 8, 52, 3, 0.5, '#6a4a28', OUT, 0.6);
+  D.line(ctx, [[x - 22, y - 16], [x - 22, y - 6]], '#3a2818', 0.8);
+  D.line(ctx, [[x + 22, y - 16], [x + 22, y - 6]], '#3a2818', 0.8);
+  // canvas cover, slouched / torn flap
+  D.blob(ctx, [[x - 18, y - 16], [x + 20, y - 16], [x + 18, y - 32], [x + 2, y - 38], [x - 14, y - 30]], looted ? '#6a5a48' : '#8a6a4a', OUT, 1);
+  D.line(ctx, [[x - 10, y - 18], [x - 8, y - 32]], 'rgba(30,16,8,0.45)', 0.8);
+  D.line(ctx, [[x + 8, y - 18], [x + 6, y - 34]], 'rgba(30,16,8,0.35)', 0.8);
+  D.blob(ctx, [[x + 16, y - 24], [x + 24, y - 28], [x + 22, y - 16], [x + 14, y - 18]], looted ? '#5a4a3a' : '#7a5a3c', OUT, 0.65);
+  // hanging lantern
+  D.line(ctx, [[x - 20, y - 16], [x - 20, y - 8]], '#2a2018', 0.85);
+  D.ell(ctx, x - 20, y - 6, 2.3, 2.7, '#e8c060', OUT, 0.55);
+  D.ell(ctx, x - 20, y - 7, 1.1, 1.2, '#fff4c0', null);
+  if (!looted) {
+    D.rr(ctx, x + 8, y - 12, 10, 7, 1, '#c8a040', OUT, 0.7);
+    D.rr(ctx, x - 14, y - 11, 8, 6, 1, '#6a3a22', OUT, 0.7);
+    D.rr(ctx, x - 8, y - 10, 6, 5, 1, '#8a6230', OUT, 0.5);
+  } else {
+    D.rr(ctx, x - 6, y - 12, 9, 5, 1, '#4a3a2c', OUT, 0.6);
+  }
 }
 
 (function wrapDrawTraps() {

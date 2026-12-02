@@ -38,7 +38,10 @@ function paintChunk(c) {
   // 3) shore pebbles
   for (let i = 0; i < 160; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS, v = c.wAt(x, y); if (v < -0.03 || v > -0.004) continue; D.ell(ctx, x, y, r.range(0.8, 2.6), r.range(0.6, 1.8), r() < 0.5 ? '#7a746a' : '#5e5a52', 'rgba(20,16,12,0.7)', 0.4); }
   // water: inner shore shadow + bright rim (drawn as dots along the 0 contour)
-  for (let i = 0; i < 1400; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS, v = c.wAt(x, y); if (v < 0.0 || v > 0.012) continue; ctx.fillStyle = v < 0.004 ? 'rgba(122,160,196,0.35)' : 'rgba(10,20,30,0.25)'; ctx.fillRect(x - 1.2, y - 0.6, 2.4, 1.2); }
+  for (let i = 0; i < 2800; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS, v = c.wAt(x, y); if (v < -0.01 || v > 0.018) continue;
+    if (v < 0) { ctx.fillStyle = 'rgba(90,70,48,0.35)'; ctx.beginPath(); ctx.ellipse(x, y, 2.2, 1.2, 0, 0, TAU); ctx.fill(); }
+    else if (v < 0.005) { ctx.fillStyle = 'rgba(186,210,222,0.42)'; ctx.beginPath(); ctx.ellipse(x, y, 2.6, 1.15, 0, 0, TAU); ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(12,24,40,0.28)'; ctx.beginPath(); ctx.ellipse(x, y, 2.4, 1.1, 0, 0, TAU); ctx.fill(); } }
   for (const p of c.paint) if (p.k === 'garden' || p.k === 'clearing' || p.k === 'apronRock') paintFeature(ctx, p, r);
   // 4) roads
   paintRoads(ctx, c, r);

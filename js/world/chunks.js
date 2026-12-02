@@ -51,8 +51,17 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   // reeds stay out of bogs (the pool painter already draws a short rim); do not plant tall grass props on the edge
   scatter(15, 80, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const v = wAt(x, y); if (v < -0.022 || v > 0.006 || h1 > 0.55) return; if (roadDist(x, y) < ROAD_HW + 14) return; prop(ENV.reeds[(h2 * 3) | 0], x, y + 4, { shadow: 0, sway: 1 }); });
   scatter(44, 90, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (wAt(x, y) < 0.03 || h1 > 0.35) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.lilies.push({ x, y, i: (h2 * 4) | 0, ph: h1 * 40 }); });
-  scatter(34, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.012) return; if (roadDist(x, y) < ROAD_HW + 14) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
-  c.hasWater = c.ripples.length > 0 || c.solid.some(v => v === 2);
+  scatter(22, 100, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1) => { if (wAt(x, y) < 0.008) return; if (roadDist(x, y) < ROAD_HW - 4) return; c.ripples.push({ x, y, ph: h1 * 6 }); });
+  c.shores = [];
+  for (let i = 0; i < 220; i++) {
+    const x = X0 + r() * CS, y = Y0 + r() * CS, v = wAt(x, y);
+    if (v < 0.0 || v > 0.014) continue;
+    // only keep points that actually sit on the water/land lip
+    let edge = false;
+    for (let a = 0; a < 6 && !edge; a++) { const nx = x + Math.cos(a / 6 * Math.PI * 2) * 6, ny = y + Math.sin(a / 6 * Math.PI * 2) * 6; if (wAt(nx, ny) < -0.002) edge = true; }
+    if (edge) c.shores.push({ x, y, ph: i * 0.37 });
+  }
+  c.hasWater = c.ripples.length > 0 || c.shores.length > 0 || c.solid.some(v => v === 2);
   // ---- roads: wrecked cars on the shoulder
   if (r() < 0.55) { for (let k = 0; k < 6; k++) { const x = X0 + r.range(50, CS - 50), y = Y0 + r.range(50, CS - 50); const d = roadDist(x, y); if (d > 30 || villageBlock(x, y, 100) || waterRaw(x, y) > -0.05) continue;
       const kind = r.pick(['sedan', 'pickup', 'van', 'burnt', 'hatch']); const o = prop(ENV.cars[kind], x, y, { rot: r.range(-0.25, 0.25), flip: r() < 0.5, shadow: 34, car: 1 }); sRect(x - 30, y - 22, 60, 22);
@@ -202,9 +211,9 @@ function addBuilding(c, b, h) {
   if (h.inC(b.x + b.w / 2, b.y + b.h)) { c.blds.push(b); c.objs.push({ k: 'bld', b, spr: b.lit ? bv.lit.ext : bv.spr.ext, x: b.x + b.w / 2, y: b.y + b.h, shadow: 0 }); }
   h.inter({ k: 'door', b, x: b.x + b.door, y: b.y + b.h + 8, lab: 'enter' });
   if (b.lit && bv.chimney && h.inC(b.x + b.w / 2, b.y + b.h)) { const ridge = lerp(-b.h - 6 + 2, -bv.fh + 5, 0.36); c.chimneys.push({ x: b.x + bv.chimney, y: b.y + b.h + ridge - 16 }); }
-  if (b.lit) for (const wx of bv.windows) { const x = b.x + wx, y = b.y + b.h - bv.fh + 13.5; if (h.inC(x, b.y + b.h)) c.lights.push({ x, y: b.y + b.h + 16, rad: 46, col: [255, 190, 110], k: 0.55, win: { x, y } }); }
+  if (b.lit) for (const wx of bv.windows) { const x = b.x + wx, y = b.y + b.h - bv.fh + 13.5; if (h.inC(x, b.y + b.h)) c.lights.push({ x, y: b.y + b.h + 18, rad: 78, col: [255, 196, 110], k: 0.9, win: { x, y } }); }
   // lantern by the door of lit houses
-  if (b.lit) { const lx = b.x + b.door - 24, ly = b.y + b.h + 8; const o = h.prop(ENV.lantern, lx, ly, { r: 3 }); if (o) c.lights.push({ x: lx, y: ly - 8, rad: 105, col: [255, 200, 120], k: 0.7, lamp: 1 }); }
+  if (b.lit) { const lx = b.x + b.door - 24, ly = b.y + b.h + 8; const o = h.prop(ENV.lantern, lx, ly, { r: 3 }); if (o) c.lights.push({ x: lx, y: ly - 8, rad: 140, col: [255, 210, 140], k: 1.05, lamp: 1 }); }
   c.paint.push({ k: 'apron', b });
 }
 function buildVillagePart(c, V, h) {

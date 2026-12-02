@@ -134,7 +134,7 @@ body.hud-off #hud{display:none}
 #bossbar .bb{height:.9em;margin-top:.15em;border:2px solid #111;background:repeating-linear-gradient(-45deg,#2a2206 0 .5em,#141004 .5em 1em);box-shadow:0 .2em .5em rgba(0,0,0,.6);overflow:hidden}
 #bossbar .bb i{display:block;height:100%;background:repeating-linear-gradient(90deg,transparent 0 .9em,rgba(0,0,0,.35) .9em 1em),linear-gradient(180deg,#ff6a3a,#b8240e)}
 /* toasts: telex strips */
-#toasts{position:absolute;left:50%;top:max(4.6em,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3em;pointer-events:none;z-index:36}
+#toasts{position:absolute;left:50%;top:max(6.6em,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.3em;pointer-events:none;z-index:36}
 .toast{display:flex;align-items:center;gap:.4em;padding:.32em .9em .3em .75em;font-family:var(--stamp);font-weight:500;font-size:.86em;letter-spacing:.04em;color:var(--paper-ink);text-shadow:none;white-space:nowrap;
   background:var(--tx-paper),var(--paper);border-left:.32em solid #6a6252;box-shadow:0 .25em .7em rgba(0,0,0,.5);animation:tin .25s ease-out;
   clip-path:polygon(0 0,100% 0,99% 25%,100% 50%,99% 75%,100% 100%,0 100%)}

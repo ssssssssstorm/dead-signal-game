@@ -139,12 +139,23 @@ function render() {
     if (l.fire && l.rad > 160) { addLight(l.x, l.y, l.rad * (0.94 + fl * 0.08), [255, 92, 12], l.k * lk); addLight(l.x, l.y, l.rad * 0.6 * fl, [255, 140, 40], 0.9 * lk); addLight(l.x, l.y, 52 * fl, [255, 220, 150], 0.8 * lk); }
     else addLight(l.x, l.y, l.rad * (l.fire ? (0.92 + fl * 0.1) : 1), l.col, l.k * (inWorld ? nk : 1) * fl); }
   if (G.started) { if (S.dark) { const fl = (typeof packHasLight === 'function' ? packHasLight() : invHas('flashlight')) ? 1.5 : 1; addLight(p.x, p.y - 12, 150 * fl, [255, 210, 160], 1.0); addLight(p.x, p.y - 12, 60 * fl, [255, 230, 190], 0.6); }
-    else if (inWorld) { addLight(p.x, p.y - 14, 58, [150, 175, 205], 0.38 * nk); addLight(p.x, p.y - 10, 70, [200, 210, 255], 0.24 * nk); if (typeof packHasLight === 'function' ? packHasLight() : invHas('flashlight')) { const held = packHeldLight && packHeldLight(); if (nk > 0.2) addLight(p.x, p.y - 10, held ? 200 : 150, [255, 236, 190], (held ? 0.88 : 0.62) * Math.max(nk, 0.45)); if (typeof packAddCone === 'function') packAddCone(addLight, p); } } }
+    else if (inWorld) {
+      // faint moon glint so the player silhouette is just barely readable without a torch
+      addLight(p.x, p.y - 10, 28, [170, 190, 230], 0.10 * nk);
+      const hasL = typeof packHasLight === 'function' ? packHasLight() : invHas('flashlight');
+      if (hasL && nk > 0.12) {
+        const held = !!(typeof packHeldLight === 'function' && packHeldLight());
+        const k = (held ? 1 : 0.72) * Math.max(nk, 0.4);
+        addLight(p.x, p.y - 10, held ? 70 : 52, [255, 230, 180], k);
+        addLight(p.x, p.y - 10, held ? 120 : 88, [255, 200, 130], k * 0.45);
+        paintLightCone(LCX, lz, cx, cy, p, held, k);
+      }
+    } }
   for (const e of G.ents) if (!e.dead && e.def && (e.key === 'boss' || e.key === 'mutant' || e.key === 'mutdog')) addLight(e.x, e.y - 20, e.key === 'boss' ? 70 : 34, [170, 255, 90], 0.3 * (S.dark ? 1.5 : nk));
   if (G.flash > 0) addLight(p.x, p.y - 14, 120, [255, 220, 150], 0.9);
   for (const pp of G.parts) if (pp.k === 'muzzle') addLight(pp.x, pp.y, 90, [255, 220, 150], 0.9);
   for (const f of G.fireflies || []) { const k = (0.5 + 0.5 * Math.sin(f.ph * 2.3)) * nk; if (k > 0.2) addLight(f.x, f.y, 14, [200, 255, 120], k * 0.6); }
-  LCX.globalCompositeOperation = 'multiply'; const vg = LCX.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.38, lw / 2, lh / 2, Math.max(lw, lh) * 0.75); vg.addColorStop(0, '#fff'); const vv = 255 * (1 - (0.48 + nk * 0.36)) | 0; vg.addColorStop(1, `rgb(${vv},${vv},${vv + 8})`); LCX.fillStyle = vg; LCX.fillRect(0, 0, lw, lh);
+  LCX.globalCompositeOperation = 'multiply'; const vg = LCX.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.42, lw / 2, lh / 2, Math.max(lw, lh) * 0.78); vg.addColorStop(0, '#fff'); const vv = 255 * (1 - (0.10 + nk * 0.22)) | 0; vg.addColorStop(1, `rgb(${vv},${vv},${Math.min(255, vv + 16)})`); LCX.fillStyle = vg; LCX.fillRect(0, 0, lw, lh);
   if (!SMOOTH) bandCanvas(LCV, 17, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = SMOOTH; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LCV, 0, 0, lw, lh, 0, 0, lw * LF, lh * LF);
   // ---------- glow pass (additive) ----------
@@ -226,7 +237,25 @@ function drawEnt(ctx, e) {
 function drawWater(ctx, chunks, vis) {
   const t = G.t; ctx.lineCap = 'round';
   for (const ch of chunks) {
-    for (const r of ch.ripples) { if (!vis(r.x, r.y, 20)) continue; const ph = (t * 0.5 + r.ph) % 6, a = Math.sin(ph / 6 * Math.PI) * 0.22; if (a < 0.02) continue; const x = r.x + Math.sin(t * 0.3 + r.ph) * 6; ctx.strokeStyle = `rgba(160,200,210,${a})`; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x - 5 - ph, r.y); ctx.quadraticCurveTo(x, r.y - 0.8, x + 5 + ph, r.y); ctx.stroke(); }
+    // shore foam / wet rim (cached points, cheap even on mobile)
+    if (ch.shores) for (const s of ch.shores) {
+      if (!vis(s.x, s.y, 16)) continue;
+      const a = 0.22 + 0.10 * Math.sin(t * 1.4 + s.ph);
+      ctx.fillStyle = `rgba(210,230,236,${a})`;
+      ctx.beginPath(); ctx.ellipse(s.x + Math.sin(t * 0.6 + s.ph) * 0.8, s.y, 3.4, 1.3, 0, 0, TAU); ctx.fill();
+    }
+    for (const r of ch.ripples) {
+      if (!vis(r.x, r.y, 24)) continue;
+      const ph = (t * 0.7 + r.ph) % 6, a = Math.sin(ph / 6 * Math.PI) * 0.32; if (a < 0.02) continue;
+      const x = r.x + Math.sin(t * 0.35 + r.ph) * 6, y = r.y + Math.cos(t * 0.22 + r.ph) * 1.2;
+      ctx.strokeStyle = `rgba(190,220,230,${a})`; ctx.lineWidth = 0.7;
+      ctx.beginPath(); ctx.moveTo(x - 7 - ph * 0.4, y); ctx.quadraticCurveTo(x, y - 1.4, x + 7 + ph * 0.4, y); ctx.stroke();
+      // second, slower ring
+      if (ph > 1.5 && ph < 4.5) {
+        ctx.strokeStyle = `rgba(170,200,220,${a * 0.55})`; ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.ellipse(x, y + 0.4, 4 + ph * 0.6, 1.5 + ph * 0.15, 0, 0, TAU); ctx.stroke();
+      }
+    }
     for (const l of ch.lilies) if (vis(l.x, l.y, 20)) drawSpr(ctx, ENV.lilies[l.i], l.x + Math.sin(t * 0.6 + l.ph) * 0.8, l.y + Math.cos(t * 0.5 + l.ph) * 0.4);
     if (ch.ripples.length && Math.random() < 0.002 * ch.ripples.length / 20 && (!G.fishJ || t > G.fishJ.t + 1.2)) { const r = ch.ripples[(Math.random() * ch.ripples.length) | 0]; if (vis(r.x, r.y)) G.fishJ = { t, x: r.x, y: r.y }; }
   }
@@ -306,9 +335,51 @@ function paletteFrame(cv) {
   for (let i = 0, n = d.length; i < n; i++) { const v = d[i]; d[i] = 0xff000000 | PAL_LUT[(((v & 255) >> 3) << 10) | ((((v >> 8) & 255) >> 3) << 5) | (((v >> 16) & 255) >> 3)]; }
   x.putImageData(im, 0, 0);
 }
+
+function paintLightCone(lcx, lz, cx, cy, p, held, k) {
+  if (!lcx || !p) return;
+  const X = (p.x - cx) * lz, Y = (p.y - 10 - cy) * lz;
+  const dir = p.dir || 'down';
+  const ang = dir === 'up' ? -Math.PI / 2 : dir === 'down' ? Math.PI / 2 : (p.flip ? Math.PI : 0);
+  const reach = (held ? 210 : 150) * lz, spread = held ? 0.52 : 0.42, kk = Math.min(1, k);
+  lcx.save();
+  lcx.globalCompositeOperation = 'lighter';
+  lcx.translate(X, Y);
+  lcx.rotate(ang);
+  const g = lcx.createRadialGradient(0, 0, 2 * lz, 0, 0, reach);
+  g.addColorStop(0, `rgba(255,236,190,${0.95 * kk})`);
+  g.addColorStop(0.28, `rgba(255,210,140,${0.55 * kk})`);
+  g.addColorStop(0.65, `rgba(255,170,80,${0.22 * kk})`);
+  g.addColorStop(1, 'rgba(255,150,60,0)');
+  lcx.fillStyle = g;
+  lcx.beginPath(); lcx.moveTo(0, 0); lcx.arc(0, 0, reach, -spread, spread); lcx.closePath(); lcx.fill();
+  // softer outer falloff
+  const g2 = lcx.createRadialGradient(0, 0, reach * 0.2, 0, 0, reach * 1.15);
+  g2.addColorStop(0, `rgba(255,200,120,${0.18 * kk})`);
+  g2.addColorStop(1, 'rgba(255,180,80,0)');
+  lcx.fillStyle = g2;
+  lcx.beginPath(); lcx.moveTo(0, 0); lcx.arc(0, 0, reach * 1.15, -spread * 1.25, spread * 1.25); lcx.closePath(); lcx.fill();
+  lcx.restore();
+}
+
 function ambientColor() {
   const h = G.time / 60;
-  const keys = [[0, [0.17, 0.25, 0.33]], [4.3, [0.17, 0.25, 0.33]], [5.6, [0.55, 0.52, 0.6]], [7, [1, 0.96, 0.9]], [16.5, [1, 0.97, 0.92]], [18.6, [0.96, 0.76, 0.6]], [19.6, [0.56, 0.52, 0.56]], [20.4, [0.3, 0.38, 0.44]], [21.8, [0.2, 0.29, 0.36]], [24, [0.17, 0.25, 0.33]]];
+  // deep blue-black night, with a clear dusk (warm) and dawn (cool then rose) so 18–22 / 4.5–7 actually read as transitions
+  const keys = [
+    [0, [0.028, 0.036, 0.07]],
+    [4.5, [0.028, 0.036, 0.07]],
+    [5.3, [0.07, 0.09, 0.16]],
+    [6.0, [0.38, 0.30, 0.38]],
+    [6.6, [0.78, 0.62, 0.52]],
+    [7.2, [1, 0.96, 0.9]],
+    [16.5, [1, 0.97, 0.92]],
+    [17.6, [0.98, 0.78, 0.52]],
+    [18.6, [0.70, 0.42, 0.30]],
+    [19.5, [0.22, 0.16, 0.28]],
+    [20.6, [0.07, 0.08, 0.14]],
+    [21.8, [0.028, 0.036, 0.07]],
+    [24, [0.028, 0.036, 0.07]]
+  ];
   for (let i = 0; i < keys.length - 1; i++) if (h >= keys[i][0] && h <= keys[i + 1][0]) { const t = smooth((h - keys[i][0]) / (keys[i + 1][0] - keys[i][0])); return keys[i][1].map((v, k) => lerp(v, keys[i + 1][1][k], t)); }
   return [1, 1, 1];
 }

@@ -5,14 +5,14 @@ CHARS.military = { type: 'h', name: ['Военный', 'Soldier'], c: { skin: '#
 
 Object.assign(CHARS, {
   skeleton: { type: 'x', name: ['Скелет', 'Skeleton'], top: 38, shadow: 8 },
-  gargoyle: { type: 'x', name: ['Горгулья', 'Gargoyle'], top: 48, shadow: 12 },
-  ghoul:    { type: 'x', name: ['Упырь', 'Ghoul'], top: 44, shadow: 10 },
-  leshy:    { type: 'x', name: ['Леший', 'Leshy'], top: 54, shadow: 14 },
+  gargoyle: { type: 'x', name: ['Горгулья', 'Gargoyle'], top: 54, shadow: 12 },
+  ghoul:    { type: 'x', name: ['Упырь', 'Ghoul'], top: 52, shadow: 10 },
+  leshy:    { type: 'x', name: ['Леший', 'Leshy'], top: 74, shadow: 14 },
   dino:     { type: 'x', name: ['Динозавр', 'Dinosaur'], top: 50, shadow: 16 },
   robot:    { type: 'x', name: ['Робот', 'Robot'], top: 46, shadow: 12 },
-  alien:    { type: 'x', name: ['Пришелец', 'Alien'], top: 48, shadow: 10 },
-  alien2:   { type: 'x', name: ['Пришелец-страж', 'Alien guard'], top: 50, shadow: 10 },
-  alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 50, shadow: 10 },
+  alien:    { type: 'x', name: ['Пришелец', 'Alien'], top: 64, shadow: 10 },
+  alien2:   { type: 'x', name: ['Пришелец-страж', 'Alien guard'], top: 66, shadow: 10 },
+  alien3:   { type: 'x', name: ['Летающий пришелец', 'Flying alien'], top: 62, shadow: 10 },
   horse:    { type: 'x', name: ['Лошадь', 'Horse'], top: 56, shadow: 22 },
   car:      { type: 'x', name: ['Машина', 'Car'], top: 34, shadow: 22 },
   alienBoss:{ type: 'x', name: ['Повелитель улья', 'Hive overlord'], top: 88, shadow: 20 }
