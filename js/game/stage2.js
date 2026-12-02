@@ -96,6 +96,29 @@ function trySpot(sx, sy, r, minD, maxD, ok) {
   return null;
 }
 
+// v1.18: ids stay tied to the original spot even if the site was moved off a neighbour
+function s2id(p) { return Math.round(p.ix != null ? p.ix : p.x) + '_' + Math.round(p.iy != null ? p.iy : p.y); }
+// v1.18: no two sites of any type closer than S2_GAP (cars, horses, UFOs, petrol, saddles, patrols, robots, battles)
+const S2_GAP = 90;
+function s2Spread(S, nearRoad) {
+  const order = ['ufos', 'cars', 'horses', 'military', 'robots', 'battles', 'saddles', 'petrol'];
+  const placed = [];
+  const clear = (x, y, self) => placed.every(q => q === self || Math.hypot(q.x - x, q.y - y) >= S2_GAP);
+  for (const k of order) for (const p of (S[k] || [])) {
+    if (clear(p.x, p.y, p)) { placed.push(p); continue; }
+    const ok = k === 'cars' || k === 'military' ? nearRoad : (x, y) => s2LandOK(x, y);
+    let found = null;
+    for (let d = 24; d <= 360 && !found; d += 12) {
+      const n = 8 + (d / 12 | 0);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + d * 0.37, x = Math.round(p.x + Math.cos(a) * d), y = Math.round(p.y + Math.sin(a) * d * 0.8);
+        if (clear(x, y, p) && ok(x, y)) { found = [x, y]; break; }
+      }
+    }
+    if (found) { p.ix = p.x; p.iy = p.y; p.x = found[0]; p.y = found[1]; }
+    placed.push(p);
+  }
+}
 function stage2Sites() {
   if (WG.s2 && WG.s2.seed === (WG.seed || G.seed) && WG.s2.battles) return WG.s2;
   const seed = WG.seed || G.seed || 1;
@@ -120,6 +143,7 @@ function stage2Sites() {
   pushN(S.military, 6, 700, 3000, nearRoad);
   pushN(S.robots, 8, 600, 3000);
   pushN(S.battles, 7, 680, 2800);
+  s2Spread(S, nearRoad);
   S.battles.forEach((p, i) => { p.id = i; });
   for (let i = 0; i < CARD_N; i++) {
     const p = trySpot(sx, sy, r, 500 + i * 180, 2400 + i * 200);
@@ -149,10 +173,10 @@ function placeStage2(c) {
     for (let k = 0; k < 3; k++) c.spawns.push({ key: kinds[k], x: u.x + (k - 1) * 28, y: u.y + 26 + (k % 2) * 10, kind: 'enemy', wander: 40, id: 'ufo' + Math.round(u.x) + '_' + k, guardUfo: 1 });
   }
   const taken = (id) => (G.rides || []).some(r => r.id === id) || (G.foundGear && G.foundGear[id]) || (G.picked && G.picked[id]) || (G.ents || []).some(e => e.id === id);
-  for (const p of S.cars) if (inChunk(c, p.x, p.y)) { const id = 'car' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'car', x: p.x, y: p.y, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id }); clearGround(p.x, p.y, 36, 26, c); }
-  for (const p of S.horses) if (inChunk(c, p.x, p.y)) { const id = 'horse' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: 'horse', x: p.x, y: p.y, kind: 'ride', ride: 'horse', persist: 1, wander: 30, id }); clearGround(p.x, p.y, 40, 30, c); }
-  for (const p of S.petrol) if (inChunk(c, p.x, p.y)) { const id = 'pet' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'petrol', n: 1, id, age: 1, persistDrop: 1 }); }
-  for (const p of S.saddles) if (inChunk(c, p.x, p.y)) { const id = 'sad' + Math.round(p.x) + '_' + Math.round(p.y); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'saddle', n: 1, id, age: 1, persistDrop: 1 }); }
+  for (const p of S.cars) if (inChunk(c, p.x, p.y)) { const id = 'car' + s2id(p); if (!taken(id)) c.spawns.push({ key: 'car', x: p.x, y: p.y, kind: 'ride', ride: 'car', fuel: 0, persist: 1, id }); clearGround(p.x, p.y, 36, 26, c); }
+  for (const p of S.horses) if (inChunk(c, p.x, p.y)) { const id = 'horse' + s2id(p); if (!taken(id)) c.spawns.push({ key: 'horse', x: p.x, y: p.y, kind: 'ride', ride: 'horse', persist: 1, wander: 30, id }); clearGround(p.x, p.y, 40, 30, c); }
+  for (const p of S.petrol) if (inChunk(c, p.x, p.y)) { const id = 'pet' + s2id(p); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'petrol', n: 1, id, age: 1, persistDrop: 1 });  clearGround(p.x, p.y, 18, 14, c); }
+  for (const p of S.saddles) if (inChunk(c, p.x, p.y)) { const id = 'sad' + s2id(p); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'saddle', n: 1, id, age: 1, persistDrop: 1 });  clearGround(p.x, p.y, 18, 14, c); }
   for (const p of S.cards) if (inChunk(c, p.x, p.y) && !(G.cards && G.cards[p.id])) {
     const o = ENV.cardMark ? prop(ENV.cardMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
     c.inter.push({ k: 'card', id: 'card' + p.id, card: p.id, x: p.x, y: p.y, lab: 'pickCard', o });
@@ -163,15 +187,17 @@ function placeStage2(c) {
     const spr = cd ? (ENV.battleMarkOff || ENV.battleMark) : (ENV.battleMark || ENV.cardMark);
     const o = spr ? prop(spr, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
     c.inter.push({ k: 'battle', id: bid, bid, x: p.x, y: p.y, lab: 'btFight', o });
+    clearGround(p.x, p.y, 22, 16, c);
   }
   for (const p of S.stamps) if (inChunk(c, p.x, p.y) && !(G.stamps && G.stamps[p.id])) {
     const o = ENV.stampMark ? prop(ENV.stampMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
     c.inter.push({ k: 'stamp', id: 'stamp' + p.id, stamp: p.id, x: p.x, y: p.y, lab: 'pickStamp', o });
   }
   for (const p of S.military) if (inChunk(c, p.x, p.y)) {
-    for (let k = 0; k < 2; k++) c.spawns.push({ key: 'military', x: p.x + (k - 0.5) * 24, y: p.y + (k % 2) * 16, kind: 'enemy', wander: 50, id: 'mil' + Math.round(p.x) + '_' + k });
+    clearGround(p.x, p.y + 8, 40, 28, c);
+    for (let k = 0; k < 2; k++) c.spawns.push({ key: 'military', x: p.x + (k - 0.5) * 24, y: p.y + (k % 2) * 16, kind: 'enemy', wander: 50, id: 'mil' + Math.round(p.ix != null ? p.ix : p.x) + '_' + k });
   }
-  for (const p of S.robots) if (inChunk(c, p.x, p.y)) c.spawns.push({ key: 'robot', x: p.x, y: p.y, kind: 'enemy', wander: 40, id: 'rob' + Math.round(p.x) + '_' + Math.round(p.y) });
+  for (const p of S.robots) if (inChunk(c, p.x, p.y)) { c.spawns.push({ key: 'robot', x: p.x, y: p.y, kind: 'enemy', wander: 40, id: 'rob' + s2id(p) }); clearGround(p.x, p.y, 24, 18, c); }
 }
 
 function s2ClearPad(x, y) {
