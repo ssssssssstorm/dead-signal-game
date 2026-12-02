@@ -406,8 +406,8 @@ function mgFelt(ctx, L, u) {
 function mgDie3(ctx, cx, cy, s, val, lit) {
   const x = cx - s / 2, y = cy - s / 2, r = s * 0.2, d = s * 0.1;
   ctx.fillStyle = 'rgba(0,0,0,.4)'; mgRound(ctx, x + d * 0.4, y + d * 0.9, s, s, r); ctx.fill();
-  mgRound(ctx, x, y + d * 0.6, s, s, r); ctx.fillStyle = lit ? '#7a9ae5' : '#6e665a'; ctx.fill();
-  mgRound(ctx, x, y, s, s - d * 0.4, r); const g = ctx.createLinearGradient(x, y, x + s, y + s); if (lit) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b5c9f9'); } else { g.addColorStop(0, '#a29a8a'); g.addColorStop(1, '#847c6e'); }
+  mgRound(ctx, x, y + d * 0.6, s, s, r); ctx.fillStyle = lit ? '#7a9ae5' : '#5a64a8'; ctx.fill();
+  mgRound(ctx, x, y, s, s - d * 0.4, r); const g = ctx.createLinearGradient(x, y, x + s, y + s); if (lit) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b5c9f9'); } else { g.addColorStop(0, '#b4bce8'); g.addColorStop(1, '#8c96d0'); }
   ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = lit ? '#2338c3' : '#2d20a2'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.stroke();
   const a = 0.27, b = 0.5, c = 0.73, hh = s - d * 0.4;
   const map = { 1: [[b, b]], 2: [[a, a], [c, c]], 3: [[a, a], [b, b], [c, c]], 4: [[a, a], [c, a], [a, c], [c, c]], 5: [[a, a], [c, a], [b, b], [a, c], [c, c]], 6: [[a, a], [c, a], [a, b], [c, b], [a, c], [c, c]] };
@@ -428,7 +428,7 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
       else lab = T('bgAiThinks');
       mgPill(ctx, L.w / 2, 7 * u, lab, kind, u);
     }
-    ctx.font = MGL.font(u, 11); ctx.fillStyle = '#e8c878'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = MGL.font(u, 11, 1); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(T('bgYou') + ' ' + g.off[0] + '/15   ·   ' + T('bgOpp') + ' ' + g.off[1] + '/15', L.w / 2, 36 * u);
     const trayW = side ? 28 * u : 0, trayH = side ? 0 : trayT;
     const fx = pad + fp, fy = stripH + fp, fw = L.w - 2 * (pad + fp) - trayW - (side ? 8 * u : 0), fh = L.h - fy - pad - fp - trayH - (side ? 0 : 8 * u);
@@ -488,6 +488,7 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
     mgRound(ctx, tx, ty, tw, th, 8 * u); ctx.fillStyle = '#1a1f78'; ctx.fill(); ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2 * u; ctx.stroke();
     const mine = side ? { x: tx, y: ty + th / 2, w: tw, h: th / 2 } : { x: tx + tw / 2, y: ty, w: tw / 2, h: th };
     const theirs = side ? { x: tx, y: ty, w: tw, h: th / 2 } : { x: tx, y: ty, w: tw / 2, h: th };
+    st.trayMine = mine;
     const canOff = !!(st.sel && canTo[0]);
     st.bearOff = canOff ? { x: mine.x - 4, y: mine.y - 4, w: mine.w + 8, h: mine.h + 8 } : null;
     if (canOff) { mgRound(ctx, mine.x + 2 * u, mine.y + 2 * u, mine.w - 4 * u, mine.h - 4 * u, 5 * u); ctx.fillStyle = 'rgba(255,205,80,' + (0.3 + pulse * 0.2) + ')'; ctx.fill(); ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 2.5 * u; ctx.stroke(); }
@@ -586,10 +587,6 @@ function mgGemSprite(k, ts) {
     _m3p.call(this, st, type, x, y);
     let any = false; const chg = st.g.map((row, r) => row.map((v, c) => { const d = v !== before[r][c]; if (d) any = true; return d; }));
     if (st.got !== got0 && any) st.m3a = { t0: st.t, chg }; if (st.got !== got0) st.hint = null;
-  };
-  MGP.HINT.match3 = function (st) {
-    const mv = MGGen.m3MovesList(st.g, st.R, st.C); if (!mv.length) { MGP.note(T('mgNoHint')); return; }
-    st.hint = { m: mv[(Math.random() * mv.length) | 0], t0: st.t }; st.sel = null; ev && ev('blip');
   };
   // ---------- arrows ----------
   function arBlocker(st, a) {

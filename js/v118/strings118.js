@@ -62,3 +62,12 @@ Object.assign(STR.en, {
   tut_paintH: 'Painting', tut_paintP: 'Pick a colour at the bottom and tap the cells with the same number. Cells of the chosen colour blink with a frame, and the number on each pot shows how many are left. Paint the whole picture.',
   stHint: 'Pick what to improve', stPer: 'per point',
 });
+
+Object.assign(STR.ru, {
+  hnWait: 'Сейчас ход соперника — подсказка появится на вашем ходе.', hnNone: 'Подходящего хода не нашлось.', hnRoll: 'Сначала дождитесь броска костей.',
+  hnMove: 'Ход:', hnNardy: 'С подсвеченного пункта — на отмеченный.', hnPlay: 'Ходите картой', hnBeat: 'Бейте картой', hnRules: 'Правила полностью', hnM3: 'Самый выгодный ход: комбинаций —'
+});
+Object.assign(STR.en, {
+  hnWait: 'It is the opponent’s move — the hint appears on your turn.', hnNone: 'No good move found.', hnRoll: 'Wait for the dice to be rolled first.',
+  hnMove: 'Move:', hnNardy: 'From the lit point to the marked one.', hnPlay: 'Play the card', hnBeat: 'Beat with', hnRules: 'Full rules', hnM3: 'Best swap: combos ≈'
+});

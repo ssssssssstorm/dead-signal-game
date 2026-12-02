@@ -61,3 +61,7 @@
 body.short:not(.portrait) #mg .mg-bar{border-right:2px solid rgba(255,255,255,.35)}
 body.short:not(.portrait) #mg .mg-rules{border-right:2px solid rgba(255,255,255,.35)}
 body.short:not(.portrait) #mg #mg-side{border-right:2px solid rgba(255,255,255,.35)}
+/* the header status line repeats what the board already says (turn pill / progress bar) */
+#mg.board .mg-stat,#mg[data-k=match3] .mg-stat,#mg[data-k=arrows] .mg-stat,#mg[data-k=paint] .mg-stat{display:none}
+#mg[data-k=bg_durak] #mg-note{bottom:auto;top:46%}
+body.short:not(.portrait) #mg-note{left:63%}

@@ -373,6 +373,25 @@ const BGLogic = (() => {
     },
     legal: chLegal, apply: chApply, status: chStatus,
     ai: (st, seed) => chSearch(st, st.moves > 40 ? 3 : 2, rand((seed || 1) + st.moves * 29)).mv,
+    // for the "show a move" hint: two plies of material, then a gentle positional tie-break (centre, development, castling), no randomness
+    hint: (st) => {
+      const ms = chLegal(st); if (!ms.length) return null;
+      const rnd = () => 0.5, me = st.turn; let best = ms[0], bv = -1e9;
+      for (const mv of ms) {
+        const s2 = chApply(clone(st), mv);
+        let v = chSearch(s2, 1, rnd).v; if (me === 1) v = -v;
+        const p = String(mv.p || '').toLowerCase(), back = me === 0 ? 6 : 1, home = me === 0 ? 7 : 0;
+        v += 0.05 * (3.5 - Math.abs(mv.c2 - 3.5)) + 0.04 * (3.5 - Math.abs(mv.r2 - 3.5));
+        if ((p === 'n' || p === 'b') && mv.r === home) v += 0.3;
+        if (p === 'p' && (mv.c === 3 || mv.c === 4) && mv.r === back) v += 0.25;
+        if (p === 'p' && (mv.c === 0 || mv.c === 7)) v -= 0.12;
+        if (p === 'k') v += Math.abs(mv.c2 - mv.c) === 2 ? 0.5 : -0.25;
+        if (p === 'q' && st.moves < 12) v -= 0.3;
+        if (p === 'r' && st.moves < 12) v -= 0.15;
+        if (v > bv) { bv = v; best = mv; }
+      }
+      return best;
+    },
     greedy: (st, seed) => {
       const ms = chLegal(st); if (!ms.length) return null;
       const rnd = rand((seed || 1) + st.moves * 5);
@@ -1053,6 +1072,7 @@ const BGLogic = (() => {
     const g = GAMES[st.kind];
     if (style === 'greedy') return g.greedy(st, seed);
     if (style === 'random') return g.random(st, seed);
+    if (style === 'hint') return g.hint ? g.hint(st, seed) : g.greedy(st, seed);
     return g.ai(st, seed);
   }
 
