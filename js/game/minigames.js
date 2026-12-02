@@ -506,9 +506,7 @@ const MG = {
       for (let r = 0; r < st.N; r++) for (let c = 0; c < st.N; c++) st.snow[r][c] = 0;
     } else if (kind === 'arrows') st.arrows = [];
     else if (kind === 'bolts') {
-      st.tubes = [];
-      for (let c = 0; c < (st.colors || 5); c++) st.tubes.push(Array(st.H || 4).fill(c));
-      st.tubes.push([]); st.tubes.push([]);
+      st.alive = st.alive.map(() => false); st.am = 0; st.fall = []; st.winT = 0;
     } else if (kind === 'match3') st.got = st.need;
     else st.won = 1;
     st.won = 1;
@@ -690,38 +688,7 @@ MG.register('arrows', {
 
 
 
-// ===================== BOLTS (nuts on bolts) =====================
-const BTCOL = ['#ff4d6d', '#2fb4ff', '#ffd23d', '#3fe08a', '#b36bff'];
-function drawNut(ctx, x, y, r, col, ang) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang || 0);
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = Math.PI / 6 + i * Math.PI / 3;
-    ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  ctx.closePath();
-  const g = ctx.createLinearGradient(-r, -r, r, r);
-  g.addColorStop(0, shadeHex(col, 0.35));
-  g.addColorStop(0.5, col);
-  g.addColorStop(1, shadeHex(col, -0.35));
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-  ctx.lineWidth = Math.max(1, r * 0.08);
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
-  ctx.fillStyle = '#1f1579';
-  ctx.fill();
-  ctx.strokeStyle = shadeHex(col, 0.2);
-  ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
-  ctx.fillStyle = '#81a1ea';
-  ctx.fill();
-  ctx.restore();
-}
+// ===================== BOLTS: see js/v118/mg_bolts.js =====================
 function shadeHex(c, a) {
   const n = parseInt(c.slice(1), 16);
   let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -730,91 +697,6 @@ function shadeHex(c, a) {
   b = Math.max(0, Math.min(255, b + (a > 0 ? (255 - b) * a : b * a)));
   return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
 }
-MG.register('bolts', {
-  undo: 1,
-  start(seed) {
-    const b = MGGen.build('bolts', seed);
-    return { tubes: b.tubes.map(t => t.slice()), H: b.H, colors: b.colors, sel: -1, won: 0, moves: 0 };
-  },
-  snap(st) { return { tubes: st.tubes.map(t => t.slice()), sel: st.sel, moves: st.moves }; },
-  restore(st, s) { st.tubes = s.tubes.map(t => t.slice()); st.sel = s.sel; st.moves = s.moves; st.won = MGGen.btSolved(st.tubes, st.H); },
-  stat(st) {
-    const done = st.tubes.filter(t => t.length === st.H && t.every(x => x === t[0])).length;
-    return T('mgBoltsStat') + ' ' + done + '/' + st.colors;
-  },
-  draw(ctx, st, L) {
-    const n = st.tubes.length, gap = 10;
-    const short = L.w > L.h * 1.3;
-    const padX = Math.max(16, L.w * 0.06);
-    const tw = (L.w - padX * 2 - gap * (n - 1)) / n;
-    const bw = Math.min(tw * 0.72, L.h * 0.3);
-    const nutGap = 2.15;
-    let nutR = Math.min(bw * 0.45, 20);
-    const cap = 36;
-    let rodH = st.H * (nutR * nutGap) + cap;
-    const maxH = L.h - (short ? 16 : 24);
-    if (rodH > maxH) {
-      nutR = Math.max(6, (maxH - cap) / (st.H * nutGap));
-      rodH = st.H * (nutR * nutGap) + cap;
-    }
-    const top = (L.h - rodH) / 2;
-    const bot = top + rodH;
-    st.fit = { n, tw, th: rodH, padX, padY: top, gap, bw, nutR, top, bot };
-    for (let i = 0; i < n; i++) {
-      const cx = padX + i * (tw + gap) + tw / 2;
-      const shaftTop = top + 6, shaftBot = bot - 14;
-      ctx.fillStyle = '#8a8074';
-      ctx.fillRect(cx - bw * 0.16, shaftTop, bw * 0.32, shaftBot - shaftTop);
-      ctx.fillStyle = 'rgba(255,255,255,0.15)';
-      ctx.fillRect(cx - bw * 0.16, shaftTop, bw * 0.08, shaftBot - shaftTop);
-      const threads = st.H + 1;
-      for (let k = 0; k < threads; k++) {
-        ctx.strokeStyle = 'rgba(29,19,118,0.35)';
-        ctx.lineWidth = 1;
-        const yy = shaftTop + 6 + k * ((shaftBot - shaftTop - 12) / Math.max(1, threads));
-        ctx.beginPath(); ctx.moveTo(cx - bw * 0.16, yy); ctx.lineTo(cx + bw * 0.16, yy + 3); ctx.stroke();
-      }
-      ctx.fillStyle = st.sel === i ? '#d4b060' : '#6a6054';
-      mgRound(ctx, cx - bw * 0.55, bot - 14, bw * 1.1, 16, 3);
-      ctx.fill();
-      ctx.strokeStyle = '#1f1579'; ctx.stroke();
-      const tube = st.tubes[i];
-      for (let k = 0; k < st.H; k++) {
-        const ny = bot - 28 - k * (nutR * nutGap);
-        if (k < tube.length) drawNut(ctx, cx, ny, nutR, BTCOL[tube[k] % BTCOL.length], k * 0.12);
-        else {
-          ctx.beginPath(); ctx.arc(cx, ny, nutR * 0.7, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(125,158,234,0.2)'; ctx.lineWidth = 1; ctx.stroke();
-        }
-      }
-      if (st.sel === i) {
-        ctx.strokeStyle = MGC.acc;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cx - bw * 0.65, top, bw * 1.3, bot - top + 6);
-      }
-    }
-  },
-  pointer(st, type, x, y) {
-    if (type !== 'down') return;
-    const f = st.fit; if (!f) return;
-    let hit = -1;
-    for (let i = 0; i < st.tubes.length; i++) {
-      const cx = f.padX + i * (f.tw + f.gap) + f.tw / 2;
-      if (Math.abs(x - cx) <= f.tw * 0.5 && y >= f.padY && y <= f.padY + f.th) hit = i;
-    }
-    if (hit < 0) { st.sel = -1; return; }
-    if (st.sel < 0) { st.sel = hit; return; }
-    if (st.sel === hit) { st.sel = -1; return; }
-    if (!MGGen.btLegal(st.tubes[st.sel], st.tubes[hit], st.H)) { MG.bump(0); return; }
-    MG.pushHist();
-    MGGen.btPour(st.tubes[st.sel], st.tubes[hit], st.H);
-    st.moves++;
-    st.sel = -1;
-    MG.bump(1);
-    if (MGGen.btSolved(st.tubes, st.H)) st.won = 1;
-  }
-});
-
 // ===================== PAINT =====================
 const PAINTCOL = [null, '#ff4d6d', '#ffd23d', '#3fe08a', '#ff8a2a', '#2fa0ff', '#f4f7ff'];
 MG.register('paint', {

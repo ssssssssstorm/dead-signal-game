@@ -157,7 +157,7 @@ const UI = {
     requestAnimationFrame(() => { el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.4)'; el.style.opacity = '0.15'; });
     setTimeout(() => el.remove(), 620);
   },
-  applyLang() { UI.root.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); document.title = T('title'); document.documentElement.lang = LANG; UI.$('#mn-lang').textContent = LANG === 'ru' ? 'EN' : 'RU'; UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start'); UI._loc = null; UI.refresh(); if (G.uiOpen && G.uiOpen !== 'menu') UI.renderPanel(G.uiOpen); },
+  applyLang() { UI.root.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); document.title = T('title'); { const b1 = UI.$('#mn-stats'), b2 = UI.$('#mn-ach'); if (b1) b1.textContent = T('statsTitle'); if (b2) b2.textContent = T('achTab'); } document.documentElement.lang = LANG; UI.$('#mn-lang').textContent = LANG === 'ru' ? 'EN' : 'RU'; UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start'); UI._loc = null; UI.refresh(); if (G.uiOpen && G.uiOpen !== 'menu') UI.renderPanel(G.uiOpen); },
   setLang(l) { LANG = l; try { localStorage.setItem('ds_lang', l); } catch (e) {} ev('click'); UI.applyLang(); },
   setMute(m) { UI.muted = m; try { localStorage.setItem('ds_mute', m ? '1' : '0'); } catch (e) {} applyAudioState(); const ic = m ? SVG.sndOff : SVG.sndOn; UI.$('#b-snd').innerHTML = ic; UI.$('#mn-snd').innerHTML = ic; if (G.uiOpen === 'settings') UI.renderSettings(); },
   setMusic(m) { UI.musicOn = !!m; try { localStorage.setItem('ds_music', UI.musicOn ? '1' : '0'); } catch (e) {} applyAudioState(); if (typeof saveSoon === 'function') saveSoon(); if (G.uiOpen === 'settings') UI.renderSettings(); },
@@ -342,7 +342,7 @@ const UI = {
   renderBestiary() { const b = UI.$('#best .pbody'); UI.root.querySelectorAll('[data-bt]').forEach(t => t.classList.toggle('on', t.dataset.bt === UI.btab));
     const groups = { chars: ['player', 'playerF', 'civilian', 'trader', 'bandit', 'survivorA', 'survivorB', 'military'], animals: ['wolf', 'bear', 'tiger', 'boar', 'cow', 'dog', 'cat', 'horse'], monsters: ['boss', 'zombie', 'mutant', 'mutdog', 'skeleton', 'gargoyle', 'ghoul', 'leshy', 'dino', 'robot', 'alien', 'alien2', 'alien3', 'alienBoss'] };
     if (UI.btab === 'items') { b.innerHTML = [3, 2, 1, 0].map(r => `<div class="rsec"><h4 style="color:${RARITY[r].col}">${NM(RARITY[r])}<i></i></h4><div class="icons">${Object.keys(ITEMS).filter(id => ITEMS[id].r === r).map(id => `<div class="it">${UI.slotHTML(id, 1)}<span>${NM(ITEMS[id])}</span><em>${ITEMS[id].p} ¢</em></div>`).join('')}</div></div>`).join(''); UI.bcards = []; return; }
-    const keys = groups[UI.btab].filter(k => CHARS[k]); const sub = (k) => { const d = ENEMY[k]; if (k === 'cow' || k === 'dog' || k === 'cat') return LANG === 'ru' ? 'ферма · питомец' : 'farm · pet'; if (!d) return LANG === 'ru' ? 'нейтральный' : 'neutral'; return `HP ${d.hp} · ${T('dmg')} ${d.dmg}`; };
+    const keys = groups[UI.btab].filter(k => CHARS[k]); const sub = (k) => { const d = ENEMY[k]; if (k === 'cow' || k === 'dog' || k === 'cat') return LANG === 'ru' ? 'ферма · питомец' : 'farm · pet'; if (!d) return LANG === 'ru' ? 'нейтральный' : 'neutral'; return `${T('hp')} ${d.hp} · ${T('dmg')} ${d.dmg}`; };
     b.innerHTML = `<div class="cards">${keys.map(k => `<div class="card ${k === 'boss' || k === 'alienBoss' ? 'boss' : ''}"><canvas width="${k === 'boss' || k === 'alienBoss' ? 480 : 240}" height="${k === 'boss' || k === 'alienBoss' ? 480 : 240}" data-k="${k}"></canvas><b>${LANG === 'ru' ? CHARS[k].name[0] : CHARS[k].name[1]}</b><small>${sub(k)}</small></div>`).join('')}</div>`;
     UI.bcards = [...b.querySelectorAll('canvas')]; },
   animBestiary() { if (!UI.bcards || !UI.bcards.length) return; const t = G.t;
@@ -364,6 +364,6 @@ const UI = {
       }
       x.fillStyle = 'rgba(0,0,0,0.4)'; const sw = Math.round(charShadow(k) * PD * sc); if (SMOOTH) { x.beginPath(); x.ellipse(CW / 2, CW - 18, sw, sw * 0.32, 0, 0, 7); x.fill(); } else for (let i = 0; i < 3; i++) { const ww = sw * (1 - i * 0.22); x.fillRect(Math.round(CW / 2 - ww), CW - 18 - sc * (2 - i) + sc, Math.round(ww * 2), sc); }
       x.imageSmoothingEnabled = SMOOTH; x.imageSmoothingQuality = "high"; x.drawImage(fr.c, X, Y, w, h);
-      x.fillStyle = 'rgba(230,210,170,0.55)'; x.font = SMOOTH ? `600 ${CW > 300 ? 26 : 13}px ${WFONT}, sans-serif` : `${CW > 300 ? 32 : 16}px Tiny5, monospace`; x.textAlign = 'right'; x.fillText(an.toUpperCase(), CW - 8, CW > 300 ? 34 : 20); }
+      x.fillStyle = 'rgba(230,210,170,0.55)'; x.font = SMOOTH ? `600 ${CW > 300 ? 26 : 13}px ${WFONT}, sans-serif` : `${CW > 300 ? 32 : 16}px Tiny5, monospace`; x.textAlign = 'right'; x.fillText(T('an_' + an), CW - 8, CW > 300 ? 34 : 20); }
   },
 };

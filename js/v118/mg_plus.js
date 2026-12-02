@@ -63,7 +63,7 @@ const MGP = {
   drawTut(dt) {
     const el = MG.el; if (!el) return; const box = el.querySelector('#mg-tut'); if (!box || box.classList.contains('hidden')) return;
     this.tutT = (this.tutT || 0) + dt; const cv = el.querySelector('#mg-tut-cv'); const ctx = cv.getContext('2d'); const W = cv.width, H = cv.height;
-    ctx.clearRect(0, 0, W, H); const t = this.tutT % 3;
+    ctx.clearRect(0, 0, W, H); const t = this.tutT % ((this.PERIOD && this.PERIOD[MG.kind]) || 3);
     if (this.DEMO[MG.kind]) { this.DEMO[MG.kind](ctx, W, H, t); return; }
     if (MG.kind === 'snow') {
       const ts = 64, x0 = (W - ts * 4) / 2, y0 = (H - ts) / 2 - 6;

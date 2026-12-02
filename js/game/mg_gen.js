@@ -203,119 +203,115 @@ const MGGen = (() => {
     return { moves, left: 0, ok: arrows.length === 0, free0: st.free, n: st.n };
   }
 
-  // ---------- BOLTS ----------
-  function btLegal(from, to, H) {
-    if (!from.length || from === to) return false;
-    if (to.length >= H) return false;
-    if (!to.length) return true;
-    return to[to.length - 1] === from[from.length - 1];
+  // ---------- BOLTS: planks held by bolts ----------
+  // Wall holes sit under the planks. A plank is held while at least one bolt sits in one of ITS holes; with none it falls.
+  // A bolt can be lifted only if no living plank lies over its hole without a hole of its own there; it can be put into any empty hole that is reachable the same way.
+  const BN = { W: 100, H: 124, R: 5.6, WID: 15, PAL: 5 };
+  const BN_PLANKS = [2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6], BN_MAX = 12;
+  function bnSd(p, x, y) { // signed distance from a point to a plank rectangle (negative inside)
+    const c = Math.cos(p.ang), s = Math.sin(p.ang), dx = x - p.cx, dy = y - p.cy;
+    const u = dx * c + dy * s, v = -dx * s + dy * c, qx = Math.abs(u) - p.len / 2, qy = Math.abs(v) - p.wid / 2;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
   }
-  function btPour(from, to, H) {
-    const col = from[from.length - 1];
-    let n = 0;
-    while (from.length && from[from.length - 1] === col && to.length + n < H) n++;
-    for (let i = 0; i < n; i++) to.push(from.pop());
-    return n;
+  // derived tables used by the solver and the game: which planks hold each hole, which planks can cover it
+  function bnTables(L) {
+    const np = L.planks.length, nh = L.holes.length;
+    const holeMask = new Array(np).fill(0), blockMask = new Array(nh).fill(0), holders = Array.from({ length: nh }, () => []);
+    L.planks.forEach((p, i) => { p.holes.forEach(h => { holeMask[i] |= 1 << h; holders[h].push(i); }); });
+    for (let h = 0; h < nh; h++) for (let i = 0; i < np; i++) if (!L.planks[i].holes.includes(h) && bnSd(L.planks[i], L.holes[h].x, L.holes[h].y) < 0) blockMask[h] |= 1 << i;
+    return { np, nh, holeMask, blockMask, holders };
   }
-  function btSolved(tubes, H) {
-    return tubes.every(t => t.length === 0 || (t.length === H && t.every(x => x === t[0])));
+  function bnAfter(T, mask, alive) { // planks that lost their last bolt fall
+    let a = alive; for (let i = 0; i < T.np; i++) if ((a >> i & 1) && !(mask & T.holeMask[i])) a &= ~(1 << i); return a;
   }
-  function btKey(tubes) {
-    // Canonical: tubes are indistinguishable, sorting cuts the 7! symmetry blow-up.
-    return tubes.map(t => t.join(',')).sort().join('|');
-  }
-  function btMono(t) {
-    if (!t.length) return true;
-    for (let i = 1; i < t.length; i++) if (t[i] !== t[0]) return false;
-    return true;
-  }
-  function btMoves(tubes, H) {
+  function bnMovesFrom(T, mask, alive) {
     const out = [];
-    for (let i = 0; i < tubes.length; i++) {
-      const a = tubes[i];
-      if (!a.length) continue;
-      if (a.length === H && btMono(a)) continue; // leave a finished bolt alone
-      for (let j = 0; j < tubes.length; j++) {
-        if (i === j || !btLegal(a, tubes[j], H)) continue;
-        // relocating a whole monochrome run onto an empty peg is a no-op
-        if (!tubes[j].length && btMono(a)) continue;
-        out.push([i, j]);
-      }
+    for (let a = 0; a < T.nh; a++) {
+      if (!(mask >> a & 1) || (T.blockMask[a] & alive)) continue;
+      for (let b = 0; b < T.nh; b++) { if ((mask >> b & 1) || (T.blockMask[b] & alive)) continue; out.push([a, b]); }
     }
     return out;
   }
-  function btSolve(tubes0, H, cap) {
-    cap = cap || 250000;
-    if (btSolved(tubes0, H)) return 0;
-    const start = tubes0.map(t => t.slice());
-    const q = [start];
-    const seen = new Set([btKey(start)]);
-    let qi = 0, depth = 0, layer = q.length, nodes = 0;
-    while (qi < q.length && nodes < cap) {
-      const cur = q[qi++]; nodes++;
-      const mv = btMoves(cur, H);
-      for (const [i, j] of mv) {
-        const next = cur.map(t => t.slice());
-        btPour(next[i], next[j], H);
-        const k = btKey(next);
-        if (seen.has(k)) continue;
-        if (btSolved(next, H)) return depth + 1;
-        seen.add(k);
-        q.push(next);
-      }
-      if (qi === layer) { depth++; layer = q.length; }
-    }
-    return nodes >= cap ? -1 : null;
-  }
-  function btRevMoves(tubes, H) {
-    const out = [];
-    for (let i = 0; i < tubes.length; i++) {
-      const a = tubes[i];
-      if (!a.length) continue;
-      const C = a[a.length - 1];
-      // leftover must accept C so the move stays legally reversible
-      if (a.length > 1 && a[a.length - 2] !== C) continue;
-      for (let j = 0; j < tubes.length; j++) {
-        if (i === j || tubes[j].length >= H) continue;
-        out.push([i, j]);
+  // breadth-first search over (bolt positions, living planks); returns { n: fewest moves or -1, first: first move of one shortest solution }
+  function bnSolve(L, mask0, alive0, cap) {
+    const T = L._T || (L._T = bnTables(L)); cap = cap || 120000;
+    if (!alive0) return { n: 0, first: null };
+    const key = (m, a) => m * 256 + a, par = new Map(), q = [[mask0, alive0]]; par.set(key(mask0, alive0), null);
+    for (let qi = 0; qi < q.length && q.length < cap; qi++) {
+      const [m, a] = q[qi], k0 = key(m, a);
+      for (const [x, y] of bnMovesFrom(T, m, a)) {
+        const m2 = (m & ~(1 << x)) | (1 << y), a2 = bnAfter(T, m2, a), k = key(m2, a2);
+        if (par.has(k)) continue; par.set(k, [k0, x, y]);
+        if (!a2) { let cur = k, steps = 0, first = null; while (par.get(cur)) { const p = par.get(cur); first = [p[1], p[2]]; cur = p[0]; steps++; } return { n: steps, first }; }
+        q.push([m2, a2]);
       }
     }
-    return out;
+    return { n: -1, first: null };
   }
-  function btDisorder(tubes) {
-    let d = 0;
-    for (const t of tubes) for (let i = 1; i < t.length; i++) if (t[i] !== t[i - 1]) d++;
-    return d;
-  }
-  function btBuild(seed) {
-    const rnd = rand(seed);
-    const colors = 5, H = 4, extra = 2, minOpt = 14;
-    let best = null;
-    for (let attempt = 0; attempt < 20; attempt++) {
-      const tubes = [];
-      for (let c = 0; c < colors; c++) tubes.push(Array(H).fill(c));
-      for (let i = 0; i < extra; i++) tubes.push([]);
-      // Reversible colour-blind single-nut moves: every position stays legally solvable,
-      // but stacks become mixed (unlike legal pours, which never un-sort monochrome tubes).
-      const mixes = 90 + attempt * 10;
-      for (let g = 0; g < mixes; g++) {
-        const cand = btRevMoves(tubes, H);
-        if (!cand.length) break;
-        const mix = cand.filter(([i, j]) => {
-          const to = tubes[j];
-          return to.length && to[to.length - 1] !== tubes[i][tubes[i].length - 1];
-        });
-        const pool = mix.length && rnd() < 0.88 ? mix : cand;
-        const [i, j] = pick(rnd, pool);
-        tubes[j].push(tubes[i].pop());
+  function bnTry(rnd, n, lvl) {
+    const { W, H, R, WID } = BN, planks = [], holes = [];
+    const clear = R + 1.6;
+    for (let i = 0; i < n; i++) {
+      let put = null;
+      for (let t = 0; t < 90 && !put; t++) {
+        const base = [0, Math.PI / 2, 0, Math.PI / 2, 0.52, -0.52, 0.9, -0.9, 0.26, -0.26][(rnd() * (lvl < 2 ? 4 : 10)) | 0];
+        const ang = base + (rnd() - 0.5) * 0.1, len = 46 + rnd() * (lvl < 4 ? 16 : 18), c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang));
+        const ex = len / 2 * c + WID / 2 * s + 5, ey = len / 2 * s + WID / 2 * c + 5;
+        if (ex * 2 > W || ey * 2 > H) continue;
+        const p = { cx: ex + rnd() * (W - 2 * ex), cy: ey + rnd() * (H - 2 * ey), ang, len, wid: WID, z: i, holes: [] };
+        const co = Math.cos(ang), si = Math.sin(ang), offs = [-(len / 2 - 8.5), len / 2 - 8.5];
+        if (len > 62 && lvl >= 4 && rnd() < 0.5) offs.splice(1, 0, 0);
+        const mine = offs.map(u => ({ x: p.cx + u * co, y: p.cy + u * si }));
+        let bad = false;
+        for (const h of mine) {
+          for (const g of holes) if (Math.hypot(h.x - g.x, h.y - g.y) < R * 2 + 6) bad = true;
+          for (const o of planks) if (bnSd(o, h.x, h.y) < clear) bad = true; // nothing below may touch or cover a new hole
+        }
+        for (let a = 0; a < mine.length && !bad; a++) for (let b = a + 1; b < mine.length; b++) if (Math.hypot(mine[a].x - mine[b].x, mine[a].y - mine[b].y) < R * 2 + 6) bad = true;
+        for (const g of holes) { const d = bnSd(p, g.x, g.y); if (d < clear && d > -R) bad = true; } // an old hole is either clearly outside the new plank or clearly under it
+        if (bad) continue;
+        if (planks.length && !planks.some(o => { const dd = Math.hypot(o.cx - p.cx, o.cy - p.cy); return dd < (o.len + p.len) / 2 * 0.8; })) { if (t < 60) continue; }
+        mine.forEach(h => { p.holes.push(holes.length); holes.push({ x: h.x, y: h.y }); });
+        put = p;
       }
-      if (btSolved(tubes, H) || btDisorder(tubes) < 6) continue;
-      const opt = btSolve(tubes, H, 200000);
-      const rec = { tubes: tubes.map(t => t.slice()), H, colors, extra, opt };
-      if (opt != null && opt >= minOpt && opt <= 40) return rec;
-      if (opt != null && opt > 0 && (!best || opt > (best.opt || 0))) best = rec;
+      if (!put) return null; planks.push(put);
     }
-    return best || { tubes: [[0, 1, 2, 0], [1, 2, 3, 1], [2, 3, 4, 2], [3, 4, 0, 3], [4, 0, 1, 4], [], []], H, colors, extra, opt: -1 };
+    // free parking holes on the bare wall
+    const park = lvl < 7 ? 2 : 1, extra = lvl < 3 ? 0 : 1;
+    let pk = 0;
+    for (let t = 0; t < 300 && pk < park; t++) {
+      const x = 9 + rnd() * (W - 18), y = 9 + rnd() * (H - 18);
+      if (holes.some(g => Math.hypot(g.x - x, g.y - y) < R * 2 + 7) || planks.some(o => bnSd(o, x, y) < clear)) continue;
+      holes.push({ x, y }); pk++;
+    }
+    if (pk < park) return null;
+    const L = { planks, holes, W, H, R };
+    // bolts fill every hole except the parking holes and (higher up) one hole that belongs to a plank
+    const occ = new Array(holes.length).fill(true); for (let h = holes.length - park; h < holes.length; h++) occ[h] = false;
+    if (extra) { const cand = planks.filter(p => p.holes.length > 2 || p.z > 0); const p = cand.length ? cand[(rnd() * cand.length) | 0] : null; if (p && p.holes.length > 1) occ[p.holes[(rnd() * p.holes.length) | 0]] = false; }
+    for (const p of planks) if (!p.holes.some(h => occ[h])) return null;
+    let mask = 0; occ.forEach((o, h) => { if (o) mask |= 1 << h; });
+    return { L, mask, alive: (1 << planks.length) - 1 };
+  }
+  function bnBuild(seed, lvl) {
+    lvl = Math.max(1, Math.min(BN_MAX, lvl | 0 || 1));
+    const rnd = rand((seed ^ Math.imul(lvl, 0x9e3779b1)) >>> 0), n = BN_PLANKS[lvl - 1], tgt = Math.round(3 + lvl * 2);
+    let best = null, found = 0;
+    for (let k = 0; k < 160 && found < 8; k++) {
+      const c = bnTry(rnd, n, lvl); if (!c) continue;
+      const r = bnSolve(c.L, c.mask, c.alive, 90000); if (r.n < 1) continue; found++;
+      const T = bnTables(c.L); let hidden = 0; for (let h = 0; h < T.nh; h++) if (T.blockMask[h] & c.alive) hidden++;
+      const score = Math.abs(r.n - tgt) - hidden * 0.7; // aim at the level's size, prefer layouts where planks cover each other's bolts
+      if (!best || score < best.score) best = { L: c.L, mask: c.mask, alive: c.alive, opt: r.n, score };
+    }
+    if (!best) { // fixed, always solvable: one plank, two bolts, two free holes
+      const L = { planks: [{ cx: 50, cy: 62, ang: 0, len: 64, wid: BN.WID, z: 0, holes: [0, 1] }], holes: [{ x: 24, y: 62 }, { x: 76, y: 62 }, { x: 30, y: 100 }, { x: 70, y: 100 }], W: BN.W, H: BN.H, R: BN.R };
+      best = { L, mask: 3, alive: 1, opt: 2 };
+    }
+    const pal = []; for (let i = 0; i < BN.PAL; i++) pal.push(i); for (let i = pal.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [pal[i], pal[j]] = [pal[j], pal[i]]; }
+    const screws = []; for (let h = 0; h < best.L.holes.length; h++) if (best.mask >> h & 1) screws.push({ h, col: pal[screws.length % BN.PAL] });
+    const L = best.L; delete L._T;
+    return { L, screws, alive: best.alive, opt: best.opt, lvl, total: L.planks.length };
   }
 
   // ---------- PAINT ----------
@@ -493,10 +489,10 @@ const MGGen = (() => {
     return { N, rock, snow, tot: snCount(snow), solMoves: Math.max(moves, 16), solOk: true };
   }
 
-  function build(kind, seed) {
+  function build(kind, seed, lvl) {
     if (kind === 'match3') return m3Build(seed);
     if (kind === 'arrows') return arBuild(seed);
-    if (kind === 'bolts') return btBuild(seed);
+    if (kind === 'bolts') return bnBuild(seed, lvl);
     if (kind === 'paint') return paintBuild(seed);
     if (kind === 'puzzle') return pzBuild(seed);
     if (kind === 'snow') return snBuild(seed);
@@ -505,7 +501,7 @@ const MGGen = (() => {
   function report(kind, st) {
     if (kind === 'match3') return { kind, moves: st.solMoves, ok: st.solOk, need: st.need, note: 'greedy swaps to reach ' + st.need + ' matches' };
     if (kind === 'arrows') return { kind, moves: st.n, ok: true, free0: st.free, n: st.n, note: 'clicks = arrows; start fireable ' + st.free };
-    if (kind === 'bolts') return { kind, moves: st.opt, ok: st.opt != null && st.opt > 0, colors: st.colors, note: 'optimal pours' };
+    if (kind === 'bolts') return { kind, moves: st.opt, ok: st.opt != null && st.opt > 0, lvl: st.lvl, planks: st.total, bolts: st.screws.length, note: 'fewest bolt moves (BFS)' };
     if (kind === 'paint') return { kind, moves: st.need, ok: true, need: st.need, note: 'cells to fill' };
     if (kind === 'puzzle') return { kind, moves: st.man, ok: st.man >= 18, man: st.man, shuffles: st.shuffles, note: 'manhattan lower bound' };
     if (kind === 'snow') return { kind, moves: st.solMoves, ok: st.solOk, snow: st.tot, note: 'greedy swipes to clear' };
@@ -516,7 +512,7 @@ const MGGen = (() => {
     rand, pick, hash,
     m3Find, m3MovesList, m3Fall, m3Resolve, m3Fill, m3Build, m3Solve, M3COLN,
     ARD, ARK, arPath, arFree, arBuild, arSolve,
-    btLegal, btPour, btSolved, btMoves, btSolve, btBuild, btKey,
+    BN, BN_MAX, bnSd, bnTables, bnAfter, bnMovesFrom, bnSolve, bnBuild,
     paintBuild,
     pzNeighbors, pzManhattan, pzSolved, pzBuild,
     snRun, snCount, snAllMoves, snSolve, snBuild,
