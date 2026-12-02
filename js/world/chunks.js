@@ -96,7 +96,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     // extra wildflowers in meadows
     scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || (typeof swampNear === 'function' && swampNear(x, y, 16)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
-  for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 420)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r, c });
+  for (const V of villagesNear(X0 + CS / 2, Y0 + CS / 2, 760)) buildVillagePart(c, V, { prop, inter, sRect, sCirc, inC, r, c });
   // ---- sites (this chunk + neighbours for collision)
   for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) { const s = site(i, j); if (s) buildSite(c, s, { prop, inter, sRect, sCirc, inC }); }
   const HM = WG.home; if (HM) { const b = HM.b; if (HM.x0 - 60 < X0 + CS && HM.x1 + 60 > X0 && b.y - 80 < Y0 + CS && b.y + b.h + 80 > Y0) { const hh = { prop, inter, sRect, sCirc, inC, r }; addBuilding(c, b, hh); homeYard(c, HM, hh); } }

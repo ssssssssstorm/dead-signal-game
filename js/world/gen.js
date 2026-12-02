@@ -118,6 +118,15 @@ function bakeBuildings() { for (const v of BVAR) { v.spr = buildingSprites(Objec
 
 // ---------- villages on road crossings ----------
 const VCACHE = new Map();
+// does a building footprint (+ margin, + the door apron in front of it) touch water/shore? waterRaw only (waterV would recurse into village()).
+// Inside the village's own radius the water field is flattened by waterV(), so those points count as dry.
+function bldWet(x, y, w, h, vc) {
+  for (let py = y - 8; py <= y + h + 84; py += 14) for (let px = x - 26; px <= x + w + 26; px += 14) {
+    if (vc && Math.hypot(px - vc.x, py - vc.y) < vc.r - 12) continue;
+    if (waterRaw(px, py) > -0.06) return true;
+  }
+  return false;
+}
 function village(i, j) {
   const key = i + ',' + j; if (VCACHE.has(key)) return VCACHE.get(key);
   let v = null;
@@ -130,7 +139,7 @@ function makeVillage(i, j) {
   const V = { i, j, x: cx, y: cy, id: 'v' + i + '_' + j, buildings: [], props: [], pets: [], name: VNAMES[(hsh(i, j, 12) * VNAMES.length) | 0] };
   const quads = [[-1, -1], [1, -1], [-1, 1], [1, 1]]; for (let k = 3; k > 0; k--) { const m = r.int(0, k); [quads[k], quads[m]] = [quads[m], quads[k]]; }
   const rectOK = (x, y, w, h, pad = 46) => { for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h], [x + w / 2, y + h / 2], [x + w / 2, y + h], [x + w / 2, y]]) if (roadDist(px, py) < pad) return false; return !V.buildings.some(b => x < b.x + b.w + 30 && x + w > b.x - 30 && y < b.y + b.h + 50 && y + h > b.y - 30) && !(V.farm && x < V.farm.x + V.farm.w + 30 && x + w > V.farm.x - 30 && y < V.farm.y + V.farm.h + 40 && y + h > V.farm.y - 30) && !(V.camp && x < V.camp.x + 140 && x + w > V.camp.x - 140 && y < V.camp.y + 90 && y + h > V.camp.y - 110); };
-  const placeRect = (sx, sy, w, h, d0) => { for (let k = 0; k < 9; k++) { const d = d0 + k * 28; const x = sx > 0 ? cx + d : cx - d - w, y = sy > 0 ? cy + d * 0.8 : cy - d * 0.8 - h; if (rectOK(x, y, w, h)) return [x, y]; } return null; };
+  const placeRect = (sx, sy, w, h, d0) => { for (let k = 0; k < 9; k++) { const d = d0 + k * 28; const x = sx > 0 ? cx + d : cx - d - w, y = sy > 0 ? cy + d * 0.8 : cy - d * 0.8 - h; if (rectOK(x, y, w, h) && !bldWet(x, y, w, h, { x: cx, y: cy, r: 560 })) return [x, y]; } return null; };
   const addB = (sx, sy, d0) => { const vi = r.int(0, BVAR.length - 1), bv = BVAR[vi]; const p = placeRect(sx, sy, bv.w, bv.h, d0); if (!p) return null; const b = { id: V.id + 'b' + V.buildings.length, x: Math.round(p[0]), y: Math.round(p[1]), w: bv.w, h: bv.h, door: bv.door, vi, village: V, lit: r() < 0.6 }; V.buildings.push(b); return b; };
   // farm quadrant: fenced garden + animal pen
   { const [sx, sy] = quads[0]; const w = 300, h = 150; const p = placeRect(sx, sy, w, h, 90); if (p) { V.farm = { x: p[0], y: p[1], w, h }; } }
@@ -187,6 +196,7 @@ function mkCave(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type:
 function mkLair(cx, cy, x, y, extra) { return markGuardian(Object.assign({ type: 'lair', x, y, id: 'l' + cx + '_' + cy }, extra)); }
 function mkCabin(cx, cy, x, y) {
   const vi = (hsh(cx, cy, 16) * BVAR.length) | 0, bv = BVAR[vi], hr = hsh(cx, cy, 17);
+  if (bldWet(Math.round(x - bv.w / 2), Math.round(y - bv.h), bv.w, bv.h)) return null; // never on water, door apron included
   return { type: 'cabin', x, y, id: 's' + cx + '_' + cy, b: { id: 's' + cx + '_' + cy, x: Math.round(x - bv.w / 2), y: Math.round(y - bv.h), w: bv.w, h: bv.h, door: bv.door, vi, role: hr < 0.3 ? 'bandit' : hr < 0.52 ? 'zombie' : hr < 0.78 ? 'civ' : hr < 0.86 ? 'trader' : 'empty', lit: hr > 0.52 } };
 }
 // guaranteed cave every 5 chunks (~40–50 s walk) and a lair every 8, picking the first valid cell in the block

@@ -188,21 +188,23 @@ const WHEEL = {
         x.closePath(); x.fill();
       }
       x.restore();
-      // short tape label
-      const rr = R * 0.74;
-      x.save(); x.translate(Math.cos(mid) * rr, Math.sin(mid) * rr);
-      let rot = mid + Math.PI / 2; if (Math.sin(rot) > 0.15) rot += Math.PI;
-      x.rotate(rot);
-      const tw = R * 0.42, th = R * 0.13;
-      x.fillStyle = i === 6 ? '#fff0a8' : '#f3e6c4';
-      x.fillRect(-tw / 2, -th / 2, tw, th);
-      x.strokeStyle = 'rgba(40,24,8,.3)'; x.lineWidth = 1; x.strokeRect(-tw / 2 + 0.5, -th / 2 + 0.5, tw - 1, th - 1);
-      x.fillStyle = '#2a1c10'; x.font = '700 ' + Math.round(R * 0.075) + 'px Oswald,sans-serif';
-      x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(wheelShort(WHEEL_PRIZES[i].id), 0, 1, tw - 5);
-      x.restore();
     }
     WHEEL._bake = c; WHEEL._bakeKey = key; return c;
+  },
+  // tape labels are drawn live (not baked) so the text always reads upright wherever the sector is on screen
+  labels(x, R) {
+    const n = WHEEL_PRIZES.length, slice = TAU / n, ang = WHEEL.ang || 0;
+    const tw = R * 0.42, th = R * 0.13, rr = R * 0.74;
+    x.font = '700 ' + Math.round(R * 0.075) + 'px Oswald,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const mid = -Math.PI / 2 + (i + 0.5) * slice, sa = mid + ang;
+      let rot = mid + Math.PI / 2; if (Math.cos(sa + Math.PI / 2) < -0.02) rot += Math.PI; // sector in the lower half of the screen → flip the tape
+      x.save(); x.translate(Math.cos(mid) * rr, Math.sin(mid) * rr); x.rotate(rot);
+      x.fillStyle = i === 6 ? '#fff0a8' : '#f3e6c4'; x.fillRect(-tw / 2, -th / 2, tw, th);
+      x.strokeStyle = 'rgba(40,24,8,.3)'; x.lineWidth = 1; x.strokeRect(-tw / 2 + 0.5, -th / 2 + 0.5, tw - 1, th - 1);
+      x.fillStyle = '#2a1c10'; x.fillText(wheelShort(WHEEL_PRIZES[i].id), 0, 1, tw - 5);
+      x.restore();
+    }
   },
   paint() {
     const cv = UI.$ && UI.$('#wh-cv'); if (!cv) return;
@@ -229,6 +231,7 @@ const WHEEL = {
       x.save(); x.globalAlpha = 0.1; x.rotate((WHEEL.ang || 0) - 0.22); x.drawImage(body, -body.width / 2, -body.height / 2); x.restore();
     }
     x.save(); x.rotate(WHEEL.ang || 0); x.drawImage(body, -body.width / 2, -body.height / 2);
+    WHEEL.labels(x, body.width / 2);
     if (spinning) {
       x.globalCompositeOperation = 'lighter';
       const glow = x.createRadialGradient(0, 0, R * 0.1, 0, 0, R * 0.86);
@@ -260,9 +263,10 @@ const WHEEL = {
       x.strokeStyle = '#3a2408'; x.lineWidth = 1; x.beginPath(); x.arc(bx, by, rad, 0, TAU); x.stroke();
     }
     // bright pointer
-    x.beginPath(); x.moveTo(0, -R + 2); x.lineTo(-R * 0.09, -R * 0.74); x.lineTo(R * 0.09, -R * 0.74); x.closePath();
-    const ptr = x.createLinearGradient(0, -R, 0, -R * 0.7);
-    ptr.addColorStop(0, '#fff6c0'); ptr.addColorStop(0.5, '#ffd24a'); ptr.addColorStop(1, '#c07810');
+    // pointer sits on the rim and its tip points INTO the wheel, at the sector under it
+    x.beginPath(); x.moveTo(-R * 0.1, -R + 2); x.lineTo(R * 0.1, -R + 2); x.lineTo(0, -R * 0.76); x.closePath();
+    const ptr = x.createLinearGradient(0, -R, 0, -R * 0.76);
+    ptr.addColorStop(0, '#c07810'); ptr.addColorStop(0.5, '#ffd24a'); ptr.addColorStop(1, '#fff6c0');
     x.fillStyle = ptr; x.strokeStyle = '#2a1404'; x.lineWidth = Math.max(1.5, W * 0.01); x.fill(); x.stroke();
     // hub + PG WORLD emblem
     x.beginPath(); x.arc(0, 0, R * 0.2, 0, TAU);
