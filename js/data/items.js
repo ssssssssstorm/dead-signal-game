@@ -60,7 +60,7 @@ const ITEMS = {
   goldwatch:  { r: 3, p: 260, ru: 'Золотые часы', rau: 'Золотые часы', en: 'Gold watch', dru: 'Чья-то реликвия. Дорогая.', den: 'Someone\'s heirloom. Valuable.' },
 };
 const WEAPONS = ['fist', 'bat', 'spikebat', 'pistol', 'rifle', 'goldrifle'];
-const HELD = ['trap', 'bat', 'spikebat', 'pistol', 'rifle', 'goldrifle', 'rod', 'wateringcan', 'feed', 'medkit']; // can be held in hand (quick bar)
+const HELD = ['trap', 'bat', 'spikebat', 'pistol', 'rifle', 'goldrifle', 'rod', 'wateringcan', 'feed', 'medkit', 'flashlight', 'torch']; // can be held in hand (quick bar)
 // loot tables by place; weights per rarity tier, then a random item of that tier from the pool
 const LOOT = {
   house:  { w: [55, 32, 12, 1], pool: ['can', 'scrap', 'boot', 'phone', 'bottle', 'tape', 'rag', 'keys', 'toy', 'newspaper', 'battery', 'book', 'matches', 'water', 'food', 'clothes', 'flashlight', 'radio', 'watch', 'bandage', 'medkit', 'ammo', 'cash', 'rod', 'goldwatch'] },

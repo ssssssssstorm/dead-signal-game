@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.16.0';
+const GAME_VER = 'v1.17.0';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -197,7 +197,7 @@ const UI = {
   frame() {
     if (!UI.$ || !G.player) return; const $ = UI.$;
     const hh = Math.floor(G.time / 60) % 24, m = Math.floor(G.time % 60); const ts = String(hh).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-    if (UI._ts !== ts) { UI._ts = ts; $('#clock .tm b').textContent = ts; $('#clock .tm small').textContent = T('day') + ' ' + G.day; const w = typeof AMB !== 'undefined' ? AMB.wx : null, wk = w && G.scene === WORLD ? (w.storm > 0.3 ? 'bolt' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '') : '', night = (wk || (nightK() > 0.5 ? 'moon' : 'sun')); if (UI._night !== night) { UI._night = night; $('#clock .moon').innerHTML = ico(night); } }
+    if (UI._ts !== ts) { UI._ts = ts; $('#clock .tm b').textContent = ts; $('#clock .tm small').textContent = T('day') + ' ' + G.day; const w = typeof AMB !== 'undefined' ? AMB.wx : null, wk = w && G.scene === WORLD ? (w.storm > 0.3 ? 'bolt' : (w.snow || 0) > 0.25 ? 'snow' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '') : '', night = (wk || (nightK() > 0.5 ? 'moon' : 'sun')); if (UI._night !== night) { UI._night = night; $('#clock .moon').innerHTML = ico(night); } }
     const hp = Math.round(G.hp); if (UI._hp !== hp) { UI._hp = hp; $('.hp .bar i').style.width = (G.hp / G.maxHp * 100) + '%'; $('.hp .num').textContent = hp; }
     const fd = Math.round(G.food); if (UI._fd !== fd) { UI._fd = fd; const fb = $('.food .bar i'); fb.style.width = fd + '%'; $('.food').classList.toggle('low', fd < 20); }
     const stEl = $('.hp.stam'); if (stEl) { const sm = Math.max(0, Math.min(100, G.stam == null ? 100 : G.stam)); const si = stEl.querySelector('.bar i'); if (si) si.style.width = sm + '%'; stEl.classList.toggle('lock', !!G.stamLock); stEl.classList.toggle('low', sm < 25); }

@@ -22,7 +22,7 @@ function gainXP(n) {
   if (up) { applyVitals(); G.hp = Math.min(G.maxHp, G.hp + 30); ev('quest'); UI.toast('★ ' + T('rankUp') + ' ' + G.level + ' · +10 HP · +5% ' + T('dmgW') + ' · +1 ' + T('skillPt'), 'gold'); G.flash = 0.2; }
   UI.refresh(); saveSoon();
 }
-const dmgMul = () => 1 + ((G.level || 1) - 1) * 0.05 + sk('f_dmg') * 0.08;
+function dmgMul() { return 1 + ((G.level || 1) - 1) * 0.05 + sk('f_dmg') * 0.08; }
 function storyTick() {
   const S = G.story; if (!S) return; const st = storyStep();
   if (!S.intro && G.t > 6) { S.intro = 1; setTimeout0(0.1, () => UI.dialog('📡 ' + T('st_title'), T('st_intro'), [{ t: T('st_go'), f: () => {} }], 'player')); return; }

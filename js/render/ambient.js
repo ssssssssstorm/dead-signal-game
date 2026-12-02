@@ -3,7 +3,7 @@
 // dust motes in sunlight, footprints / wet steps / splashes, chimney smoke, water glints, puddles, weather (rain, fog, storm).
 // Every effect has a per-quality budget; quality follows the adaptive resolution (RES.k), so when the renderer is
 // struggling the ambience thins out first. All sprites are baked once (bakeAmbient), nothing allocates gradients per frame. =====
-const AMB = { q: 2, flocks: [], bugs: [], motes: [], prints: [], rings: [], drops: [], wind: { s: 0.4 }, wx: { rain: 0, fog: 0, storm: 0, was: '' }, flash: 0, spr: null, step: null, thunder: 0, flashT: 0 };
+const AMB = { q: 2, flocks: [], bugs: [], motes: [], prints: [], rings: [], drops: [], flakes: [], wind: { s: 0.4 }, wx: { rain: 0, fog: 0, storm: 0, snow: 0, was: '' }, flash: 0, spr: null, step: null, thunder: 0, flashT: 0 };
 const AMB_B = [
   { flocks: 1, bugs: 2, motes: 0, prints: 14, drops: 45, fog: 4, rings: 10, glints: 8, leaves: 0 },
   { flocks: 2, bugs: 5, motes: 10, prints: 26, drops: 95, fog: 7, rings: 18, glints: 16, leaves: 1 },
@@ -43,23 +43,23 @@ function tuftSkew(o) { let k = (Math.sin(G.t * 2.3 + o.x * 0.05) * 0.05 + gust(o
 // ---------- weather plan: deterministic per world seed + day ----------
 function wxPlan(day) { if (AMB.plan && AMB.plan.day === day) return AMB.plan.ev; const r = R.make(((G.seed || 1) * 7919 + day * 104729) | 0), ev = [];
   if (day > 1 || r() < 0.2) { if (r() < 0.38) ev.push({ kind: 'fog', s: r.range(200, 330), d: r.range(150, 300), k: r.range(0.55, 1) });
-    if (r() < 0.42) { const st = r() < 0.28; ev.push({ kind: st ? 'storm' : 'rain', s: r.range(480, 1150), d: r.range(80, 220), k: st ? 1 : r.range(0.45, 0.95) }); } }
+    if (r() < 0.42) { const st = r() < 0.28, sn = !st && r() < 0.34; ev.push({ kind: st ? 'storm' : sn ? 'snow' : 'rain', s: r.range(480, 1150), d: r.range(80, 220), k: st ? 1 : r.range(0.45, 0.95) }); } }
   AMB.plan = { day, ev }; return ev; }
-function wxTarget() { const f = /[?&]wx=(rain|fog|storm|clear)/.exec(location.search), force = G.wxForce || (f && f[1]);
-  if (force) return { rain: force === 'rain' || force === 'storm' ? 1 : 0, fog: force === 'fog' ? 1 : 0, storm: force === 'storm' ? 1 : 0 };
-  const o = { rain: 0, fog: 0, storm: 0 }, tm = G.time;
-  for (const e of wxPlan(G.day)) { const k = e.k * clamp((tm - e.s) / 35, 0, 1) * clamp((e.s + e.d - tm) / 35, 0, 1); if (e.kind === 'fog') o.fog = Math.max(o.fog, k); else { o.rain = Math.max(o.rain, k); if (e.kind === 'storm') o.storm = Math.max(o.storm, k); } }
+function wxTarget() { const f = /[?&]wx=(rain|fog|storm|snow|clear)/.exec(location.search), force = G.wxForce || (f && f[1]);
+  if (force) return { rain: force === 'rain' || force === 'storm' ? 1 : 0, fog: force === 'fog' ? 1 : 0, storm: force === 'storm' ? 1 : 0, snow: force === 'snow' ? 1 : 0 };
+  const o = { rain: 0, fog: 0, storm: 0, snow: 0 }, tm = G.time;
+  for (const e of wxPlan(G.day)) { const k = e.k * clamp((tm - e.s) / 35, 0, 1) * clamp((e.s + e.d - tm) / 35, 0, 1); if (e.kind === 'fog') o.fog = Math.max(o.fog, k); else if (e.kind === 'snow') o.snow = Math.max(o.snow, k); else { o.rain = Math.max(o.rain, k); if (e.kind === 'storm') o.storm = Math.max(o.storm, k); } }
   return o; }
 function wxTick(dt) { const w = AMB.wx, tg = wxTarget(), sp = Math.min(1, dt * 0.35);
-  w.rain = clamp(w.rain + (tg.rain - w.rain) * sp, 0, 1); w.fog = clamp(w.fog + (tg.fog - w.fog) * sp, 0, 1); w.storm = clamp(w.storm + (tg.storm - w.storm) * sp, 0, 1);
-  const now = w.storm > 0.3 ? 'storm' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '';
+  w.rain = clamp(w.rain + (tg.rain - w.rain) * sp, 0, 1); w.fog = clamp(w.fog + (tg.fog - w.fog) * sp, 0, 1); w.storm = clamp(w.storm + (tg.storm - w.storm) * sp, 0, 1); w.snow = clamp((w.snow || 0) + ((tg.snow || 0) - (w.snow || 0)) * sp, 0, 1);
+  const now = w.storm > 0.3 ? 'storm' : (w.snow || 0) > 0.25 ? 'snow' : w.rain > 0.2 ? 'rain' : w.fog > 0.25 ? 'fog' : '';
   if (now !== w.was) { if (G.started && !RECORD && UI.toast) { if (now) UI.toast((now === 'fog' ? '🌫 ' : now === 'storm' ? '⚡ ' : '🌧 ') + T('wx_' + now), ''); else if (w.was) UI.toast('☀ ' + T('wx_clear'), ''); } w.was = now; }
   // lightning
   if (w.storm > 0.35 && G.scene === WORLD) { AMB.flashT -= dt; if (AMB.flashT <= 0) { AMB.flashT = rnd(5, 13); AMB.flash = 1; AMB.thunder = G.t + rnd(0.5, 2.2); } }
   if (AMB.thunder && G.t >= AMB.thunder) { AMB.thunder = 0; ev('thunder'); }
   if (AMB.flash > 0) AMB.flash = Math.max(0, AMB.flash - dt * 3.2); }
 // ambient light: rain/fog dim and cool the day, a lightning strike lifts it
-function ambTint(a) { const w = AMB.wx, inside = G.scene !== WORLD; if (inside) return a; const k = 1 - w.rain * 0.24 - w.fog * 0.1 - w.storm * 0.12;
+function ambTint(a) { const w = AMB.wx, inside = G.scene !== WORLD; if (inside) return a; const k = 1 - w.rain * 0.24 - w.fog * 0.1 - w.storm * 0.12 - (w.snow || 0) * 0.14;
   const f = AMB.flash > 0 ? (AMB.flash > 0.75 || (AMB.flash > 0.35 && AMB.flash < 0.5) ? AMB.flash * 0.9 : AMB.flash * 0.3) : 0;
   return [Math.min(1.3, a[0] * k * (1 - w.rain * 0.06) + f), Math.min(1.3, a[1] * k * (1 - w.rain * 0.02) + f), Math.min(1.3, a[2] * k * (1 + w.rain * 0.04) + f * 1.05)]; }
 // ---------- per-frame simulation ----------
@@ -103,10 +103,11 @@ function ambTick(dt) { dt = clamp(dt || 0, 0, 0.1);
   if (W && !AMB.jump && Math.random() < dt * 0.16) { const chs = visibleChunks(0); const ch = chs[(Math.random() * chs.length) | 0]; if (ch && ch.ripples.length) { const r = ch.ripples[(Math.random() * ch.ripples.length) | 0]; if (r.x > c.x + 10 && r.x < c.x + c.w - 10 && r.y > c.y + 10 && r.y < c.y + c.h - 10 && worldWater(r.x, r.y)) { AMB.jump = { x: r.x + rnd(-10, 10), y: r.y, t: G.t, d: Math.random() < 0.5 ? -1 : 1, s: rnd(0.8, 1.2) }; jumpFx(AMB.jump.x, AMB.jump.y, 0); } } }
   if (AMB.jump && G.t - AMB.jump.t > 0.62) { const j = AMB.jump; jumpFx(j.x + j.d * 16 * j.s, j.y, 1); AMB.jump = null; }
   // --- rain drops (world space, around the camera)
-  const nd = W ? Math.max(0, Math.round(B.drops * wet)) : 0; while (AMB.drops.length > nd) AMB.drops.pop();
+  const nd = W ? Math.max(0, Math.round(B.drops * Math.max(wet, (AMB.wx.snow || 0) * 0.85))) : 0; while (AMB.drops.length > nd) AMB.drops.pop();
   while (AMB.drops.length < nd) AMB.drops.push(newDrop(c, rnd(0, 240)));
   const wx = AMB.wind.s * 60;
-  for (let i = 0; i < AMB.drops.length; i++) { const d = AMB.drops[i]; d.z -= d.v * dt; d.x += wx * dt;
+  const snowy = (AMB.wx.snow || 0) > 0.2 && (AMB.wx.rain || 0) < 0.35;
+  for (let i = 0; i < AMB.drops.length; i++) { const d = AMB.drops[i]; d.z -= d.v * dt * (snowy ? 0.28 : 1); d.x += wx * dt * (snowy ? 0.45 : 1) + (snowy ? Math.sin((G.t + i) * 2) * 8 * dt : 0);
     if (d.z <= 0) { if (AMB.rings.length < B.rings && d.x > c.x && d.x < c.x + c.w && d.y > c.y && d.y < c.y + c.h) AMB.rings.push({ x: d.x, y: d.y, t: G.t, d: 0.32, r: worldWater(d.x, d.y) ? 3.5 : 1.8 }); AMB.drops[i] = newDrop(c, rnd(170, 240)); }
     else if (d.x < c.x - 80 || d.x > c.x + c.w + 80 || d.y < c.y - 20 || d.y > c.y + c.h + 260) AMB.drops[i] = newDrop(c, rnd(0, 240)); }
 }
@@ -158,8 +159,16 @@ function ambAir(ctx, vis) { const t = G.t, S = AMB.spr; drawJump(ctx);
     for (let i = 0; i < 5; i++) { const fx = e.x + Math.sin(t * 6.3 + i * 1.7) * 7 + Math.sin(t * 13 + i) * 2, fy = e.y - 5 + Math.cos(t * 4.9 + i * 2.1) * 3.5 + Math.sin(t * 11 + i * 3) * 1.2; ctx.fillRect(fx - 0.45, fy - 0.45, 0.9, 0.9); } } }
 // weather on top of the world (before lighting, so night and lamps colour it)
 function ambWeather(ctx, c) { const w = AMB.wx; if (G.scene !== WORLD) return;
-  if (AMB.drops.length) { const wl = AMB.wind.s * 0.16; ctx.lineCap = 'butt'; ctx.lineWidth = 0.55; ctx.strokeStyle = `rgba(185,200,222,${0.22 + 0.2 * w.rain})`; ctx.beginPath();
-    for (const d of AMB.drops) { const y = d.y - d.z; if (y < c.y - 12 || y > c.y + c.h + 4) continue; ctx.moveTo(d.x - d.l * wl, y - d.l); ctx.lineTo(d.x, y); } ctx.stroke(); }
+  if (AMB.drops.length) {
+    const snowy = (w.snow || 0) > 0.2 && (w.rain || 0) < 0.35;
+    if (snowy) {
+      ctx.fillStyle = 'rgba(245,248,255,0.85)';
+      for (const d of AMB.drops) { const y = d.y - d.z; if (y < c.y - 12 || y > c.y + c.h + 4) continue; const s = 1.1 + (d.l || 8) * 0.12; ctx.fillRect(d.x, y, s, s); }
+    } else {
+      const wl = AMB.wind.s * 0.16; ctx.lineCap = 'butt'; ctx.lineWidth = 0.55; ctx.strokeStyle = `rgba(185,200,222,${0.22 + 0.2 * w.rain})`; ctx.beginPath();
+      for (const d of AMB.drops) { const y = d.y - d.z; if (y < c.y - 12 || y > c.y + c.h + 4) continue; ctx.moveTo(d.x - d.l * wl, y - d.l); ctx.lineTo(d.x, y); } ctx.stroke();
+    }
+  }
   if (w.fog > 0.02) { const L = 1, F = AMB.spr.fog; ctx.globalAlpha = Math.min(1, w.fog * (L > 1 ? 0.75 : 1));
     for (let l = 0; l < L; l++) { const T = l ? 470 : 340, ox = (G.t * (5 + AMB.wind.s * 10) * (l ? 1.7 : 1) + l * 137) % T, oy = (l * 91 + Math.sin(G.t * 0.05) * 20) % T;
       const x0 = Math.floor((c.x - ox) / T) * T + ox, y0 = Math.floor((c.y - oy) / T) * T + oy;

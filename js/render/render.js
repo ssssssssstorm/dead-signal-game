@@ -138,13 +138,13 @@ function render() {
   for (const l of lights) { const fl = l.fire ? fireFlicker(l.x * 0.01) : l.lamp ? 0.96 + Math.sin(G.t * 3 + l.x) * 0.04 : l.cave || l.shroom ? 0.75 + 0.25 * Math.sin(G.t * 2 + l.x) : 1;
     if (l.fire && l.rad > 160) { addLight(l.x, l.y, l.rad * (0.94 + fl * 0.08), [255, 92, 12], l.k * lk); addLight(l.x, l.y, l.rad * 0.6 * fl, [255, 140, 40], 0.9 * lk); addLight(l.x, l.y, 52 * fl, [255, 220, 150], 0.8 * lk); }
     else addLight(l.x, l.y, l.rad * (l.fire ? (0.92 + fl * 0.1) : 1), l.col, l.k * (inWorld ? nk : 1) * fl); }
-  if (G.started) { if (S.dark) { const fl = invHas('flashlight') ? 1.5 : 1; addLight(p.x, p.y - 12, 150 * fl, [255, 210, 160], 1.0); addLight(p.x, p.y - 12, 60 * fl, [255, 230, 190], 0.6); }
-    else if (inWorld) { addLight(p.x, p.y - 14, 62, [150, 175, 205], 0.42 * nk); addLight(p.x, p.y - 10, 78, [200, 210, 255], 0.28 * nk); if (invHas('flashlight') && nk > 0.4) addLight(p.x, p.y - 10, 130, [255, 240, 210], 0.5 * nk); } }
+  if (G.started) { if (S.dark) { const fl = (typeof packHasLight === 'function' ? packHasLight() : invHas('flashlight')) ? 1.5 : 1; addLight(p.x, p.y - 12, 150 * fl, [255, 210, 160], 1.0); addLight(p.x, p.y - 12, 60 * fl, [255, 230, 190], 0.6); }
+    else if (inWorld) { addLight(p.x, p.y - 14, 58, [150, 175, 205], 0.38 * nk); addLight(p.x, p.y - 10, 70, [200, 210, 255], 0.24 * nk); if (typeof packHasLight === 'function' ? packHasLight() : invHas('flashlight')) { const held = packHeldLight && packHeldLight(); if (nk > 0.2) addLight(p.x, p.y - 10, held ? 200 : 150, [255, 236, 190], (held ? 0.88 : 0.62) * Math.max(nk, 0.45)); if (typeof packAddCone === 'function') packAddCone(addLight, p); } } }
   for (const e of G.ents) if (!e.dead && e.def && (e.key === 'boss' || e.key === 'mutant' || e.key === 'mutdog')) addLight(e.x, e.y - 20, e.key === 'boss' ? 70 : 34, [170, 255, 90], 0.3 * (S.dark ? 1.5 : nk));
   if (G.flash > 0) addLight(p.x, p.y - 14, 120, [255, 220, 150], 0.9);
   for (const pp of G.parts) if (pp.k === 'muzzle') addLight(pp.x, pp.y, 90, [255, 220, 150], 0.9);
   for (const f of G.fireflies || []) { const k = (0.5 + 0.5 * Math.sin(f.ph * 2.3)) * nk; if (k > 0.2) addLight(f.x, f.y, 14, [200, 255, 120], k * 0.6); }
-  LCX.globalCompositeOperation = 'multiply'; const vg = LCX.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.38, lw / 2, lh / 2, Math.max(lw, lh) * 0.75); vg.addColorStop(0, '#fff'); const vv = 255 * (1 - (0.35 + nk * 0.2)) | 0; vg.addColorStop(1, `rgb(${vv},${vv},${vv + 8})`); LCX.fillStyle = vg; LCX.fillRect(0, 0, lw, lh);
+  LCX.globalCompositeOperation = 'multiply'; const vg = LCX.createRadialGradient(lw / 2, lh / 2, Math.min(lw, lh) * 0.38, lw / 2, lh / 2, Math.max(lw, lh) * 0.75); vg.addColorStop(0, '#fff'); const vv = 255 * (1 - (0.48 + nk * 0.36)) | 0; vg.addColorStop(1, `rgb(${vv},${vv},${vv + 8})`); LCX.fillStyle = vg; LCX.fillRect(0, 0, lw, lh);
   if (!SMOOTH) bandCanvas(LCV, 17, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = SMOOTH; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(LCV, 0, 0, lw, lh, 0, 0, lw * LF, lh * LF);
   // ---------- glow pass (additive) ----------

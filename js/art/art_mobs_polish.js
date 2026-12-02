@@ -294,7 +294,8 @@ function drawGhoulX(ctx, anim, f, dir) {
   D.blob(ctx, [[-20 - reach * 0.2, -4], [-16, 0], [-14, -2]], skin, OUT, 0.6);
   D.blob(ctx, [[16 + reach, -4], [20 + reach, 0], [18 + reach, -2]], skin, OUT, 0.6);
   D.ell(ctx, dir === 'side' ? 3 : 0, -34 + bob + hunch, 8, 8.4, skin, OUT, 1.15);
-  D.blob(ctx, [[-5, -40 + bob], [5, -40 + bob], [4, -34 + bob], [-4, -34 + bob]], '#5a4a3a', OUT, 0.6);
+  // sparse hair, no cap
+  D.blob(ctx, [[-6, -40 + bob], [-2, -44 + bob], [2, -43 + bob], [6, -39 + bob], [3, -37 + bob], [-4, -37 + bob]], '#3a2a22', OUT, 0.55);
   if (dir !== 'up') {
     if (dir === 'side') {
       D.ell(ctx, 5, -35 + bob, 1.8, 1.8, eye, null);
