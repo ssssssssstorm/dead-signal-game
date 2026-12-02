@@ -621,20 +621,14 @@ function mgGemSprite(k, ts) {
         ctx.fillStyle = rg; ctx.fill(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#141a70'; ctx.lineWidth = Math.max(1.5, f.ts * 0.04); ctx.stroke();
       }
     }
-    const blk = st.blk && (st.t - st.blk.t0) < 0.7 ? st.blk : null;
-    if (blk) { const x = f.x + blk.x * f.ts, y = f.y + blk.y * f.ts, k = 1 - (st.t - blk.t0) / 0.7; mgRound(ctx, x + 2, y + 2, f.ts - 4, f.ts - 4, f.ts * 0.12); ctx.fillStyle = 'rgba(255,60,50,' + 0.35 * k + ')'; ctx.fill(); ctx.strokeStyle = 'rgba(255,90,70,' + k + ')'; ctx.lineWidth = Math.max(2.5, f.ts * 0.06); ctx.stroke(); }
+    const blk = st.blk && (st.t - st.blk.t0) < 0.7 ? st.blk : null; // only the tapped arrow shakes: the board never shows which arrows are free or what blocks them
     const hint = st.hint && (st.t - st.hint.t0) < 3.2 ? st.hint : null;
     for (const a of st.arrows) {
-      const free = arFree(st, a), cx = f.x + (a.x + 0.5) * f.ts, cy = f.y + (a.y + 0.5) * f.ts, d = MGGen.ARD[a.d];
-      if (free) { // escape line to the edge
-        ctx.save(); ctx.setLineDash([f.ts * 0.12, f.ts * 0.12]); ctx.strokeStyle = 'rgba(255,215,110,.38)'; ctx.lineWidth = Math.max(1.5, f.ts * 0.04); ctx.beginPath(); ctx.moveTo(cx + d[1] * f.ts * 0.45, cy + d[0] * f.ts * 0.45);
-        let y = a.y, x = a.x; while (y + d[0] >= 0 && x + d[1] >= 0 && y + d[0] < N && x + d[1] < N) { y += d[0]; x += d[1]; } ctx.lineTo(f.x + (x + 0.5 + d[1] * 0.5) * f.ts, f.y + (y + 0.5 + d[0] * 0.5) * f.ts); ctx.stroke(); ctx.restore();
-      }
-      const bob = free ? Math.sin(st.t * 4 + a.x * 1.7 + a.y) * f.ts * 0.03 : 0, sh = (blk && blk.src === a) ? Math.sin(st.t * 60) * f.ts * 0.04 : 0;
-      ctx.save(); ctx.translate(cx + d[1] * bob + sh, cy + d[0] * bob);
+      const cx = f.x + (a.x + 0.5) * f.ts, cy = f.y + (a.y + 0.5) * f.ts, d = MGGen.ARD[a.d];
+      const sh = (blk && blk.src === a) ? Math.sin(st.t * 60) * f.ts * 0.04 : 0;
+      ctx.save(); ctx.translate(cx + sh, cy);
       ctx.rotate({ u: -Math.PI / 2, d: Math.PI / 2, l: Math.PI, r: 0 }[a.d]);
-      if (free) { ctx.shadowColor = 'rgba(255,200,90,.7)'; ctx.shadowBlur = f.ts * 0.18; }
-      arGlyph(ctx, f.ts * 0.34, free);
+      arGlyph(ctx, f.ts * 0.34, true);
       ctx.restore();
       if (hint && hint.a === a) { const x = f.x + a.x * f.ts, y = f.y + a.y * f.ts; mgRound(ctx, x + 2, y + 2, f.ts - 4, f.ts - 4, f.ts * 0.12); ctx.strokeStyle = 'rgba(120,225,255,' + (0.55 + pulse * 0.45) + ')'; ctx.lineWidth = Math.max(3, f.ts * 0.07); ctx.stroke(); mgHand(ctx, cx + f.ts * 0.1, cy + f.ts * 0.3, pulse > 0.5); }
     }
@@ -781,8 +775,8 @@ function mgGemSprite(k, ts) {
     const ts = 62, cols = 4, x0 = (W - cols * ts) / 2, y0 = (H - ts) / 2;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; mgRound(ctx, x0 - 5, y0 - 5, cols * ts + 10, ts + 10, 7); ctx.fillStyle = '#261a8d'; ctx.fill(); ctx.restore();
     for (let c = 0; c < cols; c++) mgTile(ctx, x0 + c * ts, y0, ts, 1, c % 2 ? '#2e333c' : '#292d35', c % 2 ? '#444b57' : '#3c424d');
-    const f2 = ez(t, 1.0, 1.5), f1 = ez(t, 2.0, 2.5), g = (c, a, free, k) => { ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x0 + (c + 0.5) * ts + k * ts * 2, y0 + ts / 2); if (free) { ctx.shadowColor = 'rgba(255,200,90,.7)'; ctx.shadowBlur = 10; } mgArGlyph(ctx, ts * 0.34, free); ctx.restore(); };
-    g(1, 'r', f2 >= 1, f1); g(2, 'r', true, f2);
+    const f2 = ez(t, 1.0, 1.5), f1 = ez(t, 2.0, 2.5), g = (c, a, free, k) => { ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x0 + (c + 0.5) * ts + k * ts * 2, y0 + ts / 2); mgArGlyph(ctx, ts * 0.34, true); ctx.restore(); };
+    g(1, 'r', true, f1); g(2, 'r', true, f2);
     ctx.fillStyle = '#f4f7ff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
     if (t < 1.0) { ctx.fillStyle = 'rgba(255,90,70,.9)'; ctx.fillText('✕', x0 + 1.5 * ts, y0 + ts + 22); }
     hand(ctx, [[0, x0 + 4.4 * ts, y0 + 1.2 * ts, 0], [0.6, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 0], [0.9, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 1], [1.2, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 0], [1.7, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 0], [1.95, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 1], [2.4, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 0], [3, x0 + 4.4 * ts, y0 + 1.2 * ts, 0]], t);

@@ -27,7 +27,7 @@ Object.assign(STR.ru, {
   tut_bg_nardyH: 'Нарды', tut_bg_nardyP: 'Кости бросаются сами. Нажмите на свою белую шашку — подсветятся пункты, куда она пойдёт на выпавшие числа. Белые идут против часовой стрелки: сверху справа налево, затем снизу слева направо — в дом (правый нижний угол). Когда все 15 шашек дома, выводите их с доски. Выиграет тот, кто выведет все первым.',
   tut_bg_durakH: 'Дурак', tut_bg_durakP: 'Побейте карту соперника старше той же масти или козырем (козырь — карта сбоку от колоды). Не можете — нажмите «Взять». Когда вы ходите, подкидывайте карты любого достоинства со стола; закончили — «Бито». Светящиеся карты в руке — те, которыми можно сходить. Кто остался с картами, когда колода кончилась, — дурак.',
   tut_match3H: 'Три в ряд', tut_match3P: 'Нажмите на камень, потом на соседний — они поменяются местами. Нужна линия из трёх и более одинаковых камней, иначе ход не сработает. Заполняйте полоску сверху. Застряли — нажмите «Показать ход».',
-  tut_arrowsH: 'Стрелки', tut_arrowsP: 'Нажмите на стрелку — она улетит, если впереди нет другой стрелки и камня. Золотистые стрелки свободны (пунктир показывает путь), серые — заблокированы. Уберите все стрелки с поля.',
+  tut_arrowsH: 'Стрелки', tut_arrowsP: 'Нажмите на стрелку — она улетит, если на её пути нет другой стрелки или камня. Какие стрелки свободны, решаете вы сами: игра ничего не подсвечивает. Нажали не ту — стрелка дрогнет и останется. Уберите все стрелки с поля. Застряли — «Показать ход».',
   tut_paintH: 'Раскраска', tut_paintP: 'Выберите цвет внизу и нажимайте клетки с таким же номером. Клетки выбранного цвета мигают рамкой, а цифра на горшочке показывает, сколько их осталось. Закрасьте всю картину.',
   stHint: 'Выбери, что прокачать', stPer: 'за очко',
 });
@@ -58,7 +58,7 @@ Object.assign(STR.en, {
   tut_bg_nardyH: 'Backgammon', tut_bg_nardyP: 'The dice roll themselves. Tap one of your white checkers — the points it can reach with the rolled numbers light up. White moves counter-clockwise: along the top from right to left, then along the bottom left to right into home (bottom-right). With all 15 checkers home, bear them off. First to bear off everything wins.',
   tut_bg_durakH: 'Durak', tut_bg_durakP: 'Beat the opponent’s card with a higher card of the same suit or with a trump (the card by the deck). Cannot? Press “Take”. When you lead, add cards of any rank already on the table; press “Done” when finished. Glowing cards in your hand are playable. Whoever still holds cards when the deck runs out is the fool.',
   tut_match3H: 'Match three', tut_match3P: 'Tap a gem, then a neighbour to swap them. A swap must make a line of 3 or more matching gems, otherwise it fails. Fill the bar at the top. Stuck? Press “Show a move”.',
-  tut_arrowsH: 'Arrows', tut_arrowsP: 'Tap an arrow — it flies away if no other arrow or rock stands in its way. Golden arrows are free (the dotted line shows the path), grey ones are blocked. Clear every arrow from the board.',
+  tut_arrowsH: 'Arrows', tut_arrowsP: 'Tap an arrow — it flies away if no other arrow or rock stands in its way. Working out which arrows are free is up to you: the board highlights nothing. Tap the wrong one and it just shudders. Clear every arrow from the board. Stuck? Press “Show a move”.',
   tut_paintH: 'Painting', tut_paintP: 'Pick a colour at the bottom and tap the cells with the same number. Cells of the chosen colour blink with a frame, and the number on each pot shows how many are left. Paint the whole picture.',
   stHint: 'Pick what to improve', stPer: 'per point',
 });
