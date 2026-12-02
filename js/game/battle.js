@@ -19,7 +19,7 @@ function btName(u) {
 
 function btFloater(st, x, y, txt, col) {
   st.floaters = st.floaters || [];
-  st.floaters.push({ x, y, txt: String(txt), col: col || '#f2e6cf', t: 0.95, vy: -30 });
+  st.floaters.push({ x, y, txt: String(txt), col: col || '#f4f7ff', t: 0.95, vy: -30 });
 }
 
 function btSprKey(u) {
@@ -114,7 +114,7 @@ function btDrawBadge(ctx, x, y, size, u) {
   const tw = Math.max(size * 0.42, ctx.measureText(label).width + 6);
   const th = fs + 4;
   const bx = x + size * 0.18, by = y + size * 0.42;
-  ctx.fillStyle = 'rgba(16,10,8,0.85)';
+  ctx.fillStyle = 'rgba(22,14,92,0.85)';
   ctx.beginPath();
   const r = th / 2;
   ctx.moveTo(bx - tw / 2 + r, by - th / 2);
@@ -136,7 +136,7 @@ function btDrawUnit(ctx, u, x, y, size, active, st) {
   const ux = x + off.x, uy = y + off.y;
   if (active) {
     ctx.beginPath(); ctx.arc(ux, uy + 2, size * 0.72, 0, Math.PI * 2);
-    ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = MGC.acc; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = 'rgba(232,180,90,0.14)'; ctx.fill();
   }
   if (u.defending) {
@@ -157,8 +157,8 @@ function btDrawUnit(ctx, u, x, y, size, active, st) {
 
 function btDrawPortrait(ctx, u, cx, cy, rad, lit) {
   ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(16,12,8,0.9)'; ctx.fill();
-  if (lit) { ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2.6; ctx.stroke(); }
+  ctx.fillStyle = 'rgba(22,14,92,0.9)'; ctx.fill();
+  if (lit) { ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2.6; ctx.stroke(); }
   else { ctx.strokeStyle = u.side === 0 ? '#8aa0c0' : '#c08078'; ctx.lineWidth = 1.4; ctx.stroke(); }
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, rad - 1.2, 0, Math.PI * 2); ctx.clip();
@@ -345,12 +345,12 @@ MG.register('battle', {
       const p = btPix(st, q, r);
       btHexPath(ctx, p.x, p.y, hexR);
       const odd = (q + r) & 1;
-      ctx.fillStyle = odd ? '#3a4a32' : '#4a5a3c';
-      if (reachSet[q + ',' + r]) ctx.fillStyle = odd ? '#6a8a48' : '#7a9a52';
+      ctx.fillStyle = odd ? '#16a09f' : '#22b9b0';
+      if (reachSet[q + ',' + r]) ctx.fillStyle = odd ? '#8af0cf' : '#a6ffe2';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(18,14,8,0.35)'; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.strokeStyle = 'rgba(8,24,100,0.45)'; ctx.lineWidth = 0.9; ctx.stroke();
       if (cur && cur.q === q && cur.r === r) {
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2.6; ctx.stroke();
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2.6; ctx.stroke();
       }
     }
     for (const t of atk) {
@@ -374,7 +374,7 @@ MG.register('battle', {
       ctx.rotate(ang);
       ctx.fillStyle = '#e8e0a0';
       ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, -3); ctx.lineTo(-6, 3); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = '#1b0f85'; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
     }
     // initiative queue — same portraits as the field
@@ -402,11 +402,11 @@ MG.register('battle', {
       const x = x0 + i * (bw + 8);
       const ok = legal.some(m => m.t === a.t);
       mgRound(ctx, x, yb, bw, bh, 8);
-      ctx.fillStyle = ok ? '#3a2c1c' : '#2a2218';
+      ctx.fillStyle = ok ? '#3340d8' : '#232a86';
       ctx.fill();
-      ctx.strokeStyle = ok ? '#c4a06a' : '#5a4a38';
+      ctx.strokeStyle = ok ? '#ffffff' : '#5a64c0';
       ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = ok ? '#e8b45a' : '#7a6a58';
+      ctx.fillStyle = ok ? '#ffffff' : 'rgba(255,255,255,.4)';
       ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(a.lab, x + bw / 2, yb + bh / 2);
       st.btns.push({ x, y: yb, w: bw, h: bh, t: a.t, ok });
@@ -414,7 +414,7 @@ MG.register('battle', {
     // floaters
     if (st.floaters) for (const p of st.floaters) {
       ctx.globalAlpha = Math.max(0, Math.min(1, p.t / 0.4));
-      ctx.fillStyle = p.col || '#f2e6cf';
+      ctx.fillStyle = p.col || '#f4f7ff';
       ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(p.txt, p.x, p.y);
     }

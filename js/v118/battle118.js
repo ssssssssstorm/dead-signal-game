@@ -9,7 +9,7 @@
     const t = (typeof G !== 'undefined' && G.t) || (st && st.t) || 0, off = st ? btAnimOffset(st, u) : { x: 0, y: 0 }, ux = x + off.x, uy = y + off.y, k = boost(size);
     if (active) {
       ctx.beginPath(); ctx.ellipse(ux, uy + size * 0.5, size * 0.78, size * 0.42, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = Math.max(3, size * 0.14); ctx.stroke(); ctx.fillStyle = 'rgba(232,180,90,0.16)'; ctx.fill();
+      ctx.strokeStyle = MGC.acc; ctx.lineWidth = Math.max(3, size * 0.14); ctx.stroke(); ctx.fillStyle = 'rgba(232,180,90,0.16)'; ctx.fill();
     }
     if (u.defending) { ctx.beginPath(); ctx.ellipse(ux, uy + size * 0.5, size * 0.7, size * 0.36, 0, 0, Math.PI * 2); ctx.strokeStyle = '#8ec8f0'; ctx.lineWidth = Math.max(2, size * 0.1); ctx.stroke(); }
     // a soft shadow under the feet

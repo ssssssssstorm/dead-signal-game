@@ -281,23 +281,23 @@ const MG = {
 
   drawBg(ctx, w, h) {
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#3a2c1c');
-    g.addColorStop(0.5, '#24180f');
-    g.addColorStop(1, '#16100b');
+    g.addColorStop(0, '#211689');
+    g.addColorStop(0.5, '#1a1071');
+    g.addColorStop(1, '#181062');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(80,55,30,0.18)';
+    ctx.fillStyle = 'rgba(35,21,158,0.18)';
     for (let y = 0; y < h; y += 14) ctx.fillRect(0, y, w, 2);
-    ctx.strokeStyle = 'rgba(196,160,106,0.28)';
+    ctx.strokeStyle = 'rgba(90,133,231,0.28)';
     ctx.lineWidth = 3;
     ctx.strokeRect(6, 6, w - 12, h - 12);
-    ctx.strokeStyle = 'rgba(20,14,8,0.7)';
+    ctx.strokeStyle = 'rgba(22,13,96,0.7)';
     ctx.lineWidth = 1;
     ctx.strokeRect(10, 10, w - 20, h - 20);
     const rivet = (x, y) => {
       ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#8a8070'; ctx.fill();
-      ctx.strokeStyle = '#2a2418'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = '#1f1579'; ctx.lineWidth = 1; ctx.stroke();
       ctx.beginPath(); ctx.arc(x - 1, y - 1, 1.2, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,240,210,0.5)'; ctx.fill();
     };
     rivet(16, 16); rivet(w - 16, 16); rivet(16, h - 16); rivet(w - 16, h - 16);
@@ -306,7 +306,7 @@ const MG = {
     if (!this.st) return;
     if (this.st.fx) for (const p of this.st.fx) {
       ctx.globalAlpha = Math.max(0, p.t / (p.life || 0.4));
-      ctx.fillStyle = p.c || '#e8b45a';
+      ctx.fillStyle = p.c || MGC.acc;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r || 4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -360,12 +360,12 @@ const MG = {
     this.st.fx = this.st.fx || [];
     for (let i = 0; i < 8; i++) {
       const a = Math.random() * Math.PI * 2, sp = 40 + Math.random() * 80;
-      this.st.fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0.35, life: 0.35, r: 2 + Math.random() * 3, c: c || '#e8b45a' });
+      this.st.fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0.35, life: 0.35, r: 2 + Math.random() * 3, c: c || MGC.acc });
     }
   },
   burstConfetti() {
     if (!this.st || !this.L) return;
-    const cols = ['#e8b45a', '#f2e6cf', '#d06050', '#5aa0d0', '#6cbf6a', '#c080e0'];
+    const cols = [MGC.acc, '#f4f7ff', '#d06050', '#5aa0d0', '#6cbf6a', '#c080e0'];
     this.st.confetti = [];
     for (let i = 0; i < 70; i++) {
       this.st.confetti.push({
@@ -555,7 +555,7 @@ function mgRound(ctx, x, y, w, h, r) {
 }
 
 // ===================== MATCH 3 =====================
-const M3COL = ['#e05050', '#3aa0e0', '#f0c040', '#50c060', '#c070e0', '#f08040'];
+const M3COL = ['#ff4d6d', '#2fb4ff', '#ffd23d', '#3fe08a', '#b36bff', '#ff8a2a'];
 function m3Shape(ctx, i, x, y, s) {
   ctx.fillStyle = M3COL[i % M3COL.length];
   ctx.strokeStyle = 'rgba(0,0,0,0.45)';
@@ -589,9 +589,9 @@ MG.register('match3', {
       mgRound(ctx, x + p, y + p, f.ts - p * 2, f.ts - p * 2, 4);
       const sel = st.sel && st.sel[0] === r && st.sel[1] === c;
       const flash = st.flash && st.flash[r] && st.flash[r][c];
-      ctx.fillStyle = flash ? '#5a4830' : sel ? '#4a3e2c' : '#2a2218';
+      ctx.fillStyle = flash ? '#2b1dae' : sel ? '#291c9e' : '#1f1579';
       ctx.fill();
-      ctx.strokeStyle = sel ? '#e8b45a' : '#6a5438'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
+      ctx.strokeStyle = sel ? MGC.acc : '#2035c0'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
       if (st.g[r][c] >= 0) m3Shape(ctx, st.g[r][c], x + f.ts / 2, y + f.ts / 2, f.ts * (flash ? 0.8 : 1));
     }
   },
@@ -642,9 +642,9 @@ MG.register('arrows', {
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const x = f.x + c * f.ts, y = f.y + r * f.ts, p = f.ts * 0.06;
       mgRound(ctx, x + p, y + p, f.ts - p * 2, f.ts - p * 2, 3);
-      ctx.fillStyle = ((r + c) & 1) ? '#2c2418' : '#241c14';
+      ctx.fillStyle = ((r + c) & 1) ? '#1f157b' : '#1d1372';
       ctx.fill();
-      ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = '#2b1dae'; ctx.lineWidth = 1; ctx.stroke();
       if (st.rock[r][c]) {
         ctx.fillStyle = '#5a5450';
         ctx.beginPath(); ctx.arc(x + f.ts / 2, y + f.ts / 2, f.ts * 0.28, 0, Math.PI * 2); ctx.fill();
@@ -663,8 +663,8 @@ MG.register('arrows', {
       const s = f.ts * 0.38;
       ctx.shadowColor = free ? 'rgba(255,210,120,0.35)' : 'transparent';
       ctx.shadowBlur = free ? 8 : 0;
-      ctx.fillStyle = free ? '#c9a15a' : '#8a6a48';
-      ctx.strokeStyle = free ? '#f2e0b0' : '#3a2a18';
+      ctx.fillStyle = free ? '#4f7de8' : '#2d44dc';
+      ctx.strokeStyle = free ? '#f2e0b0' : '#1f1388';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(s, 0); ctx.lineTo(-s * 0.6, s * 0.7); ctx.lineTo(-s * 0.3, 0); ctx.lineTo(-s * 0.6, -s * 0.7);
@@ -697,7 +697,7 @@ MG.register('arrows', {
 
 
 // ===================== BOLTS (nuts on bolts) =====================
-const BTCOL = ['#c44a4a', '#3a8ad0', '#d4a020', '#3aaa5a', '#8a5ad0'];
+const BTCOL = ['#ff4d6d', '#2fb4ff', '#ffd23d', '#3fe08a', '#b36bff'];
 function drawNut(ctx, x, y, r, col, ang) {
   ctx.save();
   ctx.translate(x, y);
@@ -718,13 +718,13 @@ function drawNut(ctx, x, y, r, col, ang) {
   ctx.lineWidth = Math.max(1, r * 0.08);
   ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
-  ctx.fillStyle = '#2a2418';
+  ctx.fillStyle = '#1f1579';
   ctx.fill();
   ctx.strokeStyle = shadeHex(col, 0.2);
   ctx.lineWidth = Math.max(1, r * 0.06);
   ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2);
-  ctx.fillStyle = '#c8b090';
+  ctx.fillStyle = '#81a1ea';
   ctx.fill();
   ctx.restore();
 }
@@ -775,7 +775,7 @@ MG.register('bolts', {
       ctx.fillRect(cx - bw * 0.16, shaftTop, bw * 0.08, shaftBot - shaftTop);
       const threads = st.H + 1;
       for (let k = 0; k < threads; k++) {
-        ctx.strokeStyle = 'rgba(40,30,20,0.35)';
+        ctx.strokeStyle = 'rgba(29,19,118,0.35)';
         ctx.lineWidth = 1;
         const yy = shaftTop + 6 + k * ((shaftBot - shaftTop - 12) / Math.max(1, threads));
         ctx.beginPath(); ctx.moveTo(cx - bw * 0.16, yy); ctx.lineTo(cx + bw * 0.16, yy + 3); ctx.stroke();
@@ -783,18 +783,18 @@ MG.register('bolts', {
       ctx.fillStyle = st.sel === i ? '#d4b060' : '#6a6054';
       mgRound(ctx, cx - bw * 0.55, bot - 14, bw * 1.1, 16, 3);
       ctx.fill();
-      ctx.strokeStyle = '#2a2418'; ctx.stroke();
+      ctx.strokeStyle = '#1f1579'; ctx.stroke();
       const tube = st.tubes[i];
       for (let k = 0; k < st.H; k++) {
         const ny = bot - 28 - k * (nutR * nutGap);
         if (k < tube.length) drawNut(ctx, cx, ny, nutR, BTCOL[tube[k] % BTCOL.length], k * 0.12);
         else {
           ctx.beginPath(); ctx.arc(cx, ny, nutR * 0.7, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(200,180,140,0.2)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.strokeStyle = 'rgba(125,158,234,0.2)'; ctx.lineWidth = 1; ctx.stroke();
         }
       }
       if (st.sel === i) {
-        ctx.strokeStyle = '#e8b45a';
+        ctx.strokeStyle = MGC.acc;
         ctx.lineWidth = 2;
         ctx.strokeRect(cx - bw * 0.65, top, bw * 1.3, bot - top + 6);
       }
@@ -822,7 +822,7 @@ MG.register('bolts', {
 });
 
 // ===================== PAINT =====================
-const PAINTCOL = [null, '#c45a4a', '#e8c040', '#4a8a4a', '#8a5a32', '#3a6aaa', '#f2efe6'];
+const PAINTCOL = [null, '#ff4d6d', '#ffd23d', '#3fe08a', '#ff8a2a', '#2fa0ff', '#f4f7ff'];
 MG.register('paint', {
   undo: 1,
   start(seed) {
@@ -850,10 +850,10 @@ MG.register('paint', {
       const need = st.grid[r][c], got = st.fill[r][c];
       ctx.fillStyle = got ? PAINTCOL[got] : '#d8d0c4';
       ctx.fillRect(x + 1, y + 1, f.ts - 2, f.ts - 2);
-      ctx.strokeStyle = 'rgba(40,30,20,0.25)';
+      ctx.strokeStyle = 'rgba(29,19,118,0.25)';
       ctx.strokeRect(x + 0.5, y + 0.5, f.ts - 1, f.ts - 1);
       if (need && got !== need) {
-        ctx.fillStyle = got ? 'rgba(40,20,10,0.7)' : '#4a3a28';
+        ctx.fillStyle = got ? 'rgba(23,12,116,0.7)' : '#271a9c';
         ctx.font = 'bold ' + Math.floor(f.ts * 0.45) + 'px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(String(need), x + f.ts / 2, y + f.ts / 2 + 1);
@@ -868,7 +868,7 @@ MG.register('paint', {
       mgRound(ctx, x + 4, py, ps - 8, palH - 12, 6);
       ctx.fillStyle = PAINTCOL[i];
       ctx.fill();
-      ctx.strokeStyle = st.brush === i ? '#e8b45a' : '#2a2418';
+      ctx.strokeStyle = st.brush === i ? MGC.acc : '#1f1579';
       ctx.lineWidth = st.brush === i ? 3 : 1;
       ctx.stroke();
       ctx.fillStyle = i === 6 ? '#333' : '#fff';
@@ -906,7 +906,7 @@ function pzArt(ctx, v, n, x, y, s) {
   const tr = (v / n) | 0, tc = v % n;
   const g = ctx.createLinearGradient(x, y, x + s, y + s);
   g.addColorStop(0, '#6a8a4a');
-  g.addColorStop(0.45, '#c9b060');
+  g.addColorStop(0.45, '#5481e8');
   g.addColorStop(1, '#4a6a8a');
   ctx.fillStyle = g;
   ctx.fillRect(x, y, s, s);
@@ -920,14 +920,14 @@ function pzArt(ctx, v, n, x, y, s) {
   ctx.beginPath(); ctx.arc(ox + W * 0.75, oy + H * 0.22, W * 0.12, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#5a9a4a';
   ctx.fillRect(ox, oy + H * 0.45, W, H * 0.55);
-  ctx.fillStyle = '#8a4a2a';
+  ctx.fillStyle = '#1a33d5';
   ctx.fillRect(ox + W * 0.3, oy + H * 0.4, W * 0.4, H * 0.4);
   ctx.fillStyle = '#a03020';
   ctx.beginPath(); ctx.moveTo(ox + W * 0.25, oy + H * 0.42); ctx.lineTo(ox + W * 0.5, oy + H * 0.22); ctx.lineTo(ox + W * 0.75, oy + H * 0.42); ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(20,14,8,0.45)';
+  ctx.strokeStyle = 'rgba(22,13,96,0.45)';
   ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
-  ctx.fillStyle = 'rgba(20,14,8,0.55)';
+  ctx.fillStyle = 'rgba(22,13,96,0.55)';
   ctx.font = Math.floor(s * 0.22) + 'px sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillText(String(v + 1), x + 4, y + 3);
@@ -956,9 +956,9 @@ MG.register('puzzle', {
       const r = (i / n) | 0, c = i % n;
       const x = f.x + c * f.ts, y = f.y + r * f.ts;
       if (st.tiles[i] < 0) {
-        ctx.fillStyle = '#1a140e';
+        ctx.fillStyle = '#1a1167';
         ctx.fillRect(x + 2, y + 2, f.ts - 4, f.ts - 4);
-        ctx.strokeStyle = '#5a4630';
+        ctx.strokeStyle = '#2b1dae';
         ctx.strokeRect(x + 2, y + 2, f.ts - 4, f.ts - 4);
       } else pzArt(ctx, st.tiles[i], n, x + 2, y + 2, f.ts - 4);
     }

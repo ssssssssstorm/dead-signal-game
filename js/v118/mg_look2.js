@@ -10,33 +10,34 @@ const MGL = {
 
 // ---------- wood / felt textures (tiled, cached) ----------
 function mgWood(ctx, base, streak, seed) {
-  const key = 'w' + base + streak + seed; let pat = MGL.cache[key];
+  // (name kept) glossy enamel tile: flat saturated colour, a soft diagonal sheen and a few sparkles
+  const key = 'w' + base + seed; let pat = MGL.cache[key];
   if (!pat) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.fillStyle = base; g.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 44; i++) {
-      const y0 = mgHash(i, seed) * 128, amp = 0.8 + mgHash(i + 50, seed) * 2.4, ph = mgHash(i + 90, seed) * 6.28;
-      g.strokeStyle = 'rgba(' + streak + ',' + (0.05 + mgHash(i + 7, seed) * 0.13).toFixed(3) + ')'; g.lineWidth = 0.5 + mgHash(i + 13, seed) * 1.8;
-      g.beginPath();
-      for (let x = 0; x <= 128; x += 8) { const y = y0 + amp * Math.sin(x / 128 * 6.2832 + ph); x ? g.lineTo(x, y) : g.moveTo(x, y); }
-      g.stroke();
-    }
-    for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(' + streak + ',' + (0.04 + mgHash(i, seed + 5) * 0.06).toFixed(3) + ')'; g.fillRect(mgHash(i, seed + 1) * 128, mgHash(i, seed + 2) * 128, 1.5, 1.5); }
+    const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(0.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(10,10,80,.2)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 7;
+    for (let k = -4; k <= 8; k++) { g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32 + 128, 128); g.stroke(); }
+    for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.08 + mgHash(i, seed + 5) * 0.1).toFixed(3) + ')'; g.beginPath(); g.arc(mgHash(i, seed + 1) * 128, mgHash(i, seed + 2) * 128, 0.8 + mgHash(i, seed + 3) * 1.2, 0, 6.2832); g.fill(); }
     pat = MGL.cache[key] = ctx.createPattern(c, 'repeat');
   }
   return pat;
 }
 // beveled frame around a board (outer rect x,y,w,h)
-function mgFrameBox(ctx, x, y, w, h, u, wood) {
+function mgFrameBox(ctx, x, y, w, h, u) {
+  const acc = MGC.acc;
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
-  mgRound(ctx, x, y, w, h, 7 * u); ctx.fillStyle = wood || mgWood(ctx, '#6a4426', '30,16,6', 3); ctx.fill();
+  ctx.shadowColor = 'rgba(6,8,60,.6)'; ctx.shadowBlur = 16 * u; ctx.shadowOffsetY = 5 * u;
+  mgRound(ctx, x, y, w, h, 10 * u);
+  const fg = ctx.createLinearGradient(x, y, x + w, y + h); fg.addColorStop(0, '#ffffff'); fg.addColorStop(0.18, acc); fg.addColorStop(0.62, shadeHex(acc, -0.28)); fg.addColorStop(1, shadeHex(acc, -0.5));
+  ctx.fillStyle = fg; ctx.fill();
   ctx.restore();
-  const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, 'rgba(255,225,170,.28)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)');
-  mgRound(ctx, x, y, w, h, 7 * u); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = 'rgba(20,10,4,.9)'; ctx.lineWidth = 1.5 * u; ctx.stroke();
-  mgRound(ctx, x + 1.5 * u, y + 1.5 * u, w - 3 * u, h - 3 * u, 6 * u); ctx.strokeStyle = 'rgba(255,225,170,.25)'; ctx.lineWidth = 1 * u; ctx.stroke();
+  mgRound(ctx, x, y, w, h, 10 * u); ctx.strokeStyle = 'rgba(10,12,80,.75)'; ctx.lineWidth = 1.6 * u; ctx.stroke();
+  mgRound(ctx, x + 2 * u, y + 2 * u, w - 4 * u, h * 0.5, 8 * u); const sg = ctx.createLinearGradient(0, y, 0, y + h * 0.5); sg.addColorStop(0, 'rgba(255,255,255,.45)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sg; ctx.fill();
 }
+// dark glass well under translucent tiles
+function mgWell(ctx, f, u) { ctx.fillStyle = 'rgba(14,18,96,.82)'; ctx.fillRect(f.x, f.y, f.bw, f.bh); }
 // inner shadow along the board edge (square frame: x,y,w,h)
 function mgInset(ctx, x, y, w, h, u) {
   const d = 5 * u;
@@ -48,8 +49,8 @@ function mgPill(ctx, cx, y, txt, kind, u) {
   let fs = 13; ctx.font = MGL.font(u, fs, 1);
   while (fs > 9 && ctx.measureText(txt).width + 34 * u > ctx.canvas.width - 12 * u) { fs -= 0.5; ctx.font = MGL.font(u, fs, 1); }
   const tw = ctx.measureText(txt).width, h = 22 * u, w = tw + 30 * u;
-  const col = kind === 'me' ? '#8ed07a' : kind === 'bad' ? '#ff7a66' : kind === 'ai' ? '#c8b89a' : '#e8b45a';
-  mgRound(ctx, cx - w / 2, y, w, h, h / 2); ctx.fillStyle = 'rgba(14,10,6,.78)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.4 * u; ctx.stroke();
+  const col = kind === 'me' ? '#5dff9a' : kind === 'bad' ? '#ff7a8a' : kind === 'ai' ? '#cfd8ff' : MGC.acc;
+  mgRound(ctx, cx - w / 2, y, w, h, h / 2); ctx.fillStyle = 'rgba(14,16,100,.9)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.4 * u; ctx.stroke();
   ctx.beginPath(); ctx.arc(cx - w / 2 + 12 * u, y + h / 2, 4 * u, 0, 6.2832); ctx.fillStyle = col; ctx.fill();
   ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx - w / 2 + 21 * u, y + h / 2 + 0.5);
   return h;
@@ -60,21 +61,23 @@ function mgDisc(ctx, cx, cy, r, white, king, o) {
   o = o || {}; const lift = o.lift || 0, h = r * 0.24, y = cy - lift;
   ctx.fillStyle = 'rgba(0,0,0,' + (0.34 - Math.min(0.18, lift / r * 0.12)) + ')';
   ctx.beginPath(); ctx.ellipse(cx + r * 0.06, cy + h + r * 0.16, r * (1 + lift / r * 0.12), r * 0.9, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = white ? '#a8926c' : '#070504';
+  const cor = MGC.kind === 'bg_nardy';
+  ctx.fillStyle = white ? '#7f8fe8' : cor ? '#a8123c' : '#241a8a';
   ctx.beginPath(); ctx.arc(cx, y + h, r, 0, Math.PI); ctx.lineTo(cx - r, y); ctx.lineTo(cx + r, y); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.arc(cx, y + h, r, 0, 6.2832); ctx.fill();
   const g = ctx.createRadialGradient(cx - r * 0.35, y - r * 0.4, r * 0.05, cx, y, r * 1.1);
-  if (white) { g.addColorStop(0, '#fffdf4'); g.addColorStop(0.55, '#ecdcba'); g.addColorStop(1, '#bda57c'); }
-  else { g.addColorStop(0, '#6a5f55'); g.addColorStop(0.5, '#2c251f'); g.addColorStop(1, '#0c0907'); }
+  if (white) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#eef1ff'); g.addColorStop(1, '#a9b8ff'); }
+  else if (cor) { g.addColorStop(0, '#ffb0c0'); g.addColorStop(0.5, '#ff4f78'); g.addColorStop(1, '#c0204c'); }
+  else { g.addColorStop(0, '#8a7cff'); g.addColorStop(0.5, '#3a2bc4'); g.addColorStop(1, '#1a1070'); }
   ctx.beginPath(); ctx.arc(cx, y, r, 0, 6.2832); ctx.fillStyle = g; ctx.fill();
-  ctx.lineWidth = Math.max(1, r * 0.06); ctx.strokeStyle = white ? '#7a6540' : '#000'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, y, r * 0.68, 0, 6.2832); ctx.strokeStyle = white ? 'rgba(90,64,30,.45)' : 'rgba(255,255,255,.16)'; ctx.lineWidth = Math.max(1, r * 0.07); ctx.stroke();
+  ctx.lineWidth = Math.max(1, r * 0.06); ctx.strokeStyle = white ? '#2f3fb0' : '#0a0640'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, y, r * 0.68, 0, 6.2832); ctx.strokeStyle = white ? 'rgba(36,21,166,.45)' : 'rgba(255,255,255,.16)'; ctx.lineWidth = Math.max(1, r * 0.07); ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, y, r * 0.5, Math.PI * 1.05, Math.PI * 1.65); ctx.strokeStyle = white ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.28)'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.stroke();
   if (king) {
     const w = r * 0.78;
     ctx.beginPath(); ctx.moveTo(cx - w, y + r * 0.3); ctx.lineTo(cx - w, y - r * 0.25); ctx.lineTo(cx - w * 0.5, y + r * 0.02); ctx.lineTo(cx, y - r * 0.38); ctx.lineTo(cx + w * 0.5, y + r * 0.02); ctx.lineTo(cx + w, y - r * 0.25); ctx.lineTo(cx + w, y + r * 0.3); ctx.closePath();
-    const kg = ctx.createLinearGradient(0, y - r * 0.4, 0, y + r * 0.3); kg.addColorStop(0, '#fff0a8'); kg.addColorStop(1, '#c8902a');
-    ctx.fillStyle = kg; ctx.fill(); ctx.strokeStyle = '#5a3a0a'; ctx.lineWidth = Math.max(1, r * 0.06); ctx.lineJoin = 'round'; ctx.stroke();
+    const kg = ctx.createLinearGradient(0, y - r * 0.4, 0, y + r * 0.3); kg.addColorStop(0, '#fff0a8'); kg.addColorStop(1, '#396eea');
+    ctx.fillStyle = kg; ctx.fill(); ctx.strokeStyle = '#1a0c9f'; ctx.lineWidth = Math.max(1, r * 0.06); ctx.lineJoin = 'round'; ctx.stroke();
   }
 }
 
@@ -92,7 +95,7 @@ function mgChessSprite(p, ts) {
   const key = 'c' + p + Math.round(ts); let s = MGL.cache[key]; if (s) return s;
   const S = Math.ceil(ts * 1.1), c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
   const white = p === p.toUpperCase(), def = MG_CHESS[p.toLowerCase()], sc = ts * 0.9 / 100;
-  const base = white ? '#f3e5c6' : '#2d2824', line = white ? '#4a3418' : '#050403';
+  const base = white ? '#fff1b8' : '#3b2fc9', line = white ? '#1c2470' : '#0a0640';
   g.save(); g.translate(S / 2, S / 2 + ts * 0.02); g.scale(sc, sc); g.lineJoin = 'round'; g.lineCap = 'round';
   const shapes = [];
   if (def.full) shapes.push(() => { g.beginPath(); def.full.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); });
@@ -103,14 +106,14 @@ function mgChessSprite(p, ts) {
   g.restore();
   g.globalCompositeOperation = 'source-atop';
   const hw = 27 * sc, lg = g.createLinearGradient(S / 2 - hw, 0, S / 2 + hw, 0);
-  if (white) { lg.addColorStop(0, 'rgba(110,75,35,.5)'); lg.addColorStop(0.25, 'rgba(255,255,255,.55)'); lg.addColorStop(0.5, 'rgba(255,255,255,.08)'); lg.addColorStop(0.8, 'rgba(120,85,45,.2)'); lg.addColorStop(1, 'rgba(70,45,20,.55)'); }
+  if (white) { lg.addColorStop(0, 'rgba(39,23,186,.5)'); lg.addColorStop(0.25, 'rgba(255,255,255,.55)'); lg.addColorStop(0.5, 'rgba(255,255,255,.08)'); lg.addColorStop(0.8, 'rgba(27,50,199,.2)'); lg.addColorStop(1, 'rgba(30,17,145,.55)'); }
   else { lg.addColorStop(0, 'rgba(0,0,0,.45)'); lg.addColorStop(0.25, 'rgba(255,255,255,.42)'); lg.addColorStop(0.45, 'rgba(255,255,255,.04)'); lg.addColorStop(1, 'rgba(0,0,0,.55)'); }
   g.fillStyle = lg; g.fillRect(0, 0, S, S);
   g.save(); g.translate(S / 2, S / 2 + ts * 0.02); g.scale(sc, sc);
-  g.strokeStyle = white ? 'rgba(90,60,25,.38)' : 'rgba(0,0,0,.55)'; g.lineWidth = 2.2;
+  g.strokeStyle = white ? 'rgba(33,19,165,.38)' : 'rgba(0,0,0,.55)'; g.lineWidth = 2.2;
   for (const [y, w] of (def.rings || [])) { g.beginPath(); g.ellipse(0, y, w, 3.2, 0, 0, Math.PI); g.stroke(); }
   if (def.slit) { g.beginPath(); g.moveTo(def.slit[0][0], def.slit[0][1]); g.lineTo(def.slit[1][0], def.slit[1][1]); g.lineWidth = 3; g.stroke(); }
-  if (def.eye) { g.beginPath(); g.arc(def.eye[0], def.eye[1], 2.6, 0, 6.2832); g.fillStyle = white ? '#2a1a08' : '#e8dcc0'; g.fill(); }
+  if (def.eye) { g.beginPath(); g.arc(def.eye[0], def.eye[1], 2.6, 0, 6.2832); g.fillStyle = white ? '#160b75' : '#b8ccf9'; g.fill(); }
   g.restore();
   const vg = g.createLinearGradient(0, S * 0.1, 0, S * 0.95); vg.addColorStop(0, 'rgba(255,255,255,.16)'); vg.addColorStop(0.6, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.3)');
   g.fillStyle = vg; g.fillRect(0, 0, S, S);
@@ -133,7 +136,7 @@ function mgSlide(st, f) {
 function mgDot(ctx, cx, cy, r, pulse, col) {
   const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * (1.9 + pulse * 0.3)); g.addColorStop(0, col || 'rgba(255,224,120,.95)'); g.addColorStop(0.5, 'rgba(255,200,80,.5)'); g.addColorStop(1, 'rgba(255,200,80,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * (1.9 + pulse * 0.3), 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fillStyle = '#fff2b8'; ctx.fill(); ctx.strokeStyle = '#b8801c'; ctx.lineWidth = Math.max(1, r * 0.25); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fillStyle = '#fff2b8'; ctx.fill(); ctx.strokeStyle = '#1f3aeb'; ctx.lineWidth = Math.max(1, r * 0.25); ctx.stroke();
 }
 function mgCapRing(ctx, x, y, ts, pulse) {
   ctx.strokeStyle = 'rgba(255,90,70,' + (0.65 + pulse * 0.3) + ')'; ctx.lineWidth = Math.max(2, ts * 0.075);
@@ -175,8 +178,8 @@ function mgSqGlow(ctx, x, y, ts, col, a) { ctx.fillStyle = col.replace('A', a); 
 // ---------- chess ----------
 (function () {
   const ch = MG.kinds.bg_chess, ck = MG.kinds.bg_checkers; if (!ch || !ck) return;
-  const PCH = { light: '#ead9ad', lightStreak: '120,90,40', dark: '#5f874a', darkStreak: '15,45,12', onLight: '#4f6a38', onDark: '#eadfbc' };
-  const PCK = { light: '#e6cf9c', lightStreak: '120,80,30', dark: '#6a4424', darkStreak: '20,8,2', onLight: '#6a4424', onDark: '#e6cf9c' };
+  const PCH = { light: '#cfeaff', lightStreak: '', dark: '#4a82f0', darkStreak: '', onLight: '#3a66c8', onDark: '#e6f0ff' };
+  const PCK = { light: '#ffe3ec', lightStreak: '', dark: '#e0357a', darkStreak: '', onLight: '#c02a68', onDark: '#ffe3ec' };
   ch.draw = function (ctx, st, L) {
     const u = MGL.u(L), promoH = st.promo ? 76 * u : 0;
     const f = mgBoardBox(L, u, 34 * u, promoH); st.fit = f;
@@ -213,10 +216,10 @@ function mgSqGlow(ctx, x, y, ts, col, a) { ctx.fillStyle = col.replace('A', a); 
     if (st.promo) {
       const opts = ['Q', 'R', 'B', 'N'], py = L.h - promoH + 8 * u, pw = Math.min(L.w - 16 * u, f.ts * 8), ps = pw / 4, px = (L.w - pw) / 2;
       st.promoFit = { x: px, y: py, s: ps, h: promoH - 12 * u };
-      ctx.fillStyle = 'rgba(18,12,7,.9)'; ctx.fillRect(0, py - 8 * u, L.w, promoH + 8 * u);
-      ctx.font = MGL.font(u, 13, 1); ctx.fillStyle = '#e8b45a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(T('bgPromo'), L.w / 2, py + 6 * u);
+      ctx.fillStyle = 'rgba(21,13,94,.9)'; ctx.fillRect(0, py - 8 * u, L.w, promoH + 8 * u);
+      ctx.font = MGL.font(u, 13, 1); ctx.fillStyle = MGC.acc; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(T('bgPromo'), L.w / 2, py + 6 * u);
       for (let i = 0; i < 4; i++) {
-        mgRound(ctx, px + i * ps + 4 * u, py + 16 * u, ps - 8 * u, promoH - 30 * u, 8 * u); ctx.fillStyle = '#3a2c1c'; ctx.fill(); ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 1.5 * u; ctx.stroke();
+        mgRound(ctx, px + i * ps + 4 * u, py + 16 * u, ps - 8 * u, promoH - 30 * u, 8 * u); ctx.fillStyle = '#211689'; ctx.fill(); ctx.strokeStyle = MGC.acc; ctx.lineWidth = 1.5 * u; ctx.stroke();
         const sz = Math.min(ps - 12 * u, promoH - 26 * u); mgChessPiece(ctx, opts[i], px + i * ps + ps / 2, py + 16 * u + (promoH - 30 * u) / 2, sz);
       }
     }
@@ -269,19 +272,19 @@ function mgCard(ctx, x, y, w, h, c, up, o) {
   if (!o.noShadow) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = w * 0.12; ctx.shadowOffsetX = w * 0.02; ctx.shadowOffsetY = w * 0.04; mgRound(ctx, x, y, w, h, r); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); }
   mgRound(ctx, x, y, w, h, r);
   if (!up) {
-    const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#9a2a36'); g.addColorStop(1, '#5e1420'); ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = '#f2e8d0'; ctx.lineWidth = Math.max(1.5, w * 0.05); ctx.stroke();
+    const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#8a5cff'); g.addColorStop(1, '#3a1fb4'); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, w * 0.05); ctx.stroke();
     ctx.save(); mgRound(ctx, x + w * 0.1, y + w * 0.1, w * 0.8, h - w * 0.2, r * 0.6); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,225,180,.28)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
     const st = Math.max(5, w * 0.17);
     for (let i = -h; i < w + h; i += st) { ctx.beginPath(); ctx.moveTo(x + i, y); ctx.lineTo(x + i + h, y + h); ctx.moveTo(x + i + h, y); ctx.lineTo(x + i, y + h); ctx.stroke(); }
     ctx.restore();
-    mgRound(ctx, x + w * 0.1, y + w * 0.1, w * 0.8, h - w * 0.2, r * 0.6); ctx.strokeStyle = 'rgba(255,225,180,.6)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, w * 0.16, 0, 6.2832); ctx.fillStyle = '#f2e8d0'; ctx.fill(); ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, w * 0.09, 0, 6.2832); ctx.fillStyle = '#7a1c28'; ctx.fill();
+    mgRound(ctx, x + w * 0.1, y + w * 0.1, w * 0.8, h - w * 0.2, r * 0.6); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, w * 0.16, 0, 6.2832); ctx.fillStyle = '#f4f7ff'; ctx.fill(); ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, w * 0.09, 0, 6.2832); ctx.fillStyle = '#5a2cd0'; ctx.fill();
     return;
   }
-  const fg = ctx.createLinearGradient(x, y, x, y + h); fg.addColorStop(0, '#fffdf6'); fg.addColorStop(1, '#ece3cf'); ctx.fillStyle = fg; ctx.fill();
-  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = Math.max(1, w * 0.03); ctx.stroke();
+  const fg = ctx.createLinearGradient(x, y, x, y + h); fg.addColorStop(0, '#ffffff'); fg.addColorStop(1, '#cad8fa'); ctx.fillStyle = fg; ctx.fill();
+  ctx.strokeStyle = '#1a1077'; ctx.lineWidth = Math.max(1, w * 0.03); ctx.stroke();
   if (!c) return;
   const suit = c.slice(-1), rank = c.slice(0, -1), col = (suit === 'h' || suit === 'd') ? '#c4182c' : '#16161a';
   const idx = (flip) => {
@@ -298,12 +301,12 @@ function mgCard(ctx, x, y, w, h, c, up, o) {
     ctx.fillStyle = col; ctx.font = 'bold ' + Math.round(w * 0.36) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(rank, cx, cy - fh * 0.14);
     mgSuit(ctx, suit, cx, cy + fh * 0.26, w * 0.14, col);
   }
-  if (o.dim) { mgRound(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(30,22,10,' + o.dim + ')'; ctx.fill(); }
+  if (o.dim) { mgRound(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(23,13,106,' + o.dim + ')'; ctx.fill(); }
 }
 function mgFelt(ctx, L, u) {
   const x = 10 * u, y = 10 * u, w = L.w - 20 * u, h = L.h - 20 * u;
-  mgRound(ctx, x, y, w, h, 14 * u); const g = ctx.createRadialGradient(L.w / 2, L.h * 0.45, 10, L.w / 2, L.h * 0.45, Math.max(L.w, L.h) * 0.7); g.addColorStop(0, '#2f6a45'); g.addColorStop(1, '#173a26'); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = '#6a4426'; ctx.lineWidth = 4 * u; ctx.stroke(); ctx.strokeStyle = 'rgba(255,225,170,.22)'; ctx.lineWidth = 1 * u; mgRound(ctx, x + 3 * u, y + 3 * u, w - 6 * u, h - 6 * u, 12 * u); ctx.stroke();
+  mgRound(ctx, x, y, w, h, 14 * u); const g = ctx.createRadialGradient(L.w / 2, L.h * 0.45, 10, L.w / 2, L.h * 0.45, Math.max(L.w, L.h) * 0.7); g.addColorStop(0, '#3ee0c8'); g.addColorStop(0.6, '#13a0b0'); g.addColorStop(1, '#0c5f98'); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = MGC.acc; ctx.lineWidth = 4 * u; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5 * u; mgRound(ctx, x + 3 * u, y + 3 * u, w - 6 * u, h - 6 * u, 12 * u); ctx.stroke();
 }
 // ---------- durak ----------
 (function () {
@@ -328,7 +331,7 @@ function mgFelt(ctx, L, u) {
     const deckW = ocw * 0.62 + och + 8 * u, deckX = M;
     const fanW = L.w - 2 * M - 2 * deckW, ostep = n2 > 1 ? Math.min(ocw * 0.62, (fanW - ocw) / (n2 - 1)) : 0, ox0 = (L.w - (ocw + ostep * Math.max(0, n2 - 1))) / 2;
     for (let i = 0; i < n2; i++) mgCard(ctx, ox0 + i * ostep, oy, ocw, och, null, 0, { noShadow: i < n2 - 1 && i % 2 });
-    ctx.font = MGL.font(u, 11, 1); ctx.fillStyle = '#f2e6cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = MGL.font(u, 11, 1); ctx.fillStyle = '#f4f7ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(T('bgOpp') + ': ' + n2, L.w / 2, oy + och + 9 * u);
     if (g.trumpCard) {
       ctx.save(); ctx.translate(deckX + ocw * 0.62 + och * 0.5, oy + och / 2); ctx.rotate(Math.PI / 2); mgCard(ctx, -ocw / 2, -och / 2, ocw, och, g.trumpCard, 1, {}); ctx.restore();
@@ -347,7 +350,7 @@ function mgFelt(ctx, L, u) {
     const tTop = oy + och + 20 * u, tBot = ay - 4 * u, pairs = g.table.length;
     const tcw = Math.min(cw * 0.96, (L.w - 2 * M) / (Math.max(pairs, 1) * 1.34 + 0.34)), tch = tcw * 1.42, pitch = tcw * 1.34;
     const spanW = pairs ? pitch * (pairs - 1) + tcw * 1.28 : 0, tx0 = (L.w - spanW) / 2, ty = tTop + Math.max(0, (tBot - tTop - tch * 1.16) / 2);
-    if (!pairs) { ctx.font = MGL.font(u, 12); ctx.fillStyle = 'rgba(240,230,200,.45)'; ctx.textAlign = 'center'; ctx.fillText(T('dkTable'), L.w / 2, (tTop + tBot) / 2); }
+    if (!pairs) { ctx.font = MGL.font(u, 12); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.textAlign = 'center'; ctx.fillText(T('dkTable'), L.w / 2, (tTop + tBot) / 2); }
     g.table.forEach((p, i) => {
       const x = tx0 + i * pitch;
       mgCard(ctx, x, ty, tcw, tch, p.a, 1);
@@ -364,9 +367,9 @@ function mgFelt(ctx, L, u) {
     const ax0 = (L.w - (acts.length * (bw + 10 * u) - 10 * u)) / 2;
     acts.forEach((a, i) => {
       const x = ax0 + i * (bw + 10 * u);
-      mgRound(ctx, x, ay, bw, bh, 10 * u); const bg = ctx.createLinearGradient(0, ay, 0, ay + bh); bg.addColorStop(0, '#6a4a2a'); bg.addColorStop(1, '#3c2814'); ctx.fillStyle = bg; ctx.fill();
-      ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2 * u; ctx.stroke();
-      ctx.fillStyle = '#ffd98a'; ctx.font = MGL.font(u, 15, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a.lab, x + bw / 2, ay + bh / 2 + 1);
+      mgRound(ctx, x, ay, bw, bh, 10 * u); const bg = ctx.createLinearGradient(0, ay, 0, ay + bh); bg.addColorStop(0, '#ffffff'); bg.addColorStop(0.4, MGC.acc); bg.addColorStop(1, shadeHex(MGC.acc, -0.3)); ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * u; ctx.stroke();
+      ctx.fillStyle = '#10234a'; ctx.font = MGL.font(u, 15, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a.lab, x + bw / 2, ay + bh / 2 + 1);
       st.acts.push({ x, y: ay, w: bw, h: bh, t: a.t });
     });
     // hand
@@ -403,12 +406,12 @@ function mgFelt(ctx, L, u) {
 function mgDie3(ctx, cx, cy, s, val, lit) {
   const x = cx - s / 2, y = cy - s / 2, r = s * 0.2, d = s * 0.1;
   ctx.fillStyle = 'rgba(0,0,0,.4)'; mgRound(ctx, x + d * 0.4, y + d * 0.9, s, s, r); ctx.fill();
-  mgRound(ctx, x, y + d * 0.6, s, s, r); ctx.fillStyle = lit ? '#b8ac94' : '#6e665a'; ctx.fill();
-  mgRound(ctx, x, y, s, s - d * 0.4, r); const g = ctx.createLinearGradient(x, y, x + s, y + s); if (lit) { g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#e2d8c2'); } else { g.addColorStop(0, '#a29a8a'); g.addColorStop(1, '#847c6e'); }
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = lit ? '#6a5a40' : '#4a4236'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.stroke();
+  mgRound(ctx, x, y + d * 0.6, s, s, r); ctx.fillStyle = lit ? '#7a9ae5' : '#6e665a'; ctx.fill();
+  mgRound(ctx, x, y, s, s - d * 0.4, r); const g = ctx.createLinearGradient(x, y, x + s, y + s); if (lit) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b5c9f9'); } else { g.addColorStop(0, '#a29a8a'); g.addColorStop(1, '#847c6e'); }
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = lit ? '#2338c3' : '#2d20a2'; ctx.lineWidth = Math.max(1, s * 0.04); ctx.stroke();
   const a = 0.27, b = 0.5, c = 0.73, hh = s - d * 0.4;
   const map = { 1: [[b, b]], 2: [[a, a], [c, c]], 3: [[a, a], [b, b], [c, c]], 4: [[a, a], [c, a], [a, c], [c, c]], 5: [[a, a], [c, a], [b, b], [a, c], [c, c]], 6: [[a, a], [c, a], [a, b], [c, b], [a, c], [c, c]] };
-  for (const [px, py] of (map[val] || [])) { const gx = x + px * s, gy = y + py * hh; const pg = ctx.createRadialGradient(gx - s * 0.02, gy - s * 0.02, 0, gx, gy, s * 0.09); pg.addColorStop(0, lit ? '#444' : '#555'); pg.addColorStop(1, '#0c0806'); ctx.beginPath(); ctx.arc(gx, gy, s * (val === 1 ? 0.12 : 0.085), 0, 6.2832); ctx.fillStyle = val === 1 && lit ? '#b81c24' : pg; ctx.fill(); }
+  for (const [px, py] of (map[val] || [])) { const gx = x + px * s, gy = y + py * hh; const pg = ctx.createRadialGradient(gx - s * 0.02, gy - s * 0.02, 0, gx, gy, s * 0.09); pg.addColorStop(0, lit ? '#444' : '#555'); pg.addColorStop(1, '#150e57'); ctx.beginPath(); ctx.arc(gx, gy, s * (val === 1 ? 0.12 : 0.085), 0, 6.2832); ctx.fillStyle = val === 1 && lit ? '#b81c24' : pg; ctx.fill(); }
 }
 // ---------- long nardy ----------
 (function () {
@@ -437,12 +440,12 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
     };
     st.colW = colW; st.rowH = rowH; st.x0 = fx; st.y0 = fy;
     mgFrameBox(ctx, fx - fp, fy - fp, fw + 2 * fp, fh + 2 * fp, u);
-    ctx.fillStyle = mgWood(ctx, '#3a2414', '10,4,0', 41); ctx.fillRect(fx, fy, fw, fh);
+    ctx.fillStyle = '#2a3596'; ctx.fillRect(fx, fy, fw, fh);
     const legal = (!g.needRoll && g.turn === 0) ? BGLogic.legal(g).filter(m => m.t === 'step') : [];
     const canFrom = {}, canTo = {};
     for (const m of legal) { canFrom[m.fromN] = 1; if (!st.sel || st.sel === m.fromN) canTo[m.destN] = m; }
     st.canTo = canTo; st.legal = legal; st.canFrom = canFrom;
-    const tl = mgWood(ctx, '#dcb97f', '130,90,30', 17), td = mgWood(ctx, '#8c4a26', '40,10,0', 23);
+    const tl = mgWood(ctx, '#ffd24a', '', 17), td = mgWood(ctx, '#27dbc2', '', 23);
     const geomOf = st.geomOf;
     for (let idx = 0; idx < 24; idx++) {
       const q = geomOf(idx), w = colW - 3 * u, x = q.x + 1.5 * u;
@@ -450,14 +453,14 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
       if (q.top) { ctx.moveTo(x, q.y); ctx.lineTo(x + w / 2, q.y + rowH - 6 * u); ctx.lineTo(x + w, q.y); }
       else { ctx.moveTo(x, q.y + rowH); ctx.lineTo(x + w / 2, q.y + 6 * u); ctx.lineTo(x + w, q.y + rowH); }
       ctx.closePath(); ctx.fillStyle = (idx % 2) ? td : tl; ctx.fill();
-      ctx.strokeStyle = 'rgba(20,8,0,.55)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(13,4,99,.55)'; ctx.lineWidth = 1; ctx.stroke();
       const nP = idx + 1;
       if (canTo[nP]) { ctx.fillStyle = 'rgba(255,205,80,' + (0.38 + pulse * 0.14) + ')'; ctx.fill(); ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 2.5 * u; ctx.stroke(); }
       else if (canFrom[nP] && !st.sel) { ctx.fillStyle = 'rgba(255,205,80,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,205,80,.8)'; ctx.lineWidth = 1.8 * u; ctx.stroke(); }
       if (st.sel === nP) { ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 3 * u; ctx.stroke(); }
     }
     // centre bar with hinges
-    ctx.fillStyle = mgWood(ctx, '#2c1a0e', '0,0,0', 5); ctx.fillRect(fx + 6 * colW, fy, bar, fh);
+    ctx.fillStyle = mgWood(ctx, '#6a46e8', '', 5); ctx.fillRect(fx + 6 * colW, fy, bar, fh);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(fx + 6 * colW, fy, 2 * u, fh); ctx.fillRect(fx + 6 * colW + bar - 2 * u, fy, 2 * u, fh);
     mgInset(ctx, fx, fy, fw, fh, u);
     // checker stacks (3D; compressed when tall)
@@ -476,13 +479,13 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
     items.sort((a, b) => a.cy - b.cy);
     for (const it of items) {
       mgDisc(ctx, it.cx, it.cy, chkR, it.p === 0, false, { lift: (st.sel === it.idx + 1 && it.top) ? chkR * 0.3 : 0 });
-      if (it.top && it.n > 5) { ctx.font = MGL.font(u, Math.max(9, chkR / u * 0.95), 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = it.p === 0 ? '#3a2a18' : '#f2e6cf'; ctx.fillText(String(it.n), it.cx, it.cy - (st.sel === it.idx + 1 ? chkR * 0.3 : 0)); }
+      if (it.top && it.n > 5) { ctx.font = MGL.font(u, Math.max(9, chkR / u * 0.95), 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = it.p === 0 ? '#1f1388' : '#ffffff'; ctx.fillText(String(it.n), it.cx, it.cy - (st.sel === it.idx + 1 ? chkR * 0.3 : 0)); }
       if (it.top && canFrom[it.idx + 1] && !st.sel) { ctx.beginPath(); ctx.arc(it.cx, it.cy, chkR * (1.15 + pulse * 0.07), 0, 6.2832); ctx.strokeStyle = 'rgba(255,215,100,' + (0.5 + pulse * 0.4) + ')'; ctx.lineWidth = Math.max(2, chkR * 0.14); ctx.stroke(); }
     }
     for (const k in canTo) { const nP = +k; if (nP >= 1 && spots[nP]) mgDot(ctx, spots[nP].cx, spots[nP].cy, chkR * 0.34, pulse); }
     // bear-off tray
     const tx = side ? fx + fw + fp + 8 * u : fx, ty = side ? fy : fy + fh + fp + 8 * u, tw = side ? trayW : fw, th = side ? fh : trayH;
-    mgRound(ctx, tx, ty, tw, th, 6 * u); ctx.fillStyle = mgWood(ctx, '#3a2414', '10,4,0', 41); ctx.fill(); ctx.strokeStyle = '#6a4426'; ctx.lineWidth = 2 * u; ctx.stroke();
+    mgRound(ctx, tx, ty, tw, th, 8 * u); ctx.fillStyle = '#1a1f78'; ctx.fill(); ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2 * u; ctx.stroke();
     const mine = side ? { x: tx, y: ty + th / 2, w: tw, h: th / 2 } : { x: tx + tw / 2, y: ty, w: tw / 2, h: th };
     const theirs = side ? { x: tx, y: ty, w: tw, h: th / 2 } : { x: tx, y: ty, w: tw / 2, h: th };
     const canOff = !!(st.sel && canTo[0]);
@@ -494,11 +497,11 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
         const along = i * hh;
         let px, py; if (side) { px = rc.x + (rc.w - wd) / 2; py = (white ? rc.y + rc.h - 8 * u - along - hh : rc.y + 8 * u + along); mgRound(ctx, px, py, wd, hh, 1.5 * u); }
         else { px = white ? rc.x + 8 * u + along : rc.x + rc.w - 8 * u - along - hh; py = rc.y + (rc.h - wd) / 2; mgRound(ctx, px, py, hh, wd, 1.5 * u); }
-        ctx.fillStyle = white ? '#efe0c0' : '#241c16'; ctx.fill(); ctx.strokeStyle = white ? '#7a6540' : '#000'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = white ? '#f4f7ff' : '#ff4f78'; ctx.fill(); ctx.strokeStyle = white ? '#233ad1' : '#5a0a28'; ctx.lineWidth = 1; ctx.stroke();
       }
     };
     pileDraw(mine, g.off[0], true); pileDraw(theirs, g.off[1], false);
-    ctx.font = MGL.font(u, 10); ctx.fillStyle = canOff ? '#ffe8a8' : '#b8a888'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = MGL.font(u, 10); ctx.fillStyle = canOff ? '#fff2b0' : 'rgba(255,255,255,.8)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (side) { ctx.fillText(T('ndOut'), mine.x + mine.w / 2, mine.y + 10 * u); }
     else ctx.fillText(canOff ? T('ndOutTap') : T('ndOut'), mine.x + mine.w / 2, mine.y + mine.h / 2 + (g.off[0] ? 0 : 0));
     // dice in the bar
@@ -519,14 +522,14 @@ function mgDie3(ctx, cx, cy, s, val, lit) {
 // ---------- progress bar shared by the puzzle-type games ----------
 function mgProgress(ctx, L, u, cur, need, label) {
   const w = Math.min(L.w - 40 * u, 300 * u), h = 18 * u, x = (L.w - w) / 2, y = 14 * u, k = clamp(need ? cur / need : 0, 0, 1);
-  mgRound(ctx, x, y, w, h, h / 2); ctx.fillStyle = 'rgba(10,7,4,.75)'; ctx.fill(); ctx.strokeStyle = '#6a5438'; ctx.lineWidth = 1.2 * u; ctx.stroke();
-  if (k > 0) { mgRound(ctx, x + 1.5 * u, y + 1.5 * u, Math.max(h - 3 * u, (w - 3 * u) * k), h - 3 * u, (h - 3 * u) / 2); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f6cf6a'); g.addColorStop(1, '#c4862a'); ctx.fillStyle = g; ctx.fill(); }
-  ctx.font = MGL.font(u, 11, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = k > 0.55 ? '#2a1a08' : '#f2e6cf'; ctx.fillText(label, L.w / 2, y + h / 2 + 0.5);
+  mgRound(ctx, x, y, w, h, h / 2); ctx.fillStyle = 'rgba(19,12,86,.75)'; ctx.fill(); ctx.strokeStyle = '#2035c0'; ctx.lineWidth = 1.2 * u; ctx.stroke();
+  if (k > 0) { mgRound(ctx, x + 1.5 * u, y + 1.5 * u, Math.max(h - 3 * u, (w - 3 * u) * k), h - 3 * u, (h - 3 * u) / 2); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#f6cf6a'); g.addColorStop(1, '#366cea'); ctx.fillStyle = g; ctx.fill(); }
+  ctx.font = MGL.font(u, 11, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = k > 0.55 ? '#160b75' : '#f4f7ff'; ctx.fillText(label, L.w / 2, y + h / 2 + 0.5);
 }
 function mgTile(ctx, x, y, s, u, base, hi) {
   const p = s * 0.05; mgRound(ctx, x + p, y + p, s - p * 2, s - p * 2, s * 0.12);
   const g = ctx.createLinearGradient(x, y, x, y + s); g.addColorStop(0, hi); g.addColorStop(1, base); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = Math.max(1, s * 0.035); ctx.stroke();
+  ctx.strokeStyle = 'rgba(10,14,100,.55)'; ctx.lineWidth = Math.max(1, s * 0.035); ctx.stroke();
   mgRound(ctx, x + p + 1.5, y + p + 1.5, s - p * 2 - 3, s - p * 2 - 3, s * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.lineWidth = 1; ctx.stroke();
 }
 
@@ -559,12 +562,12 @@ function mgGemSprite(k, ts) {
     const u = MGL.u(L), strip = 42 * u;
     mgProgress(ctx, L, u, st.got, st.need, T('mgMatchStat') + ' ' + st.got + '/' + st.need);
     const f = mgFit(st.C, st.R, { w: L.w, h: L.h - strip, dpr: L.dpr }, Math.max(10 * u, L.w * 0.03)); f.y += strip; st.fit = f;
-    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u, mgWood(ctx, '#4a3a2a', '10,5,0', 61));
+    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u); mgWell(ctx, f, u);
     const hint = st.hint && (st.t - st.hint.t0) < 3.2 ? st.hint : null, pulse = MGL.pulse(st, 6);
     const an = st.m3a && (st.t - st.m3a.t0) < 0.34 ? st.m3a : null;
     for (let r = 0; r < st.R; r++) for (let c = 0; c < st.C; c++) {
       const x = f.x + c * f.ts, y = f.y + r * f.ts, sel = st.sel && st.sel[0] === r && st.sel[1] === c;
-      mgTile(ctx, x, y, f.ts, u, ((r + c) & 1) ? '#2a2a34' : '#22222c', ((r + c) & 1) ? '#40404e' : '#383844');
+      mgTile(ctx, x, y, f.ts, u, ((r + c) & 1) ? 'rgba(120,130,255,.34)' : 'rgba(90,100,235,.34)', ((r + c) & 1) ? 'rgba(190,200,255,.5)' : 'rgba(170,180,255,.44)');
       if (sel) { mgRound(ctx, x + 2, y + 2, f.ts - 4, f.ts - 4, f.ts * 0.12); ctx.fillStyle = 'rgba(255,210,90,.2)'; ctx.fill(); ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = Math.max(2, f.ts * 0.05); ctx.stroke(); }
       const k = st.g[r][c]; if (k < 0) continue;
       const sp = mgGemSprite(k, f.ts), sc = sel ? 1.12 : 1;
@@ -600,8 +603,8 @@ function mgGemSprite(k, ts) {
   }
   function arGlyph(ctx, s, free, pulse) {
     ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(s * 0.05, -s * 0.78); ctx.lineTo(s * 0.05, -s * 0.3); ctx.lineTo(-s * 0.85, -s * 0.3); ctx.lineTo(-s * 0.85, s * 0.3); ctx.lineTo(s * 0.05, s * 0.3); ctx.lineTo(s * 0.05, s * 0.78); ctx.closePath();
-    const g = ctx.createLinearGradient(0, -s, 0, s); if (free) { g.addColorStop(0, '#ffe9a0'); g.addColorStop(1, '#d4912a'); } else { g.addColorStop(0, '#8d97a8'); g.addColorStop(1, '#4e5666'); }
-    ctx.fillStyle = g; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, s * 0.12); ctx.strokeStyle = free ? '#6a3e08' : '#20242c'; ctx.stroke();
+    const g = ctx.createLinearGradient(0, -s, 0, s); if (free) { g.addColorStop(0, '#ffe9a0'); g.addColorStop(1, '#4275ec'); } else { g.addColorStop(0, '#8d97a8'); g.addColorStop(1, '#4e5666'); }
+    ctx.fillStyle = g; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, s * 0.12); ctx.strokeStyle = free ? '#1b0bac' : '#20242c'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-s * 0.7, -s * 0.18); ctx.lineTo(s * 0.02, -s * 0.18); ctx.strokeStyle = 'rgba(255,255,255,' + (free ? 0.55 : 0.25) + ')'; ctx.lineWidth = Math.max(1, s * 0.08); ctx.stroke();
   }
   window.mgArGlyph = arGlyph;
@@ -609,16 +612,16 @@ function mgGemSprite(k, ts) {
     const u = MGL.u(L), N = st.N, strip = 42 * u, pulse = MGL.pulse(st, 5);
     mgProgress(ctx, L, u, st.total - st.arrows.length, st.total, T('mgArrowsStat') + ' ' + st.arrows.length + '/' + st.total);
     const f = mgFit(N, N, { w: L.w, h: L.h - strip, dpr: L.dpr }, Math.max(10 * u, L.w * 0.03)); f.y += strip; st.fit = f;
-    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u, mgWood(ctx, '#3a3226', '0,0,0', 77));
+    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u); mgWell(ctx, f, u);
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       const x = f.x + c * f.ts, y = f.y + r * f.ts;
-      mgTile(ctx, x, y, f.ts, u, ((r + c) & 1) ? '#2e333c' : '#292d35', ((r + c) & 1) ? '#444b57' : '#3c424d');
+      mgTile(ctx, x, y, f.ts, u, ((r + c) & 1) ? 'rgba(110,200,255,.30)' : 'rgba(80,170,255,.30)', ((r + c) & 1) ? 'rgba(190,235,255,.5)' : 'rgba(170,225,255,.44)');
       if (st.rock[r][c]) {
         const cx = x + f.ts / 2, cy = y + f.ts / 2, rr = f.ts * 0.3;
         ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(cx + rr * 0.1, cy + rr * 0.75, rr * 0.95, rr * 0.3, 0, 0, 6.2832); ctx.fill();
-        const rg = ctx.createRadialGradient(cx - rr * 0.35, cy - rr * 0.4, rr * 0.1, cx, cy, rr * 1.1); rg.addColorStop(0, '#b0aaa0'); rg.addColorStop(1, '#4a4642');
+        const rg = ctx.createRadialGradient(cx - rr * 0.35, cy - rr * 0.4, rr * 0.1, cx, cy, rr * 1.1); rg.addColorStop(0, '#e6ecff'); rg.addColorStop(1, '#5a64c0');
         ctx.beginPath(); ctx.moveTo(cx - rr, cy + rr * 0.3); ctx.lineTo(cx - rr * 0.7, cy - rr * 0.6); ctx.lineTo(cx, cy - rr); ctx.lineTo(cx + rr * 0.8, cy - rr * 0.5); ctx.lineTo(cx + rr, cy + rr * 0.35); ctx.lineTo(cx + rr * 0.3, cy + rr * 0.8); ctx.lineTo(cx - rr * 0.6, cy + rr * 0.75); ctx.closePath();
-        ctx.fillStyle = rg; ctx.fill(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#1c1a18'; ctx.lineWidth = Math.max(1.5, f.ts * 0.04); ctx.stroke();
+        ctx.fillStyle = rg; ctx.fill(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#141a70'; ctx.lineWidth = Math.max(1.5, f.ts * 0.04); ctx.stroke();
       }
     }
     const blk = st.blk && (st.t - st.blk.t0) < 0.7 ? st.blk : null;
@@ -659,8 +662,8 @@ function mgGemSprite(k, ts) {
     const u = MGL.u(L), strip = 40 * u, palH = Math.max(52 * u, Math.min(78 * u, L.h * 0.15)), pulse = MGL.pulse(st, 6);
     const done = ptDone(st); mgProgress(ctx, L, u, done, st.need, T('mgPaintStat') + ' ' + done + '/' + st.need);
     const f = mgFit(st.C, st.R, { w: L.w, h: L.h - palH - strip, dpr: L.dpr }, Math.max(10 * u, L.w * 0.04)); f.y += strip; st.fit = f; st.palH = palH;
-    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u, mgWood(ctx, '#5a4430', '20,10,0', 91));
-    ctx.fillStyle = '#efe6d2'; ctx.fillRect(f.x, f.y, f.bw, f.bh);
+    mgFrameBox(ctx, f.x - 5 * u, f.y - 5 * u, f.bw + 10 * u, f.bh + 10 * u, u);
+    ctx.fillStyle = '#d0dcfb'; ctx.fillRect(f.x, f.y, f.bw, f.bh);
     const left = [0]; for (let i = 1; i <= st.palN; i++) left.push(0);
     for (let r = 0; r < st.R; r++) for (let c = 0; c < st.C; c++) if (st.grid[r][c] && st.fill[r][c] !== st.grid[r][c]) left[st.grid[r][c]]++;
     for (let r = 0; r < st.R; r++) for (let c = 0; c < st.C; c++) {
@@ -673,7 +676,7 @@ function mgGemSprite(k, ts) {
       } else {
         const target = need === st.brush;
         mgRound(ctx, x + p, y + p, f.ts - p * 2, f.ts - p * 2, f.ts * 0.14); ctx.fillStyle = shadeHex(PAINTCOL[need], 0.8); ctx.fill();
-        ctx.strokeStyle = target ? 'rgba(255,200,40,' + (0.6 + pulse * 0.4) + ')' : 'rgba(80,60,40,.3)'; ctx.lineWidth = target ? Math.max(2.5, f.ts * 0.07) : 1; ctx.stroke();
+        ctx.strokeStyle = target ? 'rgba(255,200,40,' + (0.6 + pulse * 0.4) + ')' : 'rgba(40,26,162,.3)'; ctx.lineWidth = target ? Math.max(2.5, f.ts * 0.07) : 1; ctx.stroke();
         ctx.fillStyle = shadeHex(PAINTCOL[need], -0.55); ctx.font = MGL.font(1, Math.max(9, Math.floor(f.ts * 0.46)), 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(need), x + f.ts / 2, y + f.ts / 2 + 1);
       }
       if (st.hint && st.hint.r === r && st.hint.c === c && st.t - st.hint.t0 < 3.2) { ctx.strokeStyle = 'rgba(40,170,230,' + (0.6 + pulse * 0.4) + ')'; ctx.lineWidth = Math.max(3, f.ts * 0.08); mgRound(ctx, x + 1, y + 1, f.ts - 2, f.ts - 2, f.ts * 0.14); ctx.stroke(); mgHand(ctx, x + f.ts * 0.55, y + f.ts * 0.7, pulse > 0.5); }
@@ -686,12 +689,12 @@ function mgGemSprite(k, ts) {
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(cx, cy + rr * 0.85, rr * 0.9, rr * 0.25, 0, 0, 6.2832); ctx.fill();
       const g = ctx.createRadialGradient(cx - rr * 0.3, cy - rr * 0.4 - lift, rr * 0.1, cx, cy - lift, rr * 1.1); g.addColorStop(0, shadeHex(PAINTCOL[i], 0.5)); g.addColorStop(1, shadeHex(PAINTCOL[i], -0.25));
       ctx.beginPath(); ctx.arc(cx, cy - lift, rr, 0, 6.2832); ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = sel ? '#ffd25a' : 'rgba(20,12,4,.8)'; ctx.lineWidth = sel ? 3.5 * u : 1.5 * u; ctx.stroke();
+      ctx.strokeStyle = sel ? '#ffd25a' : 'rgba(18,9,97,.8)'; ctx.lineWidth = sel ? 3.5 * u : 1.5 * u; ctx.stroke();
       if (sel) { ctx.beginPath(); ctx.arc(cx, cy - lift, rr + 4 * u + pulse * 2 * u, 0, 6.2832); ctx.strokeStyle = 'rgba(255,210,90,.4)'; ctx.lineWidth = 2 * u; ctx.stroke(); }
       ctx.font = MGL.font(u, 14, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = i === 6 ? '#333' : '#fff'; ctx.strokeStyle = i === 6 ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.45)'; ctx.lineWidth = 3 * u; ctx.strokeText(String(i), cx, cy - lift + 1); ctx.fillText(String(i), cx, cy - lift + 1);
       const bx = cx + rr * 0.78, by = cy - rr * 0.8 - lift, br = Math.max(7 * u, rr * 0.34);
-      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = left[i] ? '#2a1c10' : '#2e7a3a'; ctx.fill(); ctx.strokeStyle = '#f2e6cf'; ctx.lineWidth = 1.2 * u; ctx.stroke();
-      ctx.fillStyle = '#f2e6cf'; ctx.font = MGL.font(u, 10, 1); ctx.fillText(left[i] ? String(left[i]) : '✓', bx, by + 0.5);
+      ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.2832); ctx.fillStyle = left[i] ? '#1a1077' : '#2e7a3a'; ctx.fill(); ctx.strokeStyle = '#f4f7ff'; ctx.lineWidth = 1.2 * u; ctx.stroke();
+      ctx.fillStyle = '#f4f7ff'; ctx.font = MGL.font(u, 10, 1); ctx.fillText(left[i] ? String(left[i]) : '✓', bx, by + 0.5);
     }
   };
   MGP.HINT.paint = function (st) {
@@ -712,7 +715,7 @@ function mgGemSprite(k, ts) {
     mgHand(ctx, lerp(a[1], b[1], k), lerp(a[2], b[2], k), !!a[3]);
   }
   function sqBoard(ctx, x0, y0, cols, rows, ts, l, d, dotsAt, ringsAt, t) {
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x0 - 5, y0 - 5, cols * ts + 10, rows * ts + 10); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.fillStyle = '#2415a6'; ctx.fillRect(x0 - 5, y0 - 5, cols * ts + 10, rows * ts + 10); ctx.restore();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { ctx.fillStyle = (r + c) % 2 ? d : l; ctx.fillRect(x0 + c * ts, y0 + r * ts, ts, ts); }
   }
   const D = MGP.DEMO, TUT = MGP.TUT;
@@ -720,7 +723,7 @@ function mgGemSprite(k, ts) {
   // checkers: tap a checker → cells light up → tap one → it moves
   reg('bg_checkers', (ctx, W, H, t) => {
     const ts = 44, cols = 5, rows = 3, x0 = (W - cols * ts) / 2, y0 = (H - rows * ts) / 2;
-    sqBoard(ctx, x0, y0, cols, rows, ts, '#e6cf9c', '#6a4424');
+    sqBoard(ctx, x0, y0, cols, rows, ts, '#e6cf9c', '#2718b7');
     const cx = (c) => x0 + (c + 0.5) * ts, cy = (r) => y0 + (r + 0.5) * ts, sel = t > 0.9 && t < 2.1, mv = ez(t, 2.0, 2.5);
     if (sel) for (const [r, c] of [[1, 1], [1, 3]]) mgDot(ctx, cx(c), cy(r), 6, 0.5 + 0.5 * Math.sin(t * 7));
     mgDisc(ctx, cx(1), cy(0), ts * 0.36, false, false); mgDisc(ctx, cx(3), cy(0), ts * 0.36, false, false);
@@ -741,8 +744,8 @@ function mgGemSprite(k, ts) {
   // nardy: tap your checker → triangle lights up → checker hops by the die value
   reg('bg_nardy', (ctx, W, H, t) => {
     const tw = 42, n = 6, x0 = (W - n * tw) / 2 - 30, y0 = 14, th = 112, mv = ez(t, 2.0, 2.6), sel = t > 0.9 && t < 2.1;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.fillStyle = '#5a3a1e'; ctx.fillRect(x0 - 5, y0 - 5, n * tw + 10, th + 10); ctx.restore(); ctx.fillStyle = mgWood(ctx, '#3a2414', '10,4,0', 41); ctx.fillRect(x0, y0, n * tw, th);
-    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * tw + 2, y0 + th); ctx.lineTo(x0 + i * tw + tw / 2, y0 + 10); ctx.lineTo(x0 + i * tw + tw - 2, y0 + th); ctx.closePath(); ctx.fillStyle = i % 2 ? mgWood(ctx, '#8c4a26', '40,10,0', 23) : mgWood(ctx, '#dcb97f', '130,90,30', 17); ctx.fill(); if (i === 3 && sel) { ctx.fillStyle = 'rgba(255,205,80,.5)'; ctx.fill(); ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 2.5; ctx.stroke(); } }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; ctx.fillStyle = '#2415a6'; ctx.fillRect(x0 - 5, y0 - 5, n * tw + 10, th + 10); ctx.restore(); ctx.fillStyle = mgWood(ctx, '#1d1187', '10,4,0', 41); ctx.fillRect(x0, y0, n * tw, th);
+    for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.moveTo(x0 + i * tw + 2, y0 + th); ctx.lineTo(x0 + i * tw + tw / 2, y0 + 10); ctx.lineTo(x0 + i * tw + tw - 2, y0 + th); ctx.closePath(); ctx.fillStyle = i % 2 ? mgWood(ctx, '#1831d5', '40,10,0', 23) : mgWood(ctx, '#dcb97f', '130,90,30', 17); ctx.fill(); if (i === 3 && sel) { ctx.fillStyle = 'rgba(255,205,80,.5)'; ctx.fill(); ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 2.5; ctx.stroke(); } }
     const px = (i) => x0 + i * tw + tw / 2, r = 15;
     mgDisc(ctx, px(0), y0 + th - 18, r, true, false); mgDisc(ctx, px(0), y0 + th - 18 - r * 1.3, r, true, false);
     mgDisc(ctx, px(5), y0 + th - 18, r, false, false);
@@ -766,9 +769,9 @@ function mgGemSprite(k, ts) {
   // match-3: swap two neighbours to make a row of three
   reg('match3', (ctx, W, H, t) => {
     const ts = 56, cols = 3, rows = 2, x0 = (W - cols * ts) / 2, y0 = (H - rows * ts) / 2, g = [[0, 0, 2], [3, 1, 0]], mv = ez(t, 1.4, 1.8), pop = ez(t, 1.9, 2.4);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; mgRound(ctx, x0 - 5, y0 - 5, cols * ts + 10, rows * ts + 10, 7); ctx.fillStyle = '#4a3a2a'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; mgRound(ctx, x0 - 5, y0 - 5, cols * ts + 10, rows * ts + 10, 7); ctx.fillStyle = '#281b9d'; ctx.fill(); ctx.restore();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      mgTile(ctx, x0 + c * ts, y0 + r * ts, ts, 1, ((r + c) & 1) ? '#2a2a34' : '#22222c', ((r + c) & 1) ? '#40404e' : '#383844');
+      mgTile(ctx, x0 + c * ts, y0 + r * ts, ts, 1, ((r + c) & 1) ? 'rgba(120,130,255,.34)' : 'rgba(90,100,235,.34)', ((r + c) & 1) ? 'rgba(190,200,255,.5)' : 'rgba(170,180,255,.44)');
       let k = g[r][c], dy = 0; if (c === 2) { k = r === 0 ? lerpK(2, 0, mv) : lerpK(0, 2, mv); dy = (r === 0 ? 1 : -1) * mv * ts; }
       const sp = mgGemSprite(k, ts), sc = (r === 0 && pop > 0) ? 1 + pop * 0.3 : 1; ctx.globalAlpha = (r === 0 && pop > 0) ? 1 - pop : 1; ctx.drawImage(sp.c, x0 + c * ts + ts / 2 - sp.S / 2 * sc, y0 + r * ts + ts / 2 - sp.S / 2 * sc + dy, sp.S * sc, sp.S * sc); ctx.globalAlpha = 1;
     }
@@ -779,11 +782,11 @@ function mgGemSprite(k, ts) {
   // arrows: the free arrow flies away, which frees the one behind it
   reg('arrows', (ctx, W, H, t) => {
     const ts = 62, cols = 4, x0 = (W - cols * ts) / 2, y0 = (H - ts) / 2;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; mgRound(ctx, x0 - 5, y0 - 5, cols * ts + 10, ts + 10, 7); ctx.fillStyle = '#3a3226'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; mgRound(ctx, x0 - 5, y0 - 5, cols * ts + 10, ts + 10, 7); ctx.fillStyle = '#261a8d'; ctx.fill(); ctx.restore();
     for (let c = 0; c < cols; c++) mgTile(ctx, x0 + c * ts, y0, ts, 1, c % 2 ? '#2e333c' : '#292d35', c % 2 ? '#444b57' : '#3c424d');
     const f2 = ez(t, 1.0, 1.5), f1 = ez(t, 2.0, 2.5), g = (c, a, free, k) => { ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x0 + (c + 0.5) * ts + k * ts * 2, y0 + ts / 2); if (free) { ctx.shadowColor = 'rgba(255,200,90,.7)'; ctx.shadowBlur = 10; } mgArGlyph(ctx, ts * 0.34, free); ctx.restore(); };
     g(1, 'r', f2 >= 1, f1); g(2, 'r', true, f2);
-    ctx.fillStyle = '#f2e6cf'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#f4f7ff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
     if (t < 1.0) { ctx.fillStyle = 'rgba(255,90,70,.9)'; ctx.fillText('✕', x0 + 1.5 * ts, y0 + ts + 22); }
     hand(ctx, [[0, x0 + 4.4 * ts, y0 + 1.2 * ts, 0], [0.6, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 0], [0.9, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 1], [1.2, x0 + 2.5 * ts + 4, y0 + ts * 0.6, 0], [1.7, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 0], [1.95, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 1], [2.4, x0 + 1.5 * ts + 4, y0 + ts * 0.6, 0], [3, x0 + 4.4 * ts, y0 + 1.2 * ts, 0]], t);
   });
@@ -791,7 +794,7 @@ function mgGemSprite(k, ts) {
   reg('paint', (ctx, W, H, t) => {
     const ts = 40, grid = [[1, 1, 2], [1, 2, 2], [3, 3, 2]], x0 = W / 2 - 150 + 10, y0 = (H - ts * 3) / 2, px = W / 2 + 60, A = t < 1.5;
     const filled = (r, c) => { const v = grid[r][c], key = r * 3 + c; const T1 = { 0: 0.6, 1: 0.85, 3: 1.1 }[key], T2 = { 2: 1.9, 4: 2.15, 5: 2.4 }[key]; return (v === 1 && t > T1) || (v === 2 && t > T2); };
-    ctx.fillStyle = '#efe6d2'; ctx.fillRect(x0, y0, ts * 3, ts * 3);
+    ctx.fillStyle = '#d0dcfb'; ctx.fillRect(x0, y0, ts * 3, ts * 3);
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
       const v = grid[r][c], x = x0 + c * ts, y = y0 + r * ts, br = A ? 1 : 2;
       if (filled(r, c)) { mgRound(ctx, x + 2, y + 2, ts - 4, ts - 4, 6); ctx.fillStyle = PAINTCOL[v]; ctx.fill(); ctx.strokeStyle = shadeHex(PAINTCOL[v], -0.4); ctx.lineWidth = 1.5; ctx.stroke(); }

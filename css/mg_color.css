@@ -1,0 +1,63 @@
+/* ===== v1.18 colour pass: bright, saturated minigame chrome (no wood / brown). One shared palette, one accent per game ===== */
+#mg{--acc:#ffc83d;--acc2:#ff8a1f;--glow:rgba(255,200,61,.30);--bgA:#2c5ce6;--bgB:#1c2f9c;--bgC:#101a66;--ink:#0d1245;
+  background:
+  radial-gradient(120% 70% at 50% -8%,var(--glow),transparent 62%),
+  radial-gradient(70% 50% at 100% 100%,rgba(255,90,210,.26),transparent 65%),
+  radial-gradient(60% 45% at 0% 85%,rgba(40,230,220,.18),transparent 65%),
+  linear-gradient(165deg,var(--bgA),var(--bgB) 52%,var(--bgC));
+  border:6px solid var(--acc);border-image:none;border-radius:0;color:#fff;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 0 5px rgba(8,10,60,.45),inset 0 0 50px var(--glow)}
+#mg:before{inset:0;border:0;box-shadow:inset 0 22px 40px -20px rgba(255,255,255,.22)}
+#mg[data-k=bg_chess]{--acc:#ffc83d;--acc2:#ff9a1f;--glow:rgba(255,200,61,.26);--bgA:#6a3de8;--bgB:#3b25b0;--bgC:#1b1470}
+#mg[data-k=bg_checkers]{--acc:#ff5a78;--acc2:#ff2e63;--glow:rgba(255,90,120,.28);--bgA:#7a2de0;--bgB:#4a1fa8;--bgC:#1f1170}
+#mg[data-k=bg_nardy]{--acc:#ff9a3d;--acc2:#ff6a1f;--glow:rgba(255,154,61,.26);--bgA:#1f6fe8;--bgB:#1a3fb0;--bgC:#0e1f70}
+#mg[data-k=bg_durak]{--acc:#3de8a0;--acc2:#12c48a;--glow:rgba(61,232,160,.26);--bgA:#12a8b8;--bgB:#0d6b9c;--bgC:#0a3070}
+#mg[data-k=bg_domino]{--acc:#4dd8ff;--acc2:#1fa8ff;--glow:rgba(77,216,255,.26);--bgA:#1a8ae0;--bgB:#1650b0;--bgC:#0c2470}
+#mg[data-k=bg_rps]{--acc:#ff6bd6;--acc2:#e83cb8;--glow:rgba(255,107,214,.26);--bgA:#8a3de8;--bgB:#5a25b8;--bgC:#2a1478}
+#mg[data-k=bg_ttt]{--acc:#7cf06a;--acc2:#3dd13d;--glow:rgba(124,240,106,.22);--bgA:#12a0c0;--bgB:#1470b0;--bgC:#0c3478}
+#mg[data-k=match3]{--acc:#ff4fa3;--acc2:#ff2e8a;--glow:rgba(255,79,163,.28);--bgA:#7a35e6;--bgB:#4a24b4;--bgC:#1e1272}
+#mg[data-k=arrows]{--acc:#3de8e0;--acc2:#12c4d0;--glow:rgba(61,232,224,.26);--bgA:#1a78e0;--bgB:#1650b4;--bgC:#0c2672}
+#mg[data-k=paint]{--acc:#ffd23d;--acc2:#ffa81f;--glow:rgba(255,210,61,.26);--bgA:#15a8b8;--bgB:#1a72b8;--bgC:#1a3c8c}
+#mg[data-k=puzzle]{--acc:#9a8cff;--acc2:#6a5cff;--glow:rgba(154,140,255,.30);--bgA:#6a3de8;--bgB:#3b2cb8;--bgC:#1a1478}
+#mg[data-k=snow]{--acc:#8fe8ff;--acc2:#4dc8ff;--glow:rgba(143,232,255,.30);--bgA:#2a8ee8;--bgB:#1a56bc;--bgC:#0e2c80}
+#mg[data-k=bolts]{--acc:#ff7a45;--acc2:#ff4a1f;--glow:rgba(255,122,69,.26);--bgA:#1aa0b8;--bgB:#1c64b4;--bgC:#142a78}
+#mg[data-k=battle]{--acc:#ff5a5a;--acc2:#ff8a3d;--glow:rgba(255,90,90,.24);--bgA:#3a3de0;--bgB:#2a2aa4;--bgC:#141068}
+#mg .mg-bar{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06)),rgba(14,18,90,.35);border-bottom:2px solid rgba(255,255,255,.35);box-shadow:0 4px 14px rgba(8,10,60,.3)}
+#mg .mg-title{color:#fff;text-shadow:0 2px 0 rgba(10,12,70,.55),0 0 14px var(--glow)}
+#mg .mg-stat{color:var(--acc);text-shadow:0 1px 0 rgba(10,12,70,.6)}
+#mg .mg-rules{color:#eaf0ff;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border-bottom:1px solid rgba(255,255,255,.22)}
+#mg .btn{color:#fff;text-shadow:0 1px 0 rgba(10,12,70,.5);border:1px solid rgba(255,255,255,.55);border-radius:11px;
+  background:linear-gradient(180deg,rgba(255,255,255,.38) 0,rgba(255,255,255,.12) 48%,rgba(20,24,110,.35) 52%,rgba(20,24,110,.5) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 0 rgba(8,10,60,.55),0 6px 12px rgba(8,10,60,.35)}
+#mg .btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.2) 48%,rgba(20,24,110,.3) 52%,rgba(20,24,110,.45) 100%)}
+#mg .btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 1px 0 rgba(8,10,60,.55)}
+#mg .btn.pri,#mg .btn.on,#mg .mg-hintbtn{color:#1a1040;text-shadow:0 1px 0 rgba(255,255,255,.5);border-color:rgba(255,255,255,.8);
+  background:linear-gradient(180deg,#fff 0,var(--acc) 42%,var(--acc2) 100%);
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(8,10,60,.6),0 6px 14px var(--glow)}
+#mg-picker,#mg-win,#mg-ask,#mg-hint,#mg-tut,#mg-banner{background:rgba(12,14,80,.62)}
+.mg-card{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 40%),linear-gradient(160deg,#3a40d0,#1e1c8c);border:2px solid rgba(255,255,255,.7);border-radius:18px;
+  box-shadow:0 0 0 3px var(--acc,#ffc83d),0 14px 36px rgba(6,8,50,.6),0 0 40px var(--glow,rgba(255,200,61,.25)),inset 0 1px 0 rgba(255,255,255,.6);color:#fff}
+.mg-card:before,.mg-card:after{display:none}
+.mg-card h2{color:var(--acc,#ffc83d);text-shadow:0 2px 0 rgba(10,12,70,.55)}
+.mg-card p{color:#eaf0ff}
+.mg-pick{border:1px solid rgba(255,255,255,.5);border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06)),rgba(30,34,150,.55);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 rgba(8,10,60,.45)}
+.mg-pick b{color:#ffd84d}
+.mg-pick small{color:#dbe4ff}
+.mg-pick:active,.mg-pick:hover{border-color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.12)),rgba(60,66,200,.6)}
+.mg-pick .mg-stake{color:#fff09a}
+.mg-win-mark{color:var(--acc,#ffc83d);text-shadow:0 0 22px var(--acc,#ffc83d),0 2px 0 rgba(10,12,70,.5)}
+#mg-win .mg-card{box-shadow:0 0 0 3px var(--acc,#ffc83d),0 0 54px var(--glow),inset 0 1px 0 rgba(255,255,255,.6)}
+#mg-win.loss .mg-card{box-shadow:0 0 0 3px #ff6a8a,0 0 40px rgba(255,80,120,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+#mg-win.draw .mg-card{box-shadow:0 0 0 3px #9ad0ff,0 0 36px rgba(120,190,255,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+#mg-tut-cv{background:linear-gradient(160deg,#2a2fb8,#14126e);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4);border-radius:12px}
+#mg-banner .mg-card{box-shadow:0 0 0 3px #ff9a3d,0 0 36px rgba(255,150,60,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+#mg-note{background:rgba(255,200,61,.96);color:#2a1a60;border:2px solid #fff;border-radius:12px;box-shadow:0 6px 18px rgba(8,10,60,.5)}
+#mg-side{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-bottom:1px solid rgba(255,255,255,.25)}
+#mg-inspect{background:rgba(14,18,100,.88);border:2px solid var(--acc);border-radius:12px;color:#fff}
+#mg-inspect .mgi-name{color:var(--acc)}
+#mg-inspect .mgi-line{color:#eaf0ff}
+#mg-blog{color:#dbe4ff}
+#mg-blog div{border-top:1px solid rgba(255,255,255,.2)}
+body.short:not(.portrait) #mg .mg-bar{border-right:2px solid rgba(255,255,255,.35)}
+body.short:not(.portrait) #mg .mg-rules{border-right:2px solid rgba(255,255,255,.35)}
+body.short:not(.portrait) #mg #mg-side{border-right:2px solid rgba(255,255,255,.35)}

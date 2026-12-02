@@ -150,8 +150,8 @@ function drawChessPiece(ctx, p, cx, cy, ts, white) {
   ctx.scale(sc, sc);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  const fill = white ? '#f6ead4' : '#222222';
-  const stroke = white ? '#2a2218' : '#e8e0d0';
+  const fill = white ? '#f4f7ff' : '#222222';
+  const stroke = white ? '#1f1579' : '#c7d6fa';
   ctx.lineWidth = 5.2;
   const paint = () => {
     ctx.fillStyle = fill; ctx.fill();
@@ -287,12 +287,12 @@ function drawChessPiece(ctx, p, cx, cy, ts, white) {
 
 function drawDie(ctx, x, y, s, val, lit) {
   mgRound(ctx, x, y, s, s, Math.max(3, s * 0.16));
-  ctx.fillStyle = lit ? '#f4efe4' : '#c8c0b4';
+  ctx.fillStyle = lit ? '#e5ecfc' : '#96b4f9';
   ctx.fill();
-  ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = '#1a1077'; ctx.lineWidth = 1.5; ctx.stroke();
   const pip = (px, py) => {
     ctx.beginPath(); ctx.arc(x + px, y + py, Math.max(1.6, s * 0.09), 0, Math.PI * 2);
-    ctx.fillStyle = '#1a1410'; ctx.fill();
+    ctx.fillStyle = '#1b1267'; ctx.fill();
   };
   const m = s / 2, a = s * 0.28, b = s * 0.5, c = s * 0.72;
   const map = {
@@ -323,7 +323,7 @@ MG.register('bg_checkers', {
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const x = f.x + c * f.ts, y = f.y + r * f.ts;
       const dark = (r + c) % 2;
-      ctx.fillStyle = dark ? '#6a4a2a' : '#e8d4a8';
+      ctx.fillStyle = dark ? '#2a1ab9' : '#e8d4a8';
       ctx.fillRect(x, y, f.ts, f.ts);
       if (st.last && ((st.last.r === r && st.last.c === c) || (st.last.r2 === r && st.last.c2 === c))) {
         ctx.fillStyle = 'rgba(232,180,90,0.38)'; ctx.fillRect(x, y, f.ts, f.ts);
@@ -337,19 +337,19 @@ MG.register('bg_checkers', {
       if (v) {
         const cx = x + f.ts / 2, cy = y + f.ts / 2, rad = f.ts * 0.36;
         ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-        ctx.fillStyle = v > 0 ? '#f4ead8' : '#1c1612';
+        ctx.fillStyle = v > 0 ? '#f4f7ff' : '#1c136a';
         ctx.fill();
-        ctx.strokeStyle = (st.sel && st.sel[0] === r && st.sel[1] === c) ? '#e8b45a' : (v > 0 ? '#3a2a18' : '#e8d4a8');
+        ctx.strokeStyle = (st.sel && st.sel[0] === r && st.sel[1] === c) ? MGC.acc : (v > 0 ? '#1f1388' : '#e8d4a8');
         ctx.lineWidth = Math.max(2, f.ts * 0.06); ctx.stroke();
         if (Math.abs(v) === 2) {
           ctx.beginPath(); ctx.arc(cx, cy, rad * 0.48, 0, Math.PI * 2);
-          ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2; ctx.stroke();
         }
       }
-      if (r === 7) { ctx.fillStyle = dark ? '#e8d4a8' : '#6a4a2a'; ctx.fillText(files[c], x + f.ts / 2, y + f.ts - 7); }
-      if (c === 0) { ctx.fillStyle = dark ? '#e8d4a8' : '#6a4a2a'; ctx.textAlign = 'left'; ctx.fillText(String(8 - r), x + 4, y + 8); ctx.textAlign = 'center'; }
+      if (r === 7) { ctx.fillStyle = dark ? '#e8d4a8' : '#2a1ab9'; ctx.fillText(files[c], x + f.ts / 2, y + f.ts - 7); }
+      if (c === 0) { ctx.fillStyle = dark ? '#e8d4a8' : '#2a1ab9'; ctx.textAlign = 'left'; ctx.fillText(String(8 - r), x + 4, y + 8); ctx.textAlign = 'center'; }
     }
-    ctx.fillStyle = '#e8b45a'; ctx.font = '13px sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = MGC.acc; ctx.font = '13px sans-serif'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(bgTurnLabel(st), f.x + f.bw / 2, f.y - 6);
   },
   pointer(st, type, x, y) {
@@ -411,7 +411,7 @@ MG.register('bg_chess', {
       }
       if (st.sel && st.sel[0] === r && st.sel[1] === c) {
         ctx.fillStyle = 'rgba(232,180,90,0.5)'; ctx.fillRect(x, y, f.ts, f.ts);
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, f.ts - 2, f.ts - 2);
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, f.ts - 2, f.ts - 2);
       }
       if (dests[r + ',' + c]) {
         const cap = !!st.logic.b[r][c];
@@ -425,22 +425,22 @@ MG.register('bg_chess', {
       }
       const p = st.logic.b[r][c];
       if (p) drawChessPiece(ctx, p, x + f.ts / 2, y + f.ts / 2, f.ts, p === p.toUpperCase());
-      if (r === 7) { ctx.fillStyle = light ? '#4a3a22' : '#f2ead8'; ctx.fillText(files[c], x + f.ts / 2, y + f.ts - 7); }
-      if (c === 0) { ctx.fillStyle = light ? '#4a3a22' : '#f2ead8'; ctx.textAlign = 'left'; ctx.fillText(String(8 - r), x + 4, y + 8); ctx.textAlign = 'center'; }
+      if (r === 7) { ctx.fillStyle = light ? '#25179a' : '#d8e2fb'; ctx.fillText(files[c], x + f.ts / 2, y + f.ts - 7); }
+      if (c === 0) { ctx.fillStyle = light ? '#25179a' : '#d8e2fb'; ctx.textAlign = 'left'; ctx.fillText(String(8 - r), x + 4, y + 8); ctx.textAlign = 'center'; }
     }
-    ctx.fillStyle = '#e8b45a'; ctx.font = '13px sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = MGC.acc; ctx.font = '13px sans-serif'; ctx.textBaseline = 'alphabetic';
     const lab = bgTurnLabel(st) + (checkR >= 0 && !BGLogic.status(st.logic).over ? '  +' : '');
     ctx.fillText(lab, f.x + f.bw / 2, f.y - 6);
     if (st.promo) {
       const opts = ['Q', 'R', 'B', 'N'];
       const pw = Math.min(L.w * 0.9, f.ts * 8), ps = pw / 4, px = (L.w - pw) / 2, py = L.h - promoH + 6;
       st.promoFit = { x: px, y: py, s: ps, h: promoH - 10 };
-      ctx.fillStyle = 'rgba(20,14,8,0.85)'; ctx.fillRect(0, py - 6, L.w, promoH + 6);
-      ctx.font = '14px sans-serif'; ctx.fillStyle = '#e8b45a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(22,13,96,0.85)'; ctx.fillRect(0, py - 6, L.w, promoH + 6);
+      ctx.font = '14px sans-serif'; ctx.fillStyle = MGC.acc; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(T('bgPromo'), L.w / 2, py + 8);
       for (let i = 0; i < 4; i++) {
         mgRound(ctx, px + i * ps + 6, py + 16, ps - 12, promoH - 28, 6);
-        ctx.fillStyle = '#3a2c1c'; ctx.fill(); ctx.strokeStyle = '#c4a06a'; ctx.stroke();
+        ctx.fillStyle = '#211689'; ctx.fill(); ctx.strokeStyle = '#5a85e7'; ctx.stroke();
         drawChessPiece(ctx, opts[i], px + i * ps + ps / 2, py + promoH / 2 + 6, Math.min(ps - 16, promoH - 20), true);
       }
     }
@@ -491,11 +491,10 @@ MG.register('bg_ttt', {
     })();
     for (let i = 0; i < 9; i++) {
       const r = (i / 3) | 0, c = i % 3, x = f.x + c * f.ts, y = f.y + r * f.ts;
-      ctx.fillStyle = ((r + c) % 2) ? '#3a2c1c' : '#4a3a28';
-      ctx.fillRect(x + 3, y + 3, f.ts - 6, f.ts - 6);
-      if (st.last && st.last.i === i) { ctx.fillStyle = 'rgba(232,180,90,0.28)'; ctx.fillRect(x + 3, y + 3, f.ts - 6, f.ts - 6); }
+      mgTile(ctx, x, y, f.ts, 1, ((r + c) % 2) ? 'rgba(60,200,255,.42)' : 'rgba(110,120,255,.42)', 'rgba(200,235,255,.6)');
+      if (st.last && st.last.i === i) { mgRound(ctx, x + 4, y + 4, f.ts - 8, f.ts - 8, f.ts * 0.12); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fill(); }
     }
-    ctx.strokeStyle = '#c4a06a'; ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(255,255,255,0)'; ctx.lineWidth = 4;
     for (let i = 1; i < 3; i++) {
       ctx.beginPath(); ctx.moveTo(f.x + i * f.ts, f.y + 4); ctx.lineTo(f.x + i * f.ts, f.y + f.bh - 4); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(f.x + 4, f.y + i * f.ts); ctx.lineTo(f.x + f.bw - 4, f.y + i * f.ts); ctx.stroke();
@@ -505,12 +504,13 @@ MG.register('bg_ttt', {
       const r = (i / 3) | 0, c = i % 3, cx = f.x + (c + 0.5) * f.ts, cy = f.y + (r + 0.5) * f.ts, s = f.ts * 0.28;
       const v = st.logic.b[i];
       if (v === 'X') {
-        ctx.strokeStyle = '#e8b45a';
+        ctx.shadowColor = MGC.acc; ctx.shadowBlur = f.ts * 0.18; ctx.strokeStyle = MGC.acc;
         ctx.beginPath(); ctx.moveTo(cx - s, cy - s); ctx.lineTo(cx + s, cy + s); ctx.moveTo(cx + s, cy - s); ctx.lineTo(cx - s, cy + s); ctx.stroke();
       } else if (v === 'O') {
-        ctx.strokeStyle = '#d06050';
+        ctx.shadowColor = '#ff5fa8'; ctx.shadowBlur = f.ts * 0.18; ctx.strokeStyle = '#ff6bb0';
         ctx.beginPath(); ctx.arc(cx, cy, s, 0, Math.PI * 2); ctx.stroke();
       }
+      ctx.shadowBlur = 0;
     }
     if (winLine) {
       const mid = (i) => { const r = (i / 3) | 0, c = i % 3; return [f.x + (c + 0.5) * f.ts, f.y + (r + 0.5) * f.ts]; };
@@ -518,7 +518,7 @@ MG.register('bg_ttt', {
       ctx.strokeStyle = 'rgba(232,180,90,0.85)'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     }
-    ctx.fillStyle = '#e8b45a'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = MGC.acc; ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(bgTurnLabel(st), f.x + f.bw / 2, f.y - 8);
   },
   pointer(st, type, x, y) {
@@ -536,21 +536,21 @@ MG.register('bg_ttt', {
 function rpsIcon(ctx, id, cx, cy, s, col) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = col || '#f2e6cf';
-  ctx.fillStyle = col || '#f2e6cf';
+  ctx.strokeStyle = col || '#f4f7ff';
+  ctx.fillStyle = col || '#f4f7ff';
   ctx.lineWidth = Math.max(2, s * 0.08);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (id === 'R') {
     ctx.beginPath(); ctx.arc(0, 2, s * 0.38, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#1a1077'; ctx.lineWidth = 2; ctx.stroke();
   } else if (id === 'P') {
     mgRound(ctx, -s * 0.32, -s * 0.4, s * 0.64, s * 0.8, s * 0.12);
-    ctx.fill(); ctx.strokeStyle = '#2a1c10'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.strokeStyle = 'rgba(40,20,10,0.35)'; ctx.lineWidth = 1.5;
+    ctx.fill(); ctx.strokeStyle = '#1a1077'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(23,12,116,0.35)'; ctx.lineWidth = 1.5;
     for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.12, -s * 0.22); ctx.lineTo(i * s * 0.12, s * 0.22); ctx.stroke(); }
   } else {
     // scissors: two blades
-    ctx.strokeStyle = col || '#f2e6cf'; ctx.lineWidth = Math.max(3, s * 0.1);
+    ctx.strokeStyle = col || '#f4f7ff'; ctx.lineWidth = Math.max(3, s * 0.1);
     ctx.beginPath(); ctx.moveTo(-s * 0.28, -s * 0.36); ctx.lineTo(s * 0.32, s * 0.28); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(s * 0.28, -s * 0.36); ctx.lineTo(-s * 0.32, s * 0.28); ctx.stroke();
     ctx.beginPath(); ctx.arc(-s * 0.22, s * 0.28, s * 0.14, 0, Math.PI * 2); ctx.fill();
@@ -569,25 +569,25 @@ MG.register('bg_rps', {
   },
   draw(ctx, st, L) {
     const ids = ['R', 'P', 'S'], labs = [T('bgRock'), T('bgPaper'), T('bgScissors')];
-    ctx.fillStyle = '#e8b45a';
+    ctx.fillStyle = MGC.acc;
     ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(T('bgScore') + ' ' + st.logic.score[0] + ' : ' + st.logic.score[1], L.w / 2, 32);
     const last = st.logic.hist[st.logic.hist.length - 1];
     const midY = L.h * 0.34;
     if (last) {
-      rpsIcon(ctx, last.a, L.w * 0.32, midY, 52, '#f2e6cf');
-      rpsIcon(ctx, last.b, L.w * 0.68, midY, 52, '#d8cbb4');
-      ctx.fillStyle = '#c4a06a'; ctx.font = '16px sans-serif';
+      rpsIcon(ctx, last.a, L.w * 0.32, midY, 52, '#f4f7ff');
+      rpsIcon(ctx, last.b, L.w * 0.68, midY, 52, '#ffffff');
+      ctx.fillStyle = MGC.acc; ctx.font = '16px sans-serif';
       ctx.fillText(T('bgYou'), L.w * 0.32, midY + 48);
       ctx.fillText(T('bgOpp'), L.w * 0.68, midY + 48);
       const a = last.a, b = last.b;
       const beat = { R: 'S', S: 'P', P: 'R' };
       const res = a === b ? T('bgRoundTie') : (beat[a] === b ? T('bgRoundWin') : T('bgRoundLose'));
-      ctx.fillStyle = a === b ? '#d8cbb4' : (beat[a] === b ? '#8ed07a' : '#d06050');
+      ctx.fillStyle = a === b ? '#ffffff' : (beat[a] === b ? '#8ed07a' : '#d06050');
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText(res, L.w / 2, midY + 70);
     } else {
-      ctx.fillStyle = '#d8cbb4'; ctx.font = '15px sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.font = '15px sans-serif';
       ctx.fillText(T('bg_rps_r'), L.w / 2, midY);
     }
     const bw = Math.min(120, L.w / 3 - 12), bh = Math.max(64, Math.min(88, L.h * 0.22));
@@ -596,10 +596,10 @@ MG.register('bg_rps', {
     for (let i = 0; i < 3; i++) {
       const x = x0 + i * (bw + 10);
       mgRound(ctx, x, y, bw, bh, 8);
-      ctx.fillStyle = '#3a2c1c'; ctx.fill();
-      ctx.strokeStyle = '#c4a06a'; ctx.lineWidth = 2; ctx.stroke();
-      rpsIcon(ctx, ids[i], x + bw / 2, y + bh * 0.4, 28, '#f2e6cf');
-      ctx.font = '13px sans-serif'; ctx.fillStyle = '#f2e6cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#211689'; ctx.fill();
+      ctx.strokeStyle = '#5a85e7'; ctx.lineWidth = 2; ctx.stroke();
+      rpsIcon(ctx, ids[i], x + bw / 2, y + bh * 0.4, 28, '#f4f7ff');
+      ctx.font = '13px sans-serif'; ctx.fillStyle = '#f4f7ff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(labs[i], x + bw / 2, y + bh * 0.8);
     }
   },
@@ -626,12 +626,12 @@ const DCOL = { s: '#141414', h: '#c41e3a', d: '#c41e3a', c: '#141414' };
 function dCardLab(c) { return (c.slice(0, -1)) + DSUIT[c.slice(-1)]; }
 function dDrawCard(ctx, x, y, w, h, c, up) {
   mgRound(ctx, x, y, w, h, 6);
-  ctx.fillStyle = up ? '#f7f3ea' : '#2e4a30';
+  ctx.fillStyle = up ? '#ecf1fd' : '#2e4a30';
   ctx.fill();
-  ctx.strokeStyle = '#1a1410'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = '#1b1267'; ctx.lineWidth = 1.6; ctx.stroke();
   if (!up) {
     // back pattern
-    ctx.fillStyle = 'rgba(232, 220, 180, 0.18)';
+    ctx.fillStyle = 'rgba(173,196,248, 0.18)';
     for (let i = 0; i < 4; i++) ctx.fillRect(x + 5, y + 6 + i * (h / 4.2), w - 10, 3);
     return;
   }
@@ -667,7 +667,7 @@ MG.register('bg_durak', {
     const ch = cw * 1.4;
     const mid = short ? L.h * 0.36 : L.h * 0.38;
     // opponent
-    ctx.fillStyle = '#d8cbb4'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#ffffff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(T('bgOpp') + ' — ' + g.hands[1].length + '   ·   ' + bgTurnLabel(st), L.w / 2, 22);
     const ocw = Math.min(40, L.w / Math.max(8, g.hands[1].length + 2));
     const ox0 = (L.w - g.hands[1].length * (ocw + 4)) / 2;
@@ -702,7 +702,7 @@ MG.register('bg_durak', {
     const tx0 = Math.max(deckX + dw + 28, (L.w - span) / 2);
     g.table.forEach((p, i) => {
       const x = tx0 + i * (tcw + 22), y = mid - tch * 0.2;
-      ctx.fillStyle = 'rgba(20,14,8,0.35)';
+      ctx.fillStyle = 'rgba(22,13,96,0.35)';
       mgRound(ctx, x - 6, y - 8, tcw + 28, tch + 28, 8); ctx.fill();
       dDrawCard(ctx, x, y, tcw, tch, p.a, 1);
       if (p.d) dDrawCard(ctx, x + 14, y + 16, tcw, tch, p.d, 1);
@@ -724,9 +724,9 @@ MG.register('bg_durak', {
       acts.forEach((a, i) => {
         const x = ax0 + i * (bw + 10);
         mgRound(ctx, x, ay, bw, bh, 8);
-        ctx.fillStyle = '#4a3420'; ctx.fill();
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#e8b45a'; ctx.font = 'bold 16px sans-serif';
+        ctx.fillStyle = '#241799'; ctx.fill();
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = MGC.acc; ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(a.lab, x + bw / 2, ay + bh / 2);
         st.acts.push({ x, y: ay, w: bw, h: bh, t: a.t });
@@ -808,9 +808,9 @@ MG.register('bg_nardy', {
     st.colW = colW; st.rowH = rowH; st.x0 = x0; st.y0 = y0;
 
     // wood board
-    ctx.fillStyle = '#5a3a22'; ctx.fillRect(x0 - 6, y0 - 6, boardW + 12, boardH + 12);
-    ctx.fillStyle = '#3a2414'; ctx.fillRect(x0, y0, boardW, boardH);
-    ctx.fillStyle = '#2a1a10'; ctx.fillRect(x0 + 6 * colW, y0, bar, boardH);
+    ctx.fillStyle = '#2517a8'; ctx.fillRect(x0 - 6, y0 - 6, boardW + 12, boardH + 12);
+    ctx.fillStyle = '#1d1187'; ctx.fillRect(x0, y0, boardW, boardH);
+    ctx.fillStyle = '#1a1077'; ctx.fillRect(x0 + 6 * colW, y0, bar, boardH);
 
     const legal = (!st.logic.needRoll && st.logic.turn === 0) ? BGLogic.legal(st.logic).filter(m => m.t === 'step') : [];
     const canFrom = {}, canTo = {};
@@ -827,20 +827,20 @@ MG.register('bg_nardy', {
       if (g.top) { ctx.moveTo(g.x + 1, g.y); ctx.lineTo(g.x + w / 2, g.y + rowH - 6); ctx.lineTo(g.x + w, g.y); }
       else { ctx.moveTo(g.x + 1, g.y + rowH); ctx.lineTo(g.x + w / 2, g.y + 6); ctx.lineTo(g.x + w, g.y + rowH); }
       ctx.closePath();
-      ctx.fillStyle = (idx % 2) ? '#8a5a32' : '#d4b078';
+      ctx.fillStyle = (idx % 2) ? '#1d36d8' : '#7397ed';
       ctx.fill();
       const nP0 = idx + 1;
       if (canTo[nP0]) {
         ctx.fillStyle = 'rgba(232,180,90,0.55)';
         ctx.fill();
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 3; ctx.stroke();
       } else if (canFrom[nP0] && !st.sel) {
         ctx.fillStyle = 'rgba(232,180,90,0.28)';
         ctx.fill();
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2.5; ctx.stroke();
       }
       if (st.sel === nP0) {
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 2.5;
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 2.5;
         ctx.stroke();
       }
     }
@@ -861,12 +861,12 @@ MG.register('bg_nardy', {
         const cx = Math.max(xMin, Math.min(xMax, g.x + colW / 2 + fan));
         const cy = Math.max(yMin, Math.min(yMax, g.top ? (g.y + along) : (g.y + rowH - along)));
         ctx.beginPath(); ctx.arc(cx, cy, chkR, 0, Math.PI * 2);
-        ctx.fillStyle = p === 0 ? '#f2e6cf' : '#1e1814';
+        ctx.fillStyle = p === 0 ? '#f4f7ff' : '#1d146c';
         ctx.fill();
-        ctx.strokeStyle = p === 0 ? '#3a2a18' : '#e0d0b0';
+        ctx.strokeStyle = p === 0 ? '#1f1388' : '#a2bcf7';
         ctx.lineWidth = 1.6; ctx.stroke();
         if (k === show - 1 && n > 5) {
-          ctx.fillStyle = p === 0 ? '#3a2a18' : '#f2e6cf';
+          ctx.fillStyle = p === 0 ? '#1f1388' : '#f4f7ff';
           ctx.font = 'bold ' + Math.max(10, Math.floor(chkR * 0.95)) + 'px sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(String(n), cx, cy);
@@ -880,7 +880,7 @@ MG.register('bg_nardy', {
     }
 
     // Off counts
-    ctx.fillStyle = '#e8b45a'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = MGC.acc; ctx.font = '11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(T('bgYou') + ' ' + st.logic.off[0], x0 + boardW * 0.25, y0 - 4);
     ctx.fillText(T('bgOpp') + ' ' + st.logic.off[1], x0 + boardW * 0.75, y0 - 4);
     ctx.fillText(bgTurnLabel(st), x0 + boardW / 2, y0 - 4);
@@ -916,8 +916,8 @@ MG.register('bg_nardy', {
       if (val) drawDie(ctx, dx, dy, ds, val, lit);
       else {
         mgRound(ctx, dx, dy, ds, ds, 4);
-        ctx.fillStyle = '#5a4a3a'; ctx.fill();
-        ctx.strokeStyle = '#2a1c10'; ctx.stroke();
+        ctx.fillStyle = '#3021b3'; ctx.fill();
+        ctx.strokeStyle = '#1a1077'; ctx.stroke();
       }
       dy += gap;
     }
@@ -955,12 +955,12 @@ function dmTile(ctx, x, y, w, h, tile, rot) {
   // draw in unrotated local? we already rotated so use w,h as horizontal tile
   const W = rot ? h : w, H = rot ? w : h;
   mgRound(ctx, -W / 2, -H / 2, W, H, 4);
-  ctx.fillStyle = '#f2ece0'; ctx.fill();
-  ctx.strokeStyle = '#2a1c10'; ctx.stroke();
+  const tg = ctx.createLinearGradient(0, -H / 2, 0, H / 2); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#cdd7ff'); ctx.fillStyle = tg; ctx.fill();
+  ctx.strokeStyle = '#1a1c80'; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, -H / 2 + 3); ctx.lineTo(0, H / 2 - 3); ctx.stroke();
   const pip = (px, py) => { ctx.beginPath(); ctx.arc(px, py, Math.max(2, W * 0.06), 0, Math.PI * 2); ctx.fill(); };
   const drawPips = (val, ox) => {
-    ctx.fillStyle = '#1a1410';
+    ctx.fillStyle = ['#aab3d8', '#ff3d5a', '#ff8a1f', '#14b87a', '#1f7af0', '#8a3de8', '#f032b0'][val] || '#1b1267';
     const spots = {
       0: [], 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]],
       4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]],
@@ -1004,7 +1004,7 @@ MG.register('bg_domino', {
       if (i === n - 1) st.ends.R = { x, y, w: tileW, h: tileH };
       x += tileW + gap;
     });
-    ctx.fillStyle = '#d8cbb4'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(T('bgOpp') + ' ×' + g.hands[1].length + '   ·   ' + g.bone.length + '   ·   ' + bgTurnLabel(st), L.w / 2, 22);
     // hand
     const hand = g.hands[0], hw = Math.min(70, (L.w - 20) / Math.max(7, hand.length));
@@ -1019,7 +1019,7 @@ MG.register('bg_domino', {
         ctx.fillStyle = 'rgba(232,180,90,0.3)'; ctx.fillRect(x - 3, hy - 4, hw + 6, hh + 8);
       }
       if (st.sel && st.sel[0] === t[0] && st.sel[1] === t[1]) {
-        ctx.strokeStyle = '#e8b45a'; ctx.lineWidth = 3; ctx.strokeRect(x - 3, hy - 4, hw + 6, hh + 8);
+        ctx.strokeStyle = MGC.acc; ctx.lineWidth = 3; ctx.strokeRect(x - 3, hy - 4, hw + 6, hh + 8);
       }
       dmTile(ctx, x, hy, hw, hh, t, 0);
     });
@@ -1032,8 +1032,8 @@ MG.register('bg_domino', {
       const lab2 = extra.t === 'draw' ? '+' + g.bone.length : T('bgPass');
       const bx = L.w - 88, by = hy - 52;
       mgRound(ctx, bx, by, 72, 40, 6);
-      ctx.fillStyle = '#3a2c1c'; ctx.fill(); ctx.strokeStyle = '#c4a06a'; ctx.stroke();
-      ctx.fillStyle = '#e8b45a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#211689'; ctx.fill(); ctx.strokeStyle = '#5a85e7'; ctx.stroke();
+      ctx.fillStyle = MGC.acc; ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(lab2, bx + 36, by + 20);
       st.act = { x: bx, y: by, w: 72, h: 40, mv: extra };
     }
