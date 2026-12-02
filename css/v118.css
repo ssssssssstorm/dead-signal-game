@@ -1,0 +1,14 @@
+/* ===== v1.18: build mode bar, stats panel, minigame help, mobile layout ===== */
+#buildbar{position:fixed;left:50%;transform:translateX(-50%);top:4em;z-index:30;display:none;flex-direction:column;align-items:center;gap:.35em;
+  padding:.45em .6em .5em;border-radius:.4em;background:linear-gradient(180deg,rgba(255,255,240,.06),rgba(0,0,0,.35)),var(--tx-canvas),var(--olive-d);border:1px solid #0f100a;box-shadow:0 .3em .9em rgba(0,0,0,.5);pointer-events:auto;max-width:calc(100vw - 1em)}
+#buildbar.show{display:flex}
+#buildbar .bm-top{display:flex;gap:.6em;align-items:baseline;font-size:.86em;white-space:nowrap}
+#buildbar .bm-top b{font-family:Oswald,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#f0e6c8}
+#buildbar #bm-lab{color:#8fe08f}#buildbar #bm-lab.bad{color:#ff8a70}
+#buildbar .bm-btns{display:flex;gap:.4em}
+#buildbar .btn{display:flex;align-items:center;gap:.35em;min-height:2.6em;padding:.3em .8em}
+#buildbar .btn .ic{font-size:1.25em;line-height:1}
+#buildbar .btn.dis{filter:grayscale(.8) brightness(.75)}
+#buildbar .bm-hint{font-size:.7em;color:#c8c0a8;opacity:.85;white-space:nowrap}
+body.touch #buildbar .bm-hint{display:none}
+body.building #hud-left,body.building #hud .tools,body.building #hud .adbtns,body.building #compass,body.building #toasts{visibility:hidden}

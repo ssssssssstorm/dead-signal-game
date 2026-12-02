@@ -525,6 +525,7 @@ function packPlaceBuild(id) {
 }
 function packBuildAt(x, y) {
   for (const b of (G.base && G.base.builds) || []) {
+    if (typeof buildRect === 'function') { const r = buildRect(b); if (x > r.x0 - 2 && x < r.x1 + 2 && y > r.y0 - 2 && y < r.y1 + 2) return b; continue; }
     const w = b.k === 'barricade' ? 16 : 12, h = 10;
     if (Math.abs(x - b.x) < w && Math.abs(y - b.y) < h) return b;
   }
@@ -544,7 +545,7 @@ function packRepair() {
   solidAt = function (x, y) {
     if (_s(x, y)) return true;
     if (G.scene !== WORLD) return false;
-    for (const b of (G.base && G.base.builds) || []) if (b.k === 'barricade' && Math.abs(x - b.x) < 14 && Math.abs(y - b.y) < 8) return true;
+    for (const b of (G.base && G.base.builds) || []) if (b.k === 'barricade' && (typeof buildSolidAt === 'function' ? buildSolidAt(b, x, y) : Math.abs(x - b.x) < 14 && Math.abs(y - b.y) < 8)) return true;
     return false;
   };
 })();
@@ -619,7 +620,7 @@ function packTurretTick(dt) {
 function packDrawBuilds(ctx) {
   if (G.scene !== WORLD) return;
   for (const b of (G.base && G.base.builds) || []) {
-    if (b.k === 'barricade') packSprBarricade(ctx, b.x, b.y);
+    if (b.k === 'barricade') { if (b.rot && typeof drawBuildSprite === 'function') drawBuildSprite(ctx, 'barricade', b.x, b.y, 1, b); else packSprBarricade(ctx, b.x, b.y); }
     else if (b.k === 'turret') packSprTurret(ctx, b.x, b.y);
     else if (b.k === 'bed') packSprBed(ctx, b.x, b.y, b);
     else if (b.k === 'chest') drawSpr(ctx, ENV.chest, b.x, b.y);
