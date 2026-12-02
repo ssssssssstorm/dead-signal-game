@@ -97,6 +97,6 @@
   }
   const ANIM = { idle: 4, walk: 6, attack: 4 };
   HD.drawers.leshy = (k) => HD.bake(k, { W: 110, H: 96, ax: 55, ay: 86 }, ANIM, (X, a, f, d) => d === 'side' ? leshySide(X, a, f) : leshyFB(X, a, f, d === 'up'));
-  HD.EYES.leshy = { col: '#c8ff5a', down: [[-2.6, -46], [2.6, -46]], side: [[6.4, -46.2]], r: 4 };
+  HD.EYES.leshy = { col: '#d8ff60', down: [[-2.6, -46], [2.6, -46]], side: [[6.4, -46.2]], r: 4.4, k: 1.1, halo: 1.6 };
   CHARS.leshy.top = 80;
 })();

@@ -99,8 +99,10 @@ const HD = {};
       for (const e of G.ents) {
         const E = HD.EYES[e.key]; if (!E || e.dead || e.down || !vis(e.x, e.y)) continue;
         const pts = e.dir === 'side' ? E.side : e.dir === 'down' ? E.down : null; if (!pts) continue;
-        const fl = e.flip ? -1 : 1, r = E.r || 4, k = Math.min(1, 0.65 * nk);
-        gx.globalAlpha = k; for (const q of pts) gx.drawImage(lightSpr(E.col, -1), e.x + q[0] * fl - r, e.y + q[1] - r, r * 2, r * 2); gx.globalAlpha = 1;
+        const fl = e.dir === 'side' && e.flip ? -1 : 1, r = E.r || 4, k = Math.min(1, 0.65 * nk * (E.k || 1));
+        gx.globalAlpha = k; for (const q of pts) gx.drawImage(lightSpr(E.col, -1), e.x + q[0] * fl - r, e.y + q[1] - r, r * 2, r * 2);
+        if (E.halo) { const R = r * E.halo; gx.globalAlpha = k * 0.45; for (const q of pts) gx.drawImage(lightSpr(E.col, -1), e.x + q[0] * fl - R, e.y + q[1] - R, R * 2, R * 2); }
+        gx.globalAlpha = 1;
       }
     };
   })();
@@ -109,5 +111,15 @@ const HD = {};
   (function wrapBakeHD() {
     const prev = bakeChar;
     bakeChar = function (key) { const d = HD.drawers[key]; if (d) return d(key); return prev(key); };
+  })();
+  // HD front/back views are drawn for their own facing, so they must never be mirrored:
+  // the renderer applies e.flip to every direction for non-humanoids (a car turned left kept driving up/down mirrored)
+  (function wrapNoFlipFB() {
+    if (typeof drawEnt !== 'function') return;
+    const _d = drawEnt;
+    drawEnt = function (ctx, e) {
+      if (e && e.flip && e.dir !== 'side' && HD.drawers[e.key]) { e.flip = false; try { _d(ctx, e); } finally { e.flip = true; } return; }
+      _d(ctx, e);
+    };
   })();
 })();
