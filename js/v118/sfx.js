@@ -6,12 +6,22 @@ const GUNSFX = {
   sets: { pistol: ['pistol_a', 'pistol_b'], rifle: ['rifle_a', 'rifle_b'], heavy: ['heavy_a', 'heavy_b'], turret: ['turret'], enemy: ['enemy_a', 'enemy_b'] },
   vol: { pistol: 0.85, rifle: 0.8, heavy: 0.95, turret: 0.55, enemy: 0.6 },
   buf: {}, state: 0, cur: null, live: 0, last: {},
+  // Ogg Vorbis where the browser says it can play it, MP3 duplicates for old iPhones/Safari; if one fails the other is tried
+  fmt() {
+    if (this._fmt) return this._fmt; let ogg = false;
+    try { const a = document.createElement('audio'), r = a.canPlayType && a.canPlayType('audio/ogg; codecs="vorbis"'); ogg = r === 'probably' || r === 'maybe'; } catch (e) {}
+    return (this._fmt = ogg ? 'ogg' : 'mp3');
+  },
+  fetchBuf(ac, n, ext) {
+    return fetch('sfx/guns/' + n + '.' + ext).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
+      .then(ab => new Promise((ok, no) => { const p = ac.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }));
+  },
   load(ac) {
     if (this.state || !ac || typeof fetch !== 'function') return; this.state = 1;
-    const names = [...new Set(Object.values(this.sets).flat())];
-    Promise.all(names.map(n => fetch('sfx/guns/' + n + '.ogg').then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })
-      .then(ab => new Promise((ok, no) => { const p = ac.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }))
-      .then(b => { this.buf[n] = b; }).catch(() => {})))
+    const names = [], seen = {}; Object.keys(this.sets).forEach(k => this.sets[k].forEach(n => { if (!seen[n]) { seen[n] = 1; names.push(n); } }));
+    const a = this.fmt(), b = a === 'ogg' ? 'mp3' : 'ogg';
+    Promise.all(names.map(n => this.fetchBuf(ac, n, a).catch(() => this.fetchBuf(ac, n, b))
+      .then(buf => { this.buf[n] = buf; }).catch(() => {})))
       .then(() => { this.state = 2; });
   },
   kindOf(o) {
