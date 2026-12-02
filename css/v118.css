@@ -35,3 +35,53 @@ body.short:not(.portrait) #mg{grid-template-columns:minmax(168px,26%) minmax(0,1
   #mg .mg-acts .mg-qbtn{flex:0 0 auto;min-width:38px}
 }
 body.short:not(.portrait) #mg-note{left:10px;transform:none;max-width:calc(26% - 14px);min-width:150px;bottom:10px;font-size:.78em}
+
+/* v1.18 stats window */
+#statsp.panel.st118{width:min(36em,96vw);max-height:min(42em,92vh);background:var(--tx-paper),var(--paper);color:var(--paper-ink)}
+#statsp.st118 .ph{color:var(--paper-ink)}
+#statsp .stpts{margin-left:auto;margin-right:.6em;font:700 .9em var(--stamp);color:#6a5a40;background:#e8d9a8;padding:.1em .45em;transform:rotate(-2deg);box-shadow:0 1px 0 #0002;white-space:nowrap}
+#statsp .stpts.on{color:#fff;background:#b8401c;animation:stpulse 1.4s ease-in-out infinite}
+@keyframes stpulse{50%{box-shadow:0 0 0 .25em rgba(184,64,28,.25)}}
+#statsp .pbody{margin:0 .7em .7em;padding:.4em .6em .6em;overflow:auto;color:var(--paper-ink);text-shadow:none;flex:1;min-height:0}
+.strank{display:flex;align-items:center;gap:.7em;padding:.45em .55em;background:rgba(255,248,230,.5);border:1px solid rgba(40,24,8,.2)}
+.stbadge{position:relative;flex:0 0 auto;width:3em;height:3em;display:grid;place-items:center;color:#c48a1a}
+.stbadge svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 0 #0004)}
+.stbadge b{position:relative;font:700 1.05em var(--stamp);color:#2a1808;text-shadow:0 0 3px #f8e8b0}
+.stxp{flex:1;min-width:0}
+.stxpl{display:flex;justify-content:space-between;font:700 .85em var(--stamp);letter-spacing:.05em;gap:.5em}
+.stxpb{height:.7em;margin:.2em 0;background:#3a2c1c;border:1px solid #2a1c10;border-radius:.4em;overflow:hidden}
+.stxpb i{display:block;height:100%;background:linear-gradient(90deg,#c48a1a,#f0c850);box-shadow:inset 0 1px 0 #fff6}
+.stxp small{font:italic .8em var(--hand);color:#5a4030}
+.sthint{margin:.5em 0 .4em;font:italic .92em var(--hand);color:#5a4030}
+.sthint.on{color:#9a3412;font-weight:700}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:.45em}
+.stcard{display:flex;align-items:center;gap:.5em;padding:.45em .5em;background:rgba(255,248,230,.5);border:1px solid rgba(40,24,8,.18);border-left:.3em solid var(--c);box-shadow:0 1px 0 rgba(255,255,255,.35) inset;min-width:0;transition:transform .15s}
+.stcard.can{outline:1px solid rgba(180,80,20,.3)}
+.stcard.pop{transform:scale(1.03);background:rgba(255,236,190,.8)}
+.stico{flex:0 0 auto;width:2.3em;height:2.3em;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:0 0 0 2px #2a1c10,inset 0 -3px 0 #0003}
+.stico svg{width:1.35em;height:1.35em}
+.stbody{flex:1;min-width:0}
+.sttop{display:flex;align-items:baseline;justify-content:space-between;gap:.4em}
+.sttop b{font:700 .92em var(--stamp);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stlv{font:700 .85em var(--stamp);color:var(--c)}
+.stdesc{display:block;font-size:.76em;line-height:1.25;color:#4a3a2a;margin:.1em 0 .25em}
+.stseg{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin-bottom:.25em}
+.stseg i{height:.45em;background:rgba(40,24,8,.16);border-radius:1px}
+.stseg i.f{background:var(--c);box-shadow:inset 0 1px 0 #fff5}
+.stseg i.nx{background:transparent;outline:1px dashed var(--c);animation:stpulse 1.4s infinite}
+.stval{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .4em;font-size:.8em}
+.stval .arr{color:#9a3412;font-weight:700}
+.stval .aft{font-weight:700;color:#2f6a1c}
+.stval .stper{margin-left:auto;color:#6a5a40;font-size:.92em}
+.stbtn{flex:0 0 auto;min-width:2.6em;min-height:2.6em;font-size:1.2em;font-weight:700;padding:0}
+.stbtn[disabled]{opacity:.45}
+.stfoot{margin-top:.45em;text-align:right;font:italic .85em var(--hand);color:#5a4030}
+body.portrait #statsp.st118,body.narrow #statsp.st118{width:min(36em,var(--panel-max-w,96vw))}
+@media (max-width:560px){.stgrid{grid-template-columns:1fr}}
+body.short #statsp.panel.st118{max-height:96vh;width:min(46em,98vw)}
+body.short .stdesc{display:none}
+body.short .stcard{padding:.3em .45em}
+body.short .strank{padding:.25em .5em}
+body.short .sthint{margin:.3em 0}
+#statsp .stpts .sm{display:none}
+@media (max-width:400px){#statsp .stpts .lg{display:none}#statsp .stpts .sm{display:inline}}
