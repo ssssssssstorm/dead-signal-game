@@ -64,14 +64,20 @@ const HD = {};
   HD.ao = (X, x, y, rx, a = 0.32) => { const g = X.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(10,8,6,${a})`); g.addColorStop(1, 'rgba(10,8,6,0)'); X.fillStyle = g; X.beginPath(); X.ellipse(x, y, rx, rx * 0.38, 0, 0, TAU); X.fill(); };
   // ---------- lazy trimmed sprites ----------
   // frame object with enumerable getters (renderer's Object.assign copies work), painted on first use and trimmed to content
+  HD.RIM = 0.45; // in sprite units
   HD.lazy = (W, H, ax, ay, draw) => {
     let st = null; const s = {};
     const ensure = () => {
       if (st) return st; const K = SB; const [cv, x] = mkCanvas(W * K, H * K); x.scale(K, K); x.translate(ax, ay); draw(x);
       const w = cv.width, h = cv.height, d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
       for (let yy = 0; yy < h; yy++) { const row = yy * w * 4; for (let i = 0; i < w; i++) if (d[row + i * 4 + 3] > 6) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } }
-      if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 1; } x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
-      const [c2, x2] = mkCanvas(x1 - x0 + 1, y1 - y0 + 1); x2.drawImage(cv, -x0, -y0);
+      if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 1; } const pd = 2 + Math.ceil((HD.RIM || 0) * K); x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(w - 1, x1 + pd); y1 = Math.min(h - 1, y1 + pd);
+      const [c2, x2] = mkCanvas(x1 - x0 + 1, y1 - y0 + 1);
+      // silhouette rim: a dark ring just outside the shape so creatures stay readable at phone zoom against grass/snow/night
+      if (HD.RIM > 0) { const r = HD.RIM * K, [c3, x3] = mkCanvas(c2.width, c2.height);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; x3.drawImage(cv, -x0 + Math.cos(a) * r, -y0 + Math.sin(a) * r); }
+        x3.globalCompositeOperation = 'source-in'; x3.fillStyle = 'rgba(18,13,10,0.9)'; x3.fillRect(0, 0, c3.width, c3.height); x2.drawImage(c3, 0, 0); }
+      x2.drawImage(cv, -x0, -y0);
       st = { c: c2, w: c2.width / K, h: c2.height / K, ax: ax - x0 / K, ay: ay - y0 / K }; return st;
     };
     for (const k of ['c', 'w', 'h', 'ax', 'ay']) Object.defineProperty(s, k, { get() { return ensure()[k]; }, enumerable: true, configurable: true });
