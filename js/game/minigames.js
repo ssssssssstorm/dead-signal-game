@@ -16,34 +16,28 @@ function offerCave(it) {
     { t: T('no'), f: () => {} }
   ], (G.player && G.player.key) || 'player');
 }
-function drawCaveBoards(ctx) {
-  if (G.scene !== WORLD || !CH || !CH.map) return;
-  for (const c of CH.map.values()) {
-    if (!c.inter) continue;
-    for (const it of c.inter) {
-      if (it.k !== 'cave' || !it.s || caveOpen(it.s.id)) continue;
-      const x = it.s.x, y = it.s.y;
-      ctx.save();
-      ctx.translate(x, y);
-      const boards = [[-20, -6, 40, 6, 0.08], [-18, -16, 36, 6, -0.07], [-20, -26, 40, 6, 0.05], [-16, -36, 32, 5.5, -0.1]];
-      for (const [bx, by, bw, bh, rot] of boards) {
-        ctx.save();
-        ctx.translate(bx + bw / 2, by + bh / 2);
-        ctx.rotate(rot);
-        D.rr(ctx, -bw / 2, -bh / 2, bw, bh, 0.8, '#6a4a28', '#2a1a10', 0.95);
-        D.line(ctx, [[-bw / 2 + 3, -1], [bw / 2 - 3, 1]], 'rgba(255,220,170,0.22)', 0.6);
-        ctx.restore();
-      }
-      for (const [nx, ny] of [[-16, -6], [16, -6], [-14, -16], [14, -16], [-16, -26], [14, -36], [0, -16]]) {
-        D.ell(ctx, nx, ny, 1.15, 1.15, '#c8a050', '#3a2a10', 0.5);
-      }
-      D.rr(ctx, -6, -24, 12, 10, 1.2, '#4a4a46', '#1a1a16', 0.9);
-      D.ell(ctx, 0, -26, 3.2, 3.4, 'rgba(0,0,0,0)', '#d0b050', 1.4);
-      D.ell(ctx, 0, -22, 1.1, 1.1, '#d0b050', null);
-      ctx.restore();
-    }
+// the planks across a closed cave mouth: drawn in the depth-sorted pass (see render.js) so NPCs, pets and the player in front of the cave are never covered by them
+function drawCaveBoard(ctx, s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  const boards = [[-20, -6, 40, 6, 0.08], [-18, -16, 36, 6, -0.07], [-20, -26, 40, 6, 0.05], [-16, -36, 32, 5.5, -0.1]];
+  for (const [bx, by, bw, bh, rot] of boards) {
+    ctx.save();
+    ctx.translate(bx + bw / 2, by + bh / 2);
+    ctx.rotate(rot);
+    D.rr(ctx, -bw / 2, -bh / 2, bw, bh, 0.8, '#6a4a28', '#2a1a10', 0.95);
+    D.line(ctx, [[-bw / 2 + 3, -1], [bw / 2 - 3, 1]], 'rgba(255,220,170,0.22)', 0.6);
+    ctx.restore();
   }
+  for (const [nx, ny] of [[-16, -6], [16, -6], [-14, -16], [14, -16], [-16, -26], [14, -36], [0, -16]]) {
+    D.ell(ctx, nx, ny, 1.15, 1.15, '#c8a050', '#3a2a10', 0.5);
+  }
+  D.rr(ctx, -6, -24, 12, 10, 1.2, '#4a4a46', '#1a1a16', 0.9);
+  D.ell(ctx, 0, -26, 3.2, 3.4, 'rgba(0,0,0,0)', '#d0b050', 1.4);
+  D.ell(ctx, 0, -22, 1.1, 1.1, '#d0b050', null);
+  ctx.restore();
 }
+function drawCaveBoards() { /* boards are queued into the depth-sorted list by render() */ }
 
 const MG = {
   kinds: {},

@@ -51,6 +51,12 @@ function buildHouse(b) {
       put(ENV.ammoBox, W - 30, H - 50, { fw: 16, fh: 8 }); put(ENV.debris, M - 50, H / 2 + 20, { fw: 26, fh: 6 }); chestAt(36, H - 26, 'human', 4); break;
     case 'ruin': default: decal(ENV.stain, M - 30, H / 2 + 10); decal(ENV.stain, W - 70, H - 50); decal(ENV.cobweb, 10, BW); put(ENV.tableBroken, M + 20, Y2, { fw: 28, fh: 10 }); put(ENV.debris, 50, H / 2, { fw: 26, fh: 6 }); put(ENV.debris, W - 50, H / 2 + 30, { fw: 26, fh: 6 }); put(ENV.bed, 30, BW + 44, { fw: 22, fh: 32 }); lootShelf(W - 46, 'house', 1); chestAt(36, H - 26, 'house', 2); break;
   }
+  // every house has a working bed (the home cabin already has its own): reuse a bed/cot that the layout placed, else find a free wall/corner spot for one
+  if (!S.inter.some(i => i.k === 'sleep')) {
+    let bedO = S.objs.find(o => o.spr === ENV.bed) || S.objs.find(o => o.spr === ENV.cot);
+    if (!bedO) for (const [bx, by] of [[30, BW + 44], [W - 30, BW + 44], [W - 30, H - 50], [30, H - 100], [W - 30, H - 100], [30, H - 64], [W - 62, BW + 44], [62, BW + 44], [W / 2 - 60, BW + 44]]) { bedO = put(ENV.bed, bx, by, { fw: 22, fh: 32 }); if (bedO) break; }
+    if (bedO) S.inter.push({ k: 'sleep', x: bedO.x + 3, y: bedO.y + 14, lab: 'sleepA' });
+  }
   if (theme !== 'base') for (let k = 0; k < r.int(0, 2); k++) { const x = r.range(60, W - 70), y = r.range(BW + 30, H - 40); if (sceneSolidAt(S, x, y)) continue; r() < 0.5 ? put(ENV.crate, x, y, { fw: 12, fh: 6 }) : put(ENV.barrel, x, y, { fw: 10, fh: 6 }); }
   S.lights.push({ x: W / 2, y: H / 2, rad: Math.max(W, H) * 0.75, col: theme === 'clinic' ? [235, 235, 225] : [255, 196, 120], k: theme === 'ruin' ? 0.4 : 0.75, lamp: 1 });
   S.windows = [W * 0.28, W * 0.72].map(x => ({ x, y: 18 }));

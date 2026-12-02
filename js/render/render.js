@@ -107,8 +107,10 @@ function render() {
   ctx.fill();
   // ---------- depth-sorted list ----------
   const L = [];
-  for (const o of objs) if (o.k !== 'decal' && !hidden(o)) L.push({ y: o.y, o });
+  // the cave mouth sorts a little behind its base line: whoever stands in front of the entrance (NPC, dog, player) is drawn over the planks, never under them
+  for (const o of objs) if (o.k !== 'decal' && !hidden(o)) L.push({ y: o.spr === ENV.cave ? o.y - 12 : o.y, o });
   for (const t of trees) L.push({ y: t.y, t });
+  if (inWorld && typeof drawCaveBoard === 'function') for (const ch of near) for (const it of ch.inter || []) if (it.k === 'cave' && it.s && vis(it.s.x, it.s.y, 80) && !caveOpen(it.s.id)) L.push({ y: it.s.y - 11, f: (c2) => drawCaveBoard(c2, it.s) });
   for (const e of G.ents) if (vis(e.x, e.y) && e.alpha > 0) L.push({ y: (e.dead || e.down) ? e.y - 30 : e.y, e });
   ambDepth(L, vis);
   L.sort((a, b) => a.y - b.y);
