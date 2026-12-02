@@ -234,6 +234,28 @@
       if (!b || !b.picked) HD.oval(ctx, px, y - 14, 2.4, 1.9, b && b.wet ? '#e04030' : '#5aa038', { lw: 0.6, li: 0.45 });
     }
   }
+
+  // wrecked trader caravan (event prop): same layout as before, shaded, baked once per state
+  function caravan(looted) { return bake(90, 60, 58, 42, (X) => { X.translate(58, 42); ground(X, -28, 26, 6);
+    HD.limb(X, [[-28, -4], [-42, 2], [-50, 10]], [2.2, 2, 1.8], '#6a4a28', { lw: 0.9, li: 0.3 }); HD.limb(X, [[-50, 10], [-56, 16]], [1.4, 0.8], '#4a3018', { lw: 0.7 }); HD.limb(X, [[-50, 10], [-54, 8]], [1.2, 0.6], '#4a3018', { lw: 0.6 });
+    HD.rbox(X, -18, 0.2, 36, 1.8, 0.6, '#2a2018', { lw: 0.5 });
+    const wheel = (wx) => { HD.oval(X, wx, -1, 7.6, 7.6, '#3a3028', { lw: 1, li: 0.3 }); HD.oval(X, wx, -1, 5.6, 5.6, '#6a5640', { lw: 0.7, li: 0.35 }); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; D.line(X, [[wx + Math.cos(a) * 5.2, -1 + Math.sin(a) * 5.2], [wx - Math.cos(a) * 5.2, -1 - Math.sin(a) * 5.2]], '#3a2c1e', 0.7); } HD.oval(X, wx, -1, 1.8, 1.8, IRON, { lw: 0.5, li: 0.5 }); };
+    wheel(16);
+    const bodyC = looted ? '#6a5440' : '#8e6638';
+    HD.rbox(X, -26, -16, 52, 14, 2, bodyC, { lw: 1.15, li: 0.32, dk: 0.4 }); grainV(X, -26, -16, -2, 9, 52, 'rgba(50,30,14,0.3)');
+    HD.rbox(X, -26, -8, 52, 3, 0.5, shade(bodyC, -0.2), { lw: 0.6, li: 0.3 }); for (const x of [-22, 22]) { HD.rbox(X, x - 0.8, -16, 1.6, 10, 0.3, '#3a2818', { lw: 0.4 }); nail(X, x, -13); nail(X, x, -9); }
+    const cv = looted ? '#6e5e4c' : '#d8c8a4';
+    const cover = [[-18, -16], [20, -16], [18, -32], [2, -38], [-14, -30]];
+    HD.blob(X, cover, cv, { lw: 1, li: 0.35, dk: 0.4 });
+    HD.clipTo(X, cover, () => { for (const x of [-10, -1, 8]) HD.curve(X, [[x, -16], [x + 1, -27], [x - 1, -37]], 'rgba(60,40,20,0.35)', 0.8); HD.rbox(X, -8, -27, 5, 4, 0.5, shade(cv, -0.15), { lw: 0.4 }); if (looted) HD.poly(X, [[2, -30], [8, -26], [4, -22]], '#2a2018', { lw: 0.5 }); });
+    HD.blob(X, [[16, -24], [24, -28], [22, -16], [14, -18]], shade(cv, -0.12), { lw: 0.7, li: 0.3 });
+    D.line(X, [[-20, -16], [-20, -8]], '#2a2018', 0.8); HD.glow(X, -20, -6, 6, '#ffd070', looted ? 0.1 : 0.35); HD.rbox(X, -22, -9, 4, 5.4, 0.8, '#e8c060', { lw: 0.55, li: 0.5 }); D.ell(X, -20, -6.6, 0.9, 1.3, '#fff4c0', null);
+    if (!looted) { HD.rbox(X, 8, -12, 10, 7, 1, '#c8a040', { lw: 0.7, li: 0.4 }); D.line(X, [[8, -9], [18, -9]], '#7a5a20', 0.5); HD.rbox(X, -14, -11, 8, 6, 1, '#6a3a22', { lw: 0.7, li: 0.35 }); HD.rbox(X, -8, -10, 6, 5, 1, '#8a6230', { lw: 0.5, li: 0.35 }); }
+    else HD.rbox(X, -6, -12, 9, 5, 1, '#4a3a2c', { lw: 0.6, li: 0.3 });
+    wheel(-16);
+  }); }
+  const CAR = {};
+  if (typeof packSprCaravan === 'function') packSprCaravan = function (ctx, x, y, looted) { const k = looted ? 1 : 0; const s = CAR[k] || (CAR[k] = caravan(!!looted)); drawSpr(ctx, s, x, y); };
   if (typeof packSprBed === 'function') packSprBed = packSprBedHD;
   if (typeof bakeAllEnv === 'function') {
     const prev = bakeAllEnv;
