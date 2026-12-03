@@ -811,7 +811,7 @@ function mgGemSprite(k, ts) {
     const h = MG.el.querySelector('#mg-win-h'), p = MG.el.querySelector('#mg-win-p'), why = f(st, res);
     if (res === 'loss') h.textContent = T('bgLoseH'); else if (res === 'draw') h.textContent = T('bgDrawH');
     const stake = (MG.opt && MG.opt.stake) || 0;
-    p.textContent = why + ' ' + (res === 'win' ? T('finGet') + ' ' + stake * 2 + ' ' + T('bgCoins') + '.' : res === 'loss' ? T('finKeep') : T('finBack'));
+    p.textContent = why + ' ' + bgResultLine(res, stake);
   }
   const _w = MG.onWin.bind(MG), _l = MG.onLose.bind(MG), _d = MG.onDraw.bind(MG);
   MG.onWin = function () { const first = !this._won; _w(); if (first) decorate('win'); };

@@ -216,20 +216,8 @@ function btWinText(st, rw) {
   else if (r.lootId) lootLab = ' · ' + r.lootId;
   return T('btWinPay') + ' ' + r.coins + ' ' + T('bgCoins') + lootLab;
 }
-function btReward(st) {
-  const n = (st.logic && st.logic.nAllies) || 0;
-  const rng = BattleLogic.clone ? null : null;
-  let s = ((st.seed || 1) * 1103515245 + 12345) >>> 0;
-  const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-  const coins = 28 + n * 8 + ((r() * 14) | 0);
-  const roll = r();
-  const rarity = roll < 0.62 ? 0 : roll < 0.86 ? 1 : roll < 0.97 ? 2 : 3;
-  let lootId = null;
-  if (typeof ITEMS !== 'undefined') {
-    const pool = Object.keys(ITEMS).filter(id => ITEMS[id] && ITEMS[id].r === rarity && !ITEMS[id].hidden);
-    if (pool.length) lootId = pool[(r() * pool.length) | 0];
-  }
-  return { coins, lootId, rarity };
+function btReward(st) { // a win always pays 100 coins
+  return { coins: 100, lootId: null, rarity: 0 };
 }
 
 const BattleUI = {
@@ -241,7 +229,15 @@ const BattleUI = {
       UI.toast(T('btCd'), '');
       return;
     }
-    UI.dialog(T('btTitle'), T('btAsk'), [
+    const n = btAlliesFromCards().length;
+    if (n < BattleLogic.MIN_ALLIES) { // be clear about what the fight needs
+      UI.dialog(T('btTitle'), btNeedLine(n), [
+        { t: T('btOk'), f: () => {} },
+        { t: T('btAnyway'), f: () => this.begin(it) }
+      ]);
+      return;
+    }
+    UI.dialog(T('btTitle'), T('btAskRw'), [
       { t: T('yes'), f: () => this.begin(it) },
       { t: T('no'), f: () => {} }
     ]);
@@ -293,6 +289,7 @@ MG.register('battle', {
     const logic = BattleLogic.start({ seed, allies });
     const st = { logic, seed, allies, aiWait: 0.35, hover: null, selHex: null, floaters: [], btns: [], log: [] };
     btLog(st, T('btHint'));
+    if (allies.length < BattleLogic.MIN_ALLIES) btLog(st, btNeedLine(allies.length));
     return st;
   },
   stat(st) {

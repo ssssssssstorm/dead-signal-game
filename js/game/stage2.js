@@ -178,19 +178,19 @@ function placeStage2(c) {
   for (const p of S.petrol) if (inChunk(c, p.x, p.y)) { const id = 'pet' + s2id(p); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'petrol', n: 1, id, age: 1, persistDrop: 1 });  clearGround(p.x, p.y, 18, 14, c); }
   for (const p of S.saddles) if (inChunk(c, p.x, p.y)) { const id = 'sad' + s2id(p); if (!taken(id)) c.spawns.push({ key: null, x: p.x, y: p.y, kind: 'drop', item: 'saddle', n: 1, id, age: 1, persistDrop: 1 });  clearGround(p.x, p.y, 18, 14, c); }
   for (const p of S.cards) if (inChunk(c, p.x, p.y) && !(G.cards && G.cards[p.id])) {
-    const o = ENV.cardMark ? prop(ENV.cardMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
+    const o = ENV.cardMark ? prop(ENV.cardMark, p.x, p.y, { shadow: 0, k: 'decal', mark: 1 }) : null;
     c.inter.push({ k: 'card', id: 'card' + p.id, card: p.id, x: p.x, y: p.y, lab: 'pickCard', o });
   }
   for (const p of (S.battles || [])) if (inChunk(c, p.x, p.y)) {
     const bid = 'bt' + p.id;
     const cd = G.battleCd && G.day < G.battleCd[bid];
     const spr = cd ? (ENV.battleMarkOff || ENV.battleMark) : (ENV.battleMark || ENV.cardMark);
-    const o = spr ? prop(spr, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
+    const o = spr ? prop(spr, p.x, p.y, { shadow: 0, k: 'decal', mark: 1 }) : null;
     c.inter.push({ k: 'battle', id: bid, bid, x: p.x, y: p.y, lab: 'btFight', o });
     clearGround(p.x, p.y, 22, 16, c);
   }
   for (const p of S.stamps) if (inChunk(c, p.x, p.y) && !(G.stamps && G.stamps[p.id])) {
-    const o = ENV.stampMark ? prop(ENV.stampMark, p.x, p.y, { shadow: 0, k: 'decal' }) : null;
+    const o = ENV.stampMark ? prop(ENV.stampMark, p.x, p.y, { shadow: 0, k: 'decal', mark: 1 }) : null;
     c.inter.push({ k: 'stamp', id: 'stamp' + p.id, stamp: p.id, x: p.x, y: p.y, lab: 'pickStamp', o });
   }
   for (const p of S.military) if (inChunk(c, p.x, p.y)) {

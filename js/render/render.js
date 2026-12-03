@@ -97,7 +97,7 @@ function render() {
   if (inWorld) { for (const ch of near) { for (const o of ch.objs) if (vis(o.x, o.y, o.tall || (o.k === 'bld' ? 140 : 120))) objs.push(o); for (const t of ch.trees) if (vis(t.x, t.y, 80)) trees.push(t); } }
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
-  for (const o of objs) if (o.k === 'decal') drawSpr(ctx, o.spr, o.x, o.y);
+  for (const o of objs) if (o.k === 'decal' && !o.mark) drawSpr(ctx, o.spr, o.x, o.y);
   ambGround(ctx, vis, chunks); drawTraps(ctx); drawHazards(ctx);
   // ---------- shadows (one batched path) ----------
   ctx.fillStyle = 'rgba(8,10,14,0.32)'; ctx.beginPath();
@@ -108,7 +108,11 @@ function render() {
   // ---------- depth-sorted list ----------
   const L = [];
   // the cave mouth sorts a little behind its base line: whoever stands in front of the entrance (NPC, dog, player) is drawn over the planks, never under them
-  for (const o of objs) if (o.k !== 'decal' && !hidden(o)) L.push({ y: o.spr === ENV.cave ? o.y - 12 : o.y, o });
+  // things lying on the ground (map/stamp/battle marks, dropped items, mushrooms) are never hidden by the grass around them:
+  // a tuft that would overlap one sorts just behind it
+  const lying = []; for (const o of objs) if ((o.mark || o.mush) && !hidden(o)) lying.push(o); for (const e of G.ents) if (e.kind === 'drop' && vis(e.x, e.y)) lying.push(e);
+  const tuftKey = (o) => { if (o.k === 'tuft' && lying.length) for (const g of lying) { const dy = o.y - g.y; if (dy > 0 && dy < 24 && Math.abs(o.x - g.x) < 14) return g.y - 0.5; } return o.y; };
+  for (const o of objs) if ((o.k !== 'decal' || o.mark) && !hidden(o)) L.push({ y: o.spr === ENV.cave ? o.y - 12 : tuftKey(o), o });
   for (const t of trees) L.push({ y: t.y, t });
   if (inWorld && typeof drawCaveBoard === 'function') for (const ch of near) for (const it of ch.inter || []) if (it.k === 'cave' && it.s && vis(it.s.x, it.s.y, 80) && !caveOpen(it.s.id)) L.push({ y: it.s.y - 11, f: (c2) => drawCaveBoard(c2, it.s) });
   for (const e of G.ents) if (vis(e.x, e.y) && e.alpha > 0) L.push({ y: (e.dead || e.down) ? e.y - 30 : e.y, e });

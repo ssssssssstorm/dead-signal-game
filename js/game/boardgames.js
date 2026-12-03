@@ -43,7 +43,7 @@ const BoardUI = {
       b.innerHTML = '<b></b><small></small><span class="mg-stake"></span>';
       b.querySelector('b').textContent = T(id);
       b.querySelector('small').textContent = T(id + '_d');
-      b.querySelector('.mg-stake').textContent = T('bgStake') + ' ' + stake + ' ' + T('bgCoins');
+      b.querySelector('.mg-stake').textContent = bgStakeLine(stake) + ' ' + T('bgCoins');
       b.onclick = () => this.confirm(id, e);
       grid.appendChild(b);
     }
@@ -62,7 +62,7 @@ const BoardUI = {
       return;
     }
     const name = bgNpcName(e);
-    const body = T(id) + '. ' + T('bgStake') + ' ' + stake + ' ' + T('bgCoins') + '.';
+    const body = T(id) + '. ' + bgStakeLine(stake) + ' ' + T('bgCoins') + '.';
     UI.dialog(name, body, [
       { t: T('bgConfirm'), f: () => this.begin(id, e, stake) },
       { t: T('no'), f: () => this.picker(e) }

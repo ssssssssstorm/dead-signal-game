@@ -54,8 +54,11 @@ const BattleLogic = (() => {
   const P_SLOTS = [[0, 3], [0, 1], [0, 5], [1, 2], [1, 4], [1, 0], [1, 6]];
   const E_SLOTS = [[10, 3], [10, 1], [10, 5], [9, 2], [9, 4], [9, 0], [9, 6]];
 
+  // fewer than MIN_ALLIES allies: the enemy host is far beyond a lone group — the fight cannot be won (motive to find the ally cards)
+  const MIN_ALLIES = 4;
   function scaleOf(nAllies) {
     const a = Math.max(0, Math.min(6, nAllies | 0));
+    if (a < MIN_ALLIES) return { hp: 2.4, atk: 1.8 };
     return { hp: 0.46 + a * 0.09, atk: 0.44 + a * 0.09 };
   }
 
@@ -407,7 +410,7 @@ const BattleLogic = (() => {
   }
 
   return {
-    COLS, ROWS, ALLY, HERO, ENEMY, scaleOf,
+    COLS, ROWS, ALLY, HERO, ENEMY, scaleOf, MIN_ALLIES,
     start, legal, apply: applyClean, status, ai, step, play,
     living, current, reach, canAttack, hexDist, neighbors, inGrid, at, byId, dmgOf, clone
   };

@@ -163,6 +163,14 @@ function buildCave(s) {
   S.lights.push({ x: ex * U + U / 2, y: ey * U - 18, rad: 150, col: [210, 225, 255], k: 0.55, cave: 1, exit: 1 });
   // chest at the far end
   let [fx, fy] = P(far);
+  // the farthest cell often hugs the rim of the cave map: pick a deep cell with room around it and away from the map edge instead
+  { const edgeOf = (x, y) => Math.min(x, y, S.w - x, S.h - y);
+    for (const [minEdge, depthK, foot] of [[120, 0.55, 16], [90, 0.45, 14], [64, 0.35, 12]]) {
+      let best = null;
+      for (const c of floor) { if (c[2] < (far[2] || 0) * depthK) continue; const [x, y] = P(c); const e = edgeOf(x, y); if (e < minEdge || !caveFootFree(S, x, y, foot) || sceneSolidAt(S, x, y + 16)) continue;
+        const sc = c[2] + Math.min(e, 220) * 0.18; if (!best || sc > best.sc) best = { x, y, sc }; }
+      if (best) { fx = best.x; fy = best.y; break; }
+    } }
   // keep the chest out of the top-left HUD corner of the room
   if (fx < S.w * 0.28 && fy < S.h * 0.28) {
     const mid = S.mid || { x: S.w / 2, y: S.h / 2 };

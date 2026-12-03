@@ -442,7 +442,7 @@ const MG = {
     if (this.isBoard()) {
       this.settle('win');
       const stake = (this.opt && this.opt.stake) || 0;
-      this.showEnd('win', T('mgWin'), T('bgWinPay') + ' ' + (stake * 2) + ' ' + T('bgCoins'), '★');
+      this.showEnd('win', T('mgWin'), bgResultLine('win', stake), '★');
       return;
     }
     const id = this.caveIt && this.caveIt.s && this.caveIt.s.id;
@@ -455,18 +455,18 @@ const MG = {
     ev && ev('deny');
     if (this.isBattle()) {
       this.settle('loss');
-      this.showEnd('loss', T('btLose'), T('btLosePay'), '×');
+      this.showEnd('loss', T('btLose'), T('btLosePay') + ((this.st && this.st.logic && this.st.logic.nAllies < 4 && typeof btNeedLine === 'function') ? ' ' + btNeedLine(this.st.logic.nAllies) : ''), '×');
       return;
     }
     if (this.isBoard()) this.settle('loss');
-    this.showEnd('loss', T('bgLosePay'), T('bgLosePay'), '×');
+    this.showEnd('loss', T('bgLoseH'), this.isBoard() ? bgResultLine('loss', (this.opt && this.opt.stake) || 0) : T('bgLosePay'), '×');
   },
   onDraw() {
     if (this._won) return;
     this._won = 1;
     ev && ev('click');
     if (this.isBoard()) this.settle('draw');
-    this.showEnd('draw', T('bgDrawPay'), T('bgDrawPay'), '◑');
+    this.showEnd('draw', T('bgDrawH'), this.isBoard() ? bgResultLine('draw', (this.opt && this.opt.stake) || 0) : T('bgDrawPay'), '◑');
   },
   enterCave() {
     const it = this.caveIt;
