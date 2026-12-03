@@ -14,6 +14,7 @@ Object.assign(STR.ru, {
   labBack: 'Ты вернулся на Землю. Портал в лабораторию ждёт тебя здесь.',
   labWake: 'Ты очнулся у портала. Подлечись и возвращайся в лабораторию.',
   npcDied: 'Погиб',
+  bedRest: 'Ты немного отдохнул', bedUsed: 'Ты уже отдыхал здесь сегодня — приходи завтра', bedFull: 'Ты и так полон сил',
 });
 Object.assign(STR.en, {
   zoomIn: 'Zoom in', zoomOut: 'Zoom out',
@@ -30,4 +31,5 @@ Object.assign(STR.en, {
   labBack: 'You are back on Earth. The portal to the lab waits for you here.',
   labWake: 'You woke up by the portal. Patch yourself up and go back to the lab.',
   npcDied: 'Killed',
+  bedRest: 'You rested a little', bedUsed: 'You already rested here today — come back tomorrow', bedFull: 'You are already in good shape',
 });

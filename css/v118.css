@@ -173,7 +173,8 @@ body.touch.short:not(.portrait):not(.narrow) #stats::before,body.touch.short:not
 body.touch.short:not(.portrait):not(.narrow) .hp .bar{width:3em}
 body.touch.short:not(.portrait):not(.narrow) .hp.food .bar{width:2em}
 body.touch.short:not(.portrait):not(.narrow) .hp.stam .bar{width:2.4em}
-body.touch.short:not(.portrait):not(.narrow) .hp .num{display:none}
+body.touch.short:not(.portrait):not(.narrow) .hp .num{display:inline-block;font-size:.8em;min-width:1.7em;text-align:right;line-height:1}
+body.touch.short:not(.portrait):not(.narrow) .hp:not(.food):not(.stam) .bar{width:2.4em}
 body.touch.short:not(.portrait):not(.narrow) #slots{gap:.2em}
 body.touch.short:not(.portrait):not(.narrow) #slots .slot{width:2.7em;height:2.7em;flex:0 1 2.7em;min-width:28px}
 body.touch.short:not(.portrait):not(.narrow) #s-ammowrap.none{display:none}

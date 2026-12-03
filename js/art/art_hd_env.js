@@ -164,8 +164,9 @@
     HD.rbox(X, -15, -22, 30, 12, 1.2, '#94693f', { lw: 1, li: 0.38, dk: 0.3 }); HD.rbox(X, -15, -11, 30, 3, 0.8, '#6a4a2e', { lw: 0.8, li: 0.25 });
     for (let i = 0; i < 3; i++) HD.curve(X, [[-14, -18.6 + i * 3.4], [14, -18.6 + i * 3.4]], 'rgba(60,36,18,0.3)', 0.5);
     HD.rbox(X, -7, -20, 5.4, 4, 1, '#e2dacb', { lw: 0.6, li: 0.4 }); D.ell(X, -4.3, -19.4, 1.6, 0.5, '#7a5a3a', null); // mug
-    HD.oval(X, 6, -16, 2.8, 1.4, '#cfc7b6', { lw: 0.6, li: 0.4 }); HD.rbox(X, 4, -21.6, 2.4, 5, 0.6, '#f2e4b6', { lw: 0.5, li: 0.4 });
-    HD.glow(X, 5.2, -23, 5, '#ffc860', 0.4); D.ell(X, 5.2, -22.8, 0.7, 1.2, '#ffd070', null);
+    HD.oval(X, 6, -19, 3.6, 1.7, '#b9a78a', { lw: 0.6, li: 0.4 }); HD.rbox(X, 4.2, -20.8, 3.6, 2.2, 0.8, '#e8d9b4', { lw: 0.5, li: 0.4 });
+    // v1.18.5: low squat candle with a soft warm glow (the tall cream stick + yellow flame read as a quest "!")
+    HD.glow(X, 6, -21.8, 6.5, '#ff9a3c', 0.34); D.ell(X, 6, -21.8, 1.1, 0.9, '#ff9e48', null);
   }); }
   function stove() { return bake(22, 30, 11, 27, (X) => { X.translate(11, 27); ground(X, -9, 9);
     HD.rbox(X, -2, -28, 4, 9, 0.4, '#2e2a28', { lw: 0.8, li: 0.35 });
