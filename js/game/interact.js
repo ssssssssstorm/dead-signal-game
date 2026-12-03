@@ -32,7 +32,7 @@ function interact() {
       else enterScene(buildCave(it.s), { x: it.x, y: it.y });
       break;
     case 'exit':
-      if (G.scene && G.scene.kind === 'lab' && !(G.alienStory && G.alienStory.portalOut)) { ev && ev('deny'); UI.toast(T('labBtnLock'), ''); break; }
+      if (G.scene && G.scene.kind === 'lab' && typeof leaveAlienLab === 'function') { leaveAlienLab(it); break; }
       exitScene(); break;
     case 'tower': towerInteract(); break;
     case 'sleep': sleepBed(); break;
@@ -65,7 +65,6 @@ function interact() {
     case 'ufo': talkUfo(it.e); break;
     case 'fetch': talkFetch(it.e); break;
     case 'portal': if (typeof enterAlienLab === 'function') enterAlienLab(it); break;
-    case 'labbtn': if (typeof pressLabButton === 'function') pressLabButton(it); break;
     case 'portalOut': if (typeof leaveAlienLab === 'function') leaveAlienLab(it); break;
   }
 }

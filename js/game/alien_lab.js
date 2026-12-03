@@ -199,9 +199,6 @@ function buildAlienLab(state) {
     [150, 320, 90, 0.7], [W - 150, 320, 90, 0.7],
     [W / 2, 380, 100, 0.65], [90, 180, 80, 0.7], [W - 90, 180, 80, 0.7]
   ]) S.lights.push({ x: lx, y: ly, rad, col: Lcol, k });
-  const bx = W - 90, by = H / 2 + 30;
-  if (ENV.labBtn) put(ENV.labBtn, bx, by, { rect: [-10, -8, 20, 12] });
-  S.inter.push({ k: 'labbtn', x: bx, y: by + 6, lab: 'labBtn' });
   S.spawns.push({ key: 'alienBoss', x: W / 2, y: 120, kind: 'enemy', wander: 28, id: 'lab_boss' });
   S.spawns.push({ key: 'alien', x: 200, y: 230, kind: 'enemy', wander: 40, id: 'lab_a1' });
   S.spawns.push({ key: 'alien2', x: 480, y: 230, kind: 'enemy', wander: 40, id: 'lab_a2' });
@@ -275,24 +272,6 @@ function leaveAlienLab() {
   if (dest && G.player) { G.player.x = dest.x; G.player.y = dest.y; G.camSnap = 1; }
   if (typeof saveNow === 'function') saveNow();
   else if (typeof saveSoon === 'function') saveSoon();
-}
-
-function pressLabButton() {
-  const story = G.alienStory || {};
-  if (!story.bossDead) {
-    ev && ev('deny');
-    if (UI && UI.toast) UI.toast(T('labBtnLock'), '');
-    return;
-  }
-  if (story.portalOut) {
-    leaveAlienLab();
-    return;
-  }
-  G.alienStory = Object.assign({}, story, { portalOut: 1 });
-  spawnReturnPortal(G.scene);
-  if (UI && UI.toast) UI.toast(T('labBtnOk'), 'gold');
-  ev && ev('quest');
-  if (typeof saveSoon === 'function') saveSoon();
 }
 
 function onAlienBossDead(e) {

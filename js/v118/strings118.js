@@ -45,7 +45,7 @@ Object.assign(STR.en, {
   tutPuzzH: 'Puzzle', tutPuzzP: 'Rebuild the picture shown in the sample. Tap a tile next to the gap to slide it in. Tiles in the right place glow green.',
   pzGoal: 'Sample', pzRight: 'Placed', mgWinGood: 'Well done!', mgMoves: 'Moves', mgNoHint: 'The yard can no longer be fully cleared — undo a move (or a few).',
   bgCheckYou: 'Check! Protect your king', bgCheckAi: 'Check!', bgAiThinks: 'Opponent is thinking…', bgPickPiece: 'Your move: pick a piece', bgPickDest: 'Pick where to go', bgMustCapture: 'You must capture!', bgRolling: 'Rolling the dice…',
-  ndPick: 'Your move: pick a checker', ndOut: 'Off', ndOutTap: 'Tap here to bear off',
+  ndPick: 'Your move: pick a checker', ndOut: 'Bear off', ndOutTap: 'Tap here to bear off',
   dkAtk0: 'Lead: pick a card', dkAtk1: 'Add a card or press “Done”', dkDef: 'Beat the card or “Take”', dkThrow: 'Throw more or “Pass”', dkTable: 'Empty table',
   finGet: 'You receive', finKeep: 'The opponent keeps the stake.', finBack: 'Your stake is returned.',
   bgLoseH: 'Defeat', bgDrawH: 'Draw',

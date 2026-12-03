@@ -32,7 +32,7 @@ Object.assign(STR.en, {
   st_defend: 'Hold the radio tower', st_wave: 'Wave', st_fled: 'You left the tower — the signal dropped. You still have the parts, try again.',
   st_need: 'To start it you need', st_done: 'Signal restored', st_done_t: 'The tower works. Survivors\' voices on the air.',
   st_win: 'Signal restored! +400 ¢',
-  st_win_title: 'The air is alive',
+  st_win_title: 'Back on the air',
   st_win_text: '"…come in, come in! This is Dawn camp. We hear you!" The survivors know you are alive. The world is still dangerous — but you are not alone any more. Explore on, raise your rank and hunt the bosses.',
 });
 // ---- milestone 3: home base, crafting, traps, achievements ----
@@ -393,7 +393,7 @@ Object.assign(STR.en, {
   bgAiTurn: "Opponent's turn",
   bgYou: 'You',
   bgOpp: 'Opponent',
-  bgBito: 'Bito',
+  bgBito: 'Discard',
   bgTake: 'Take',
   bgPass: 'Pass',
   bgConfirm: 'Play',
@@ -514,16 +514,13 @@ Object.assign(STR.ru, {
   labName: 'Инопланетная лаборатория',
   tzNear: 'Тестовая зона рядом со спавном',
   stamEmpty: 'Выдохся. Подожди, пока восстановится выносливость.',
-  labBtn: 'Красная кнопка',
-  labBtnLock: 'Сначала нужно разобраться с хозяином лаборатории.',
-  labBtnOk: 'Портал назад открыт.',
   alienBoss: 'Повелитель улья',
   alienNear: 'Повелитель улья рядом!',
   alienPhase2: 'Повелитель улья меняет стойку!',
   alienPhase3: 'Повелитель улья в ярости!',
   alienLoot: 'Найдено уникальное снаряжение',
   alienEndT: 'Происхождение вируса',
-  alienEnd: 'Опасный вирус был разработан инопланетянами. Военные сбили летающую тарелку инопланетян, в которой находился опасный вирус. Военные, которые были на месте падения летающей тарелки, заразились опасным вирусом, из-за чего вирус распространился по всему миру. Теперь остаётся продолжать выживать в это нелёгкое время.',
+  alienEnd: 'Опасный вирус был разработан инопланетянами. Военные сбили летающую тарелку инопланетян, в которой находился опасный вирус. Военные, которые были на месте падения летающей тарелки, заразились опасным вирусом, из-за чего вирус распространился по всему миру. Теперь остаётся продолжать выживать в это нелёгкое время.\n\nУ инопланетянина тут помечены координаты, нужно проверить, что там находится.',
 });
 Object.assign(STR.en, {
   btHint: 'Turn: move, then attack. Hint holds the full rules.',
@@ -539,16 +536,13 @@ Object.assign(STR.en, {
   labName: 'Alien laboratory',
   tzNear: 'Test zone is next to spawn',
   stamEmpty: 'Winded. Wait for stamina to recover.',
-  labBtn: 'Red button',
-  labBtnLock: 'Deal with the laboratory’s master first.',
-  labBtnOk: 'A return portal has opened.',
   alienBoss: 'Hive overlord',
   alienNear: 'The hive overlord is near!',
   alienPhase2: 'The hive overlord shifts stance!',
   alienPhase3: 'The hive overlord is enraged!',
   alienLoot: 'Unique equipment found',
   alienEndT: 'Origin of the virus',
-  alienEnd: 'A dangerous virus was developed by the aliens. The military shot down an alien flying saucer that carried the virus. The soldiers at the crash site became infected, and the virus spread across the world. Now all that remains is to keep surviving through these hard times.',
+  alienEnd: 'A dangerous virus was developed by the aliens. The military shot down an alien flying saucer that carried the virus. The soldiers at the crash site became infected, and the virus spread across the world. Now all that remains is to keep surviving through these hard times.\n\nCoordinates are marked on the alien here. We need to check what is at that spot.',
 });
 
 Object.assign(STR.ru, {
