@@ -507,8 +507,8 @@ const BGLogic = (() => {
   function dSuit(c) { return c.slice(-1); }
   function dBeats(a, def, trump) {
     const ra = dRank(a), rd = dRank(def), sa = dSuit(a), sd = dSuit(def);
-    if (sa === sd) return ra > rd;
-    return sd === trump && sa !== trump;
+    if (sa === sd) return rd > ra; // same suit: the defending card must be higher
+    return sd === trump && sa !== trump; // a trump covers any plain card; a trump is covered only by a higher trump
   }
   function dDeck(rnd) {
     const d = [];
@@ -693,7 +693,7 @@ const BGLogic = (() => {
       else if (t1 && !t0) att = 1;
       return { kind: 'bg_durak', deck, hands, trump, trumpCard, table: [], att, def: 1 - att, turn: att, phase: 'attack', taking: 0, moves: 0, result: null };
     },
-    legal: dLegal, apply: dApply, status: dStatus,
+    legal: dLegal, apply: dApply, status: dStatus, beats: dBeats,
     ai: (st, seed) => dAi(st, rand((seed || 1) + st.moves * 41), 0),
     greedy: (st, seed) => dAi(st, rand((seed || 1) + st.moves * 41), 1),
     random: (st, seed) => { const m = dLegal(st); return m.length ? pick(rand((seed || 1) + st.moves * 9), m) : null; }

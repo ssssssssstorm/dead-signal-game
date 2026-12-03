@@ -348,8 +348,8 @@ function mgFelt(ctx, L, u) {
     st.handFit = { x: hx0, y: hy, step, cw, ch, n };
     // table
     const tTop = oy + och + 20 * u, tBot = ay - 4 * u, pairs = g.table.length;
-    const tcw = Math.min(cw * 0.96, (L.w - 2 * M) / (Math.max(pairs, 1) * 1.34 + 0.34)), tch = tcw * 1.42, pitch = tcw * 1.34;
-    const spanW = pairs ? pitch * (pairs - 1) + tcw * 1.28 : 0, tx0 = (L.w - spanW) / 2, ty = tTop + Math.max(0, (tBot - tTop - tch * 1.16) / 2);
+    const tcw = Math.min(cw * 0.96, (L.w - 2 * M) / (Math.max(pairs, 1) * 1.46 + 0.32)), tch = tcw * 1.42, pitch = tcw * 1.46; // a clear gap between pairs: the covering card sits lower-right on its attacker
+    const spanW = pairs ? pitch * (pairs - 1) + tcw * 1.3 : 0, tx0 = (L.w - spanW) / 2, ty = tTop + Math.max(0, (tBot - tTop - tch * 1.16) / 2);
     if (!pairs) { ctx.font = MGL.font(u, 12); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.textAlign = 'center'; ctx.fillText(T('dkTable'), L.w / 2, (tTop + tBot) / 2); }
     g.table.forEach((p, i) => {
       const x = tx0 + i * pitch;
