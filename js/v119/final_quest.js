@@ -4,7 +4,8 @@
 // civilian at the campfire and the quest is complete. State: G.finalQ = { step: 1 (active) | 2 (done), x, y }.
 (function () {
   'use strict';
-  const FQ_DIST = 10000;                  // 1 "m" on the compass is 10 px, so this is the "1.0 km" the client asked for
+  const FQ_TEST = (/[?&]fq(=near)?\b/.exec(location.search) || null); // test flag: ?fq starts this quest at once, ?fq=near puts the factory ~300 m away
+  const FQ_DIST = FQ_TEST && FQ_TEST[1] ? 3000 : 10000;                  // 1 "m" on the compass is 10 px, so this is the "1.0 km" the client asked for
   const FW = FAC.W, FD = FAC.D;           // footprint: x in [cx - FW/2, cx + FW/2], y in [cy - FD, cy]
   const DOOR_DX = 108;                    // people-door offset from the building centre (matches the exterior art)
   const active = () => !!(G.finalQ && G.finalQ.step === 1);
@@ -119,6 +120,7 @@
           if (sp && (!sp.querySelector('.fqi') || sp.dataset.t !== txt)) { sp.innerHTML = ico('flag', 'fqi') + txt; sp.dataset.t = txt; }
         }
       }
+      if (FQ_TEST && !G.finalQ && G.scene === WORLD && G.player && !G.dialog && G.frame > 60) { G.alienStory = Object.assign(G.alienStory || {}, { done: true, bossDead: true }); removePortals(); startFinalQuest(); }
       if (G.alienStory && G.alienStory.done && !G.finalQ && G.scene === WORLD && G.frame % 120 === 7 && !G.dialog) startFinalQuest(); // saves made before this update
     } catch (e) { if (!UI._fqErr) { UI._fqErr = 1; console.warn('fq frame', e); } }
     return r;
