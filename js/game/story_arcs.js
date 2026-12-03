@@ -103,7 +103,7 @@ function arcPlaceMark(id, pos, lab) {
   c.inter = c.inter || [];
   if (c.inter.some(i => i.id === 'arcm_' + id && !i.hidden)) return;
   if (typeof clearGround === 'function') clearGround(pos.x, pos.y, 28, 24);
-  const spr = id === 'gen' ? (ENV.barrelRed || ENV.barrel) : id === 'nest' ? (ENV.tent2 || ENV.tent) : (ENV.crate2 || ENV.crate);
+  const spr = id === 'gen' ? (ENV.generator || ENV.barrelRed || ENV.barrel) : id === 'nest' ? (ENV.tent2 || ENV.tent) : (ENV.safe || ENV.crate2 || ENV.crate);
   if (spr && !(c.objs || []).some(o => o.arcMark === id)) {
     c.objs = c.objs || [];
     c.objs.push({ k: 'prop', spr, x: pos.x, y: pos.y, shadow: spr.w ? spr.w * 0.38 : 12, arcMark: id });

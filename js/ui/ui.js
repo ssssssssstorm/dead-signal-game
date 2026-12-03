@@ -189,7 +189,7 @@ const UI = {
     const lv = $('#s-lvl'); lv.querySelector('b').textContent = G.level || 1; lv.querySelector('em').style.width = Math.round(100 * (G.xp || 0) / xpNeed(G.level || 1)) + '%';
     $('#s-coins').textContent = G.coins; const am = ammoFor(heldId()); $('#s-ammo').textContent = am ? invCount(am) : '—';
     const ak = $('#s-akind'); if (ak) { ak.textContent = am === 'ammoRD' ? T('ammoRDShort') : am === 'ammoR' ? T('ammoRShort') : am === 'ammo' ? T('ammoPistolShort') : ''; ak.classList.toggle('hi', am === 'ammoRD'); }
-    const aw = $('#s-ammowrap'); if (aw) aw.classList.toggle('can', !!(heldId() && ammoKinds(heldId()).length > 1));
+    const aw = $('#s-ammowrap'); if (aw) { aw.classList.toggle('can', !!(heldId() && ammoKinds(heldId()).length > 1)); aw.classList.toggle('none', !am); }
     const arm = $('#s-arm'); arm.style.display = G.armor ? '' : 'none'; if (G.armor) arm.querySelector('b').textContent = Math.round(ITEMS[G.armor].armor * 100) + '%';
     let h = ''; for (let i = 0; i < HOTBAR; i++) { const s = G.inv[i]; h += UI.slotHTML(s ? s.id : null, s ? s.n : 0, i === G.sel ? 'act' : '').replace('<div class="slot', `<div data-q="${i}" class="slot`).replace(/<\/div>$/, `<span class="k">${i + 1}</span></div>`); }
     $('#slots').innerHTML = h; $('#slots').querySelectorAll('[data-q]').forEach(s => s.onclick = () => { const i = +s.dataset.q; if (G.sel === i) playerAttack(); else selectSlot(i); });
