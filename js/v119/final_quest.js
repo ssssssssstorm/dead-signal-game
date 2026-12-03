@@ -1,4 +1,4 @@
-// ===== v1.18.6: the final main quest "check the location at the coordinates" =====
+// ===== v1.18.6/v1.18.7: the final main quest "check the location at the coordinates" =====
 // After the alien boss is dead and the player is back on the surface (the portal is gone), the quest appears in the journal.
 // A compass leads ~1 km (10000 world px) away to an old factory (art: art_hd_factory.js). You enter it like a house, talk to the main
 // civilian at the campfire and the quest is complete. State: G.finalQ = { step: 1 (active) | 2 (done), x, y }.
@@ -7,7 +7,7 @@
   const FQ_TEST = (/[?&]fq(=near)?\b/.exec(location.search) || null); // test flag: ?fq starts this quest at once, ?fq=near puts the factory ~300 m away
   const FQ_DIST = FQ_TEST && FQ_TEST[1] ? 3000 : 10000;                  // 1 "m" on the compass is 10 px, so this is the "1.0 km" the client asked for
   const FW = FAC.W, FD = FAC.D;           // footprint: x in [cx - FW/2, cx + FW/2], y in [cy - FD, cy]
-  const DOOR_DX = 108;                    // people-door offset from the building centre (matches the exterior art)
+  const DOOR_DX = FAC.GX;                 // the big sliding gate of the main hall (offset from the site centre)
   const active = () => !!(G.finalQ && G.finalQ.step === 1);
   const siteOf = () => (G.finalQ && G.finalQ.x != null) ? G.finalQ : null;
   const T0 = (l, k) => STR[l][k];
@@ -16,12 +16,12 @@
   const landOK = (x, y) => waterV(x, y) < -0.12 && !isSwamp(x, y);
   function siteFree(cx, cy) {
     if (typeof inHomeArea === 'function' && inHomeArea(cx, cy, 300)) return false;
-    for (let dx = -FW / 2 - 70; dx <= FW / 2 + 70; dx += 50) for (let dy = -FD - 70; dy <= 90; dy += 40) {
+    for (let dx = -FW / 2 - 90; dx <= FW / 2 + 90; dx += 50) for (let dy = -FD - 70; dy <= 260; dy += 40) {
       const x = cx + dx, y = cy + dy;
       if (!landOK(x, y) || villageBlock(x, y, 90) || siteBlock(x, y, 50)) return false;
       if (roadDist(x, y) < ROAD_HW + 30) return false;
     }
-    const rd = roadDist(cx + DOOR_DX, cy + 60); return rd > ROAD_HW + 60 && rd < 520;
+    const rd = roadDist(cx + DOOR_DX, cy + 280); return rd > ROAD_HW + 20 && rd < 560;
   }
   function passable(x, y) { if (roadDist(x, y) < ROAD_HW + 4) return true; return waterV(x, y) < -0.03 && !isSwamp(x, y); }
   function reachable(a, b) {  // coarse A* over an 80 px grid; roads (and their bridges) always count as passable
@@ -70,8 +70,8 @@
   }
   function invalidateChunks(s) {  // chunks that were already built around the site must be rebuilt with the factory in them
     if (!CH || !CH.map) return;
-    for (let i = Math.floor((s.x - FW / 2 - 40) / CS); i <= Math.floor((s.x + FW / 2 + 40) / CS); i++)
-      for (let j = Math.floor((s.y - FD - 220) / CS); j <= Math.floor((s.y + 200) / CS); j++) CH.map.delete(ckey(i, j));
+    for (let i = Math.floor((s.x - FW / 2 - 140) / CS); i <= Math.floor((s.x + FW / 2 + 140) / CS); i++)
+      for (let j = Math.floor((s.y - FD - 260) / CS); j <= Math.floor((s.y + 320) / CS); j++) CH.map.delete(ckey(i, j));
   }
   function removePortals() {  // the alien portal and its glow vanish after the boss is dead
     if (!CH || !CH.map) return;
@@ -104,7 +104,7 @@
   // ---------- compass (a flag + kilometres, same widget as the portal one) ----------
   const _qt = questTarget;
   questTarget = function () {
-    if (active() && G.scene === WORLD && siteOf()) return { x: G.finalQ.x + DOOR_DX, y: G.finalQ.y + 30, story: 1, fq: 1 };
+    if (active() && G.scene === WORLD && siteOf()) return { x: G.finalQ.x + DOOR_DX, y: G.finalQ.y + 40, story: 1, fq: 1 };
     return _qt.apply(this, arguments);
   };
   function fmtDist(d) { const m = Math.round(d / 10); return m >= 1000 ? (m / 1000).toFixed(1) + ' ' + T('fqKm') : m + ' ' + T('mU').trim(); }
@@ -132,93 +132,164 @@
     for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) c.solid[b * CG + a] = 1;
   }
   const FB = (s) => ({ x: s.x, y: s.y, w: 0, h: 0, id: 'factory', factory: 1, role: 'factory', village: { name: [T0('ru', 'factoryVillage'), T0('en', 'factoryVillage')] } });
+  const leafObjs = [];   // the two sliding gate leaves currently in the world (re-made with their chunk)
   function injectFactory(c) {
     const s = siteOf(); if (!s || !c) return;
-    const cx = s.x, cy = s.y;
-    if (cx + FW / 2 + 120 < c.x || cx - FW / 2 - 120 > c.x + CS || cy + 140 < c.y || cy - FD - 240 > c.y + CS) return;
+    const cx = s.x, cy = s.y, gx = cx + DOOR_DX;
+    if (cx + FW / 2 + 160 < c.x || cx - FW / 2 - 160 > c.x + CS || cy + 320 < c.y || cy - FD - 260 > c.y + CS) return;
     const inC = (x, y) => x >= c.x && y >= c.y && x < c.x + CS && y < c.y + CS;
-    clearGround(cx, cy - 40, FW / 2 + 80, FD / 2 + 130, c);   // trees and grass tufts out of the yard (before our own objects go in)
-    const ex = FAC.exterior(), ap = FAC.apron(); if (!ex || !ap) return;
-    const inYard = (o) => o.x > cx - FW / 2 - 60 && o.x < cx + FW / 2 + 60 && o.y > cy - FD - 40 && o.y < cy + 100;
-    c.spawns = (c.spawns || []).filter(d => !inYard(d)); c.inter = c.inter.filter(i => i.fq || !inYard(i));   // nobody spawns inside the walls
-    const inBld = (o) => o.x > cx - FW / 2 - 20 && o.x < cx + FW / 2 + 20 && o.y > cy - FD - 20 && o.y < cy + 6;
-    c.objs = c.objs.filter(o => !o.fq && !(o.k === 'prop' && inBld(o))); c.inter = c.inter.filter(i => !i.fq); c.lights = c.lights.filter(l => !l.fq);
+    clearGround(cx, cy - 20, FW / 2 + 100, FD / 2 + 260, c);   // trees and grass tufts out of the compound (before our own objects go in)
+    const ap = FAC.apron(); if (!ap) return;
+    const inYard = (o) => o.x > cx - FW / 2 - 90 && o.x < cx + FW / 2 + 90 && o.y > cy - FD - 40 && o.y < cy + 280;
+    c.spawns = (c.spawns || []).filter(d => d.fq || !inYard(d)); c.inter = c.inter.filter(i => i.fq || !inYard(i));   // nobody spawns inside the walls or the yard
+    c.objs = c.objs.filter(o => !o.fq && !((o.k === 'prop' || o.k === 'tuft' || o.k === 'decal') && inYard(o) && !o.mark));
+    c.inter = c.inter.filter(i => !i.fq); c.lights = c.lights.filter(l => !l.fq); c.spawns = c.spawns.filter(d => !d.fq);
     c.chimneys = (c.chimneys || []).filter(k => !k.fq); c.fires = (c.fires || []).filter(k => !k.fq);
-    if (inC(cx, cy - 50)) c.objs.push({ k: 'decal', spr: ap, x: cx, y: cy - 48, shadow: 0, tall: 340, fq: 1 });
-    // building (drawn through the "bld" path: anchor = bottom-centre of the footprint)
-    if (inC(cx, cy - 30)) c.objs.push({ k: 'bld', b: { x: cx, y: cy, h: 0 }, spr: ex, x: cx, y: cy, shadow: 0, tall: 300, fq: 1 });
-    // collision: the whole footprint (the door is reached from the front)
-    sRect(c, cx - FW / 2, cy - FD, FW, FD - 2);
+    // yard apron in three slices (each small enough to be culled like a house)
+    ap.forEach((sl, i) => { const x = cx + (i - 1) * sl.w; if (inC(x, cy)) c.objs.push({ k: 'decal', spr: sl, x, y: cy, shadow: 0, tall: 320, fq: 1 }); });
+    // the three buildings (drawn through the "bld" path: anchor = bottom-centre of each footprint)
+    for (const P of FAC.parts) {
+      const px = cx + P.x, spr = FAC.part(P.id);
+      if (inC(px, cy - 4)) c.objs.push({ k: 'bld', b: { x: px, y: cy, h: 0 }, spr, x: px, y: cy, shadow: 0, tall: Math.max(P.w / 2 + 40, spr.top) + 20, fq: 1 });
+      sRect(c, px - P.w / 2, cy - P.d, P.w, P.d - 2);
+    }
+    // sliding gate leaves in front of the opening
+    const lv = FAC.leaves(); for (let i = leafObjs.length - 1; i >= 0; i--) if (leafObjs[i].cid === c) leafObjs.splice(i, 1);
+    [-1, 1].forEach((sd, i) => { const x0 = gx + sd * FAC.GW / 4; if (!inC(gx, cy)) return; const o = { k: 'prop', spr: lv[i], x: x0, y: cy + 0.8, x0, sd, shadow: 0, tall: 120, fq: 1, cid: c }; c.objs.push(o); leafObjs.push(o); });
     const prop = (spr, x, y, o = {}) => { if (!spr) return; if (o.r) sRect(c, x - o.r, y - o.r * 0.7, o.r * 2, o.r * 1.2); if (o.rect) sRect(c, x + o.rect[0], y + o.rect[1], o.rect[2], o.rect[3]); if (!inC(x, y)) return; c.objs.push(Object.assign({ k: 'prop', spr, x, y, shadow: spr.w * 0.38, fq: 1 }, o)); };
-    const J = ENV.junk || {};
-    prop(ENV.barrelRed, cx + 150, cy + 18, { r: 6 }); prop(ENV.barrel, cx + 164, cy + 24, { r: 6 }); prop(ENV.barrel, cx + 140, cy + 30, { r: 6 });
-    prop(ENV.crate, cx - 150, cy + 22, { rect: [-8, -8, 16, 8] }); prop(ENV.crate2 || ENV.crate, cx - 134, cy + 26, { rect: [-8, -8, 16, 8] });
-    prop(J.tires, cx - 168, cy + 38, { r: 8 }); prop(J.drum, cx - 110, cy + 40, { r: 6 }); prop(J.planks, cx + 200, cy + 42, {}); prop(J.scrap, cx - 205, cy + 14, { r: 9 });
-    prop(ENV.lantern, cx + 78, cy + 10, { r: 3 }); prop(ENV.sign, cx + 40, cy + 72, { r: 3 });
-    prop(ENV.firepit, cx + 188, cy + 62, { r: 6 });
-    if (inC(cx + 188, cy + 58)) c.fires.push({ x: cx + 188, y: cy + 58, s: 0.6, fq: 1 });
+    const J = ENV.junk || {}, B = ENV.bushes || [], CR = ENV.cars || {};
+    // front fence with a wide opening, brick gate posts and a sign
+    for (const [x0, x1] of [[-490, -210], [230, 490]]) for (let x = x0, i = 0; x < x1; x += 80, i++) { const spr = FAC.fence(i + (x0 > 0 ? 1 : 0)); prop(spr, cx + x, cy + 258, { shadow: 0, rect: [0, -3, Math.min(80, x1 - x), 4] }); }
+    prop(ENV.gatePost, cx - 214, cy + 262, { r: 6 }); prop(ENV.gatePost, cx + 234, cy + 262, { r: 6 }); prop(ENV.sign, cx + 262, cy + 284, { r: 3 });
+    // lamp posts along the walkway, a burn barrel by the guards
+    prop(ENV.lantern, gx - 84, cy + 70, { r: 3 }); prop(ENV.lantern, gx + 84, cy + 70, { r: 3 }); prop(ENV.lantern, gx - 84, cy + 200, { r: 3 }); prop(ENV.lantern, gx + 84, cy + 200, { r: 3 });
+    prop(ENV.barrelFire || ENV.barrel, gx - 118, cy + 44, { r: 6 });
+    if (inC(gx - 118, cy + 30)) c.fires.push({ x: gx - 118, y: cy + 30, s: 0.5, barrel: 1, fq: 1 });
+    // dock side: pallets, crates, a pickup; boiler side: tyres, scrap, drums, a burnt car
+    prop(ENV.fcPallets, cx + 286, cy + 34, { rect: [-20, -6, 40, 8], shadow: 20 }); prop(ENV.fcPallets, cx + 330, cy + 46, { rect: [-20, -6, 40, 8], shadow: 20 });
+    prop(ENV.crate, cx + 372, cy + 30, { rect: [-8, -8, 16, 8] }); prop(ENV.crate2 || ENV.crate, cx + 386, cy + 48, { rect: [-8, -8, 16, 8] }); prop(J.cone, cx + 250, cy + 92, { r: 3 }); prop(J.cone, cx + 274, cy + 100, { r: 3 });
+    prop(CR.pickup, cx + 340, cy + 170, { rot: -0.18, shadow: 34, rect: [-30, -12, 60, 16] });
+    prop(ENV.barrelRed, cx - 196, cy + 26, { r: 6 }); prop(ENV.barrel, cx - 180, cy + 34, { r: 6 }); prop(ENV.barrel, cx - 206, cy + 42, { r: 6 }); prop(J.drum, cx - 240, cy + 56, { r: 6 });
+    prop(J.tires, cx - 386, cy + 40, { r: 8 }); prop(J.scrap, cx - 338, cy + 74, { r: 9 }); prop(J.planks, cx - 290, cy + 40, {}); prop(J.block, cx - 410, cy + 110, { r: 6 }); prop(J.block, cx - 396, cy + 122, { r: 6 });
+    prop(CR.burnt, cx - 230, cy + 170, { rot: 0.22, flip: true, shadow: 34, rect: [-30, -12, 60, 16] });
+    for (const [x, y] of [[-150, 120], [140, 210], [-300, 210], [420, 120], [-460, 60]]) prop(ENV.debris, cx + x, cy + y, { shadow: 0 });
+    const rk = ENV.rocks || []; for (const [x, y, k] of [[-470, 160, 0], [470, 40, 2], [-90, 236, 1], [180, 244, 3]]) prop(rk[k], cx + x, cy + y, { r: 5 });
+    // vegetation reclaiming the corners
+    for (const [x, y, k] of [[-470, 0, 0], [470, 4, 2], [-440, 236, 3], [452, 232, 1], [-388, -8, 4], [394, -10, 0], [-120, 250, 2], [120, 252, 4]]) prop(B[k % Math.max(1, B.length)], cx + x, cy + y, { r: 8 });
+    // lights
     const L = (x, y, rad, col, k, o) => { if (inC(x, y)) c.lights.push(Object.assign({ x, y, rad, col, k, fq: 1 }, o || {})); };
-    L(cx + DOOR_DX - 6, cy - 6, 150, [255, 200, 130], 1.0, { lamp: 1 });
-    L(cx - FW / 2 + 38, cy + 14, 110, [255, 204, 130], 0.8, { win: { x: cx - FW / 2 + 38, y: cy - 49 } });
-    L(cx + 77, cy + 14, 110, [255, 204, 130], 0.8, { win: { x: cx + 77, y: cy - 49 } });
-    L(cx + 188, cy + 56, 90, [255, 130, 50], 0.9, { fire: 1 });
-    if (inC(cx + DOOR_DX, cy + 14)) c.inter.push({ k: 'door', b: FB(s), x: cx + DOOR_DX, y: cy + 14, lab: 'enter', fq: 1 });
-    if (inC(cx - FW / 2 + 62, cy - 190)) c.chimneys.push({ x: cx - FW / 2 + 62, y: cy - 196, fq: 1 });
-    if (inC(cx - FW / 2 + 96, cy - 190)) c.chimneys.push({ x: cx - FW / 2 + 96, y: cy - 184, fq: 1 });
-    if (inC(cx - 58, cy - 280)) c.chimneys.push({ x: cx - 58, y: cy - 290, fq: 1 });
+    for (const sd of [-1, 1]) L(gx + sd * (FAC.GW / 2 + 21), cy + 4, 150, [255, 200, 130], 0.9, { lamp: 1 });
+    L(gx, cy + 16, 190, [255, 170, 90], 0.85, { lamp: 1 });
+    L(cx - 191, cy + 14, 130, [255, 204, 130], 0.8, { win: { x: cx - 191, y: cy - 82 } }); L(cx + 113, cy + 14, 130, [255, 204, 130], 0.8, { win: { x: cx + 113, y: cy - 82 } });
+    L(cx - 340, cy + 10, 100, [255, 204, 130], 0.7, { win: { x: cx - 340, y: cy - 50 } }); L(cx + 317, cy + 10, 120, [255, 180, 100], 0.85, { lamp: 1 });
+    for (const [x, y] of [[gx - 84, cy + 56], [gx + 84, cy + 56], [gx - 84, cy + 186], [gx + 84, cy + 186]]) L(x, y, 120, [255, 214, 150], 0.8, { lamp: 1 });
+    L(gx - 118, cy + 26, 110, [255, 130, 50], 0.9, { fire: 1 });
+    // the gate itself + two guards by it
+    if (inC(gx, cy + 16)) c.inter.push({ k: 'door', b: FB(s), x: gx, y: cy + 16, lab: 'enter', fq: 1 });
+    const guard = (id, x, y, name, lines, dir, flip) => { if (inC(x, y)) c.spawns.push({ key: 'fqGuard' + id, x, y, kind: 'npc', talk: 'civ', id: 'fq_guard_' + id, name, gender: 'm', immortal: 1, fq: 'guard', lines, post: 1, dir0: dir, flip0: flip, wander: 0 }); };
+    guard('A', gx - 74, cy + 34, ['Степан', 'Stepan'], ['fqGa1', 'fqGa2', 'fqGa3'], 'down', false);
+    guard('B', gx + 74, cy + 34, ['Рустам', 'Rustam'], ['fqGb1', 'fqGb2', 'fqGb3'], 'down', false);
+    // smoke: the boiler stack and the two hall chimneys
+    for (const [x, y] of [[cx - 340, cy - 480], [cx - 170, cy - 368], [cx - 136, cy - 342]]) if (inC(x, y)) c.chimneys.push({ x, y, fq: 1 });
   }
   const _p2 = placeStage2;
   placeStage2 = function (c) { const r = _p2.apply(this, arguments); if (G.finalQ && G.finalQ.x != null) injectFactory(c); return r; };
 
+  // ---------- the sliding gate: opens as the player walks up, closes again behind them ----------
+  let gateK = 0, gateDir = 0;
+  function gateTick(dt) {
+    const s = siteOf(); if (!s || !leafObjs.length) return;
+    let want = 0;
+    if (G.scene === WORLD && G.player) { const p = G.player, gx = s.x + DOOR_DX; want = Math.abs(p.x - gx) < 150 && p.y > s.y - 20 && p.y < s.y + 150 ? 1 : 0; }
+    else if (G.scene && G.scene.kind === 'factory') want = 1;
+    const k0 = gateK; gateK = clamp(gateK + (want ? 1 : -1) * dt * 0.75, 0, 1);
+    const d = Math.sign(gateK - k0); if (d && d !== gateDir && G.scene === WORLD) gateSound(d); gateDir = d;
+    const e = gateK < 0.5 ? 2 * gateK * gateK : 1 - Math.pow(-2 * gateK + 2, 2) / 2;
+    for (const o of leafObjs) o.x = o.x0 + o.sd * e * (FAC.GW / 2 - 3);
+  }
+  function gateSound(d) {
+    const S = window.SND; if (!S || !S.ac || S.offline || (UI && UI.muted)) return;
+    try { const w = S.ac.currentTime + 0.02, s = siteOf(), p = G.player, dist = Math.hypot(p.x - s.x - DOOR_DX, p.y - s.y), v = clamp(1 - dist / 420, 0, 1) * 0.55; if (v <= 0.02) return;
+      const b = S.bus(w, v, 0, 0.25); S.burst(w, 1.25, 'lowpass', 260, 0.9, b, 0.7, 0.08); S.burst(w + 0.05, 1.1, 'bandpass', 1300, 6, b, 0.12, 0.2);
+      S.tone('sawtooth', w, 1.2, d > 0 ? 62 : 70, d > 0 ? 74 : 58, b, 0.07, 0.15); S.burst(w + 1.2, 0.18, 'lowpass', 500, 1, b, 0.9, 0.004); } catch (e) {}
+  }
+
   // ---------- the interior ----------
-  const IW = 640, IH = 440, IBW = 64;
+  const IW = 960, IH = 640, IBW = 86, DG = 56;
   function buildFactory(b) {
     const S = mkScene('factory', 'factory', IW, IH); S.b = b;
-    const T1 = 12, DG = 32;
-    scSolidRect(S, 0, 0, IW, IBW + 4); scSolidRect(S, 0, 0, T1, IH); scSolidRect(S, IW - T1, 0, T1, IH); scSolidRect(S, 0, IH - T1, IW / 2 - DG, T1); scSolidRect(S, IW / 2 + DG, IH - T1, IW / 2 - DG, T1);
-    S.exit = { x: IW / 2, y: IH - 24 }; S.inter.push({ k: 'exit', x: IW / 2, y: IH - 12, lab: 'exit' });
-    S.amb = () => { const n = nightK(); return [lerp(0.62, 0.3, n), lerp(0.6, 0.29, n), lerp(0.56, 0.32, n)]; };
-    S.theme = 'factory'; S.ground = FAC.hall(IW, IH, IBW);
+    const T1 = 12;
+    scSolidRect(S, 0, 0, IW, IBW + 6); scSolidRect(S, 0, 0, T1, IH); scSolidRect(S, IW - T1, 0, T1, IH); scSolidRect(S, 0, IH - T1, IW / 2 - DG, T1); scSolidRect(S, IW / 2 + DG, IH - T1, IW / 2 - DG, T1);
+    S.exit = { x: IW / 2, y: IH - 26 }; S.inter.push({ k: 'exit', x: IW / 2, y: IH - 12, lab: 'exit' });
+    S.amb = () => { const n = nightK(); return [lerp(0.52, 0.27, n), lerp(0.49, 0.26, n), lerp(0.47, 0.3, n)]; };
+    S.theme = 'factory'; S.ground = FAC.hall(IW, IH, IBW, DG);
     const P = (spr, x, y, o) => spr ? scProp(S, spr, x, y, o || {}) : null, dec = (spr, x, y) => spr && scProp(S, spr, x, y, { k: 'decal', shadow: 0 });
-    const J = ENV.junk || {};
-    // machines in the marked work area
-    P(ENV.fcConveyor, 130, 116, { rect: [-60, -8, 120, 10], shadow: 40 });
-    P(ENV.fcPress, 70, 206, { rect: [-24, -6, 48, 8], shadow: 24 });
-    P(ENV.fcLathe, 172, 212, { rect: [-34, -6, 68, 8], shadow: 30 });
-    P(ENV.fcPallets, 262, 116, { rect: [-20, -6, 40, 8], shadow: 20 }); P(ENV.fcPallets, 300, 116, { rect: [-20, -6, 40, 8], shadow: 20 });
-    // back wall: shelves and tools
-    P(ENV.shelf, 404, IBW + 10, { rect: [-20, -6, 40, 8] }); P(ENV.toolrack, 470, IBW + 10, { rect: [-16, -6, 32, 8] }); P(ENV.shelf, 540, IBW + 10, { rect: [-20, -6, 40, 8] });
-    // camp at the right: the main fire, logs to sit on, a round rug, cots along the east wall
-    const FX = 452, FY = 296;
-    dec(ENV.rugRound, FX, FY + 4); dec(ENV.firepit, FX, FY);
-    P(ENV.log, FX - 42, FY + 2, { shadow: 12 }); P(ENV.log, FX + 42, FY + 4, { shadow: 12 }); P(ENV.logShort || ENV.log, FX + 6, FY + 36, { shadow: 10 });
-    scSolidRect(S, FX - 10, FY - 8, 20, 12);
-    S.fires.push({ x: FX, y: FY - 4, s: 1.15 });
-    S.lights.push({ x: FX, y: FY - 16, rad: 230, col: [255, 150, 62], k: 1.1, fire: 1 });
-    P(ENV.cot, 596, 150, { rect: [-10, -14, 20, 16] }); P(ENV.cot, 596, 206, { rect: [-10, -14, 20, 16] }); P(ENV.cot, 596, 262, { rect: [-10, -14, 20, 16] });
-    P(J.mattress, 548, 172, { shadow: 0 });
-    // a table with chairs in the middle, supplies by the walls
-    P(ENV.table, 290, 338, { rect: [-20, -8, 40, 10] }); P(ENV.chair, 262, 346, { rect: [-5, -4, 10, 5] }); P(ENV.chair, 318, 346, { rect: [-5, -4, 10, 5] });
-    P(ENV.barrelRed, 600, 396, { r: 7 }); P(ENV.barrel, 578, 402, { r: 7 }); P(ENV.crate, 50, 398, { rect: [-8, -8, 16, 8] }); P(ENV.crate2 || ENV.crate, 76, 402, { rect: [-8, -8, 16, 8] }); P(J.tires, 118, 404, { r: 8 });
-    P(ENV.fcLamp, 236, 292, { r: 3, shadow: 6 }); P(ENV.fcLamp, 560, 330, { r: 3, shadow: 6 }); P(ENV.fcLamp, 40, 330, { r: 3, shadow: 6 });
-    // light: cold work light over the machines + warm lamps + window light from the back wall
-    S.lights.push({ x: IW / 2, y: IH / 2, rad: 520, col: [225, 214, 190], k: 0.62, lamp: 1 });
-    S.lights.push({ x: 130, y: 170, rad: 190, col: [215, 228, 240], k: 0.6, lamp: 1 });
-    S.lights.push({ x: 242, y: 270, rad: 140, col: [255, 214, 150], k: 0.7, lamp: 1 }); S.lights.push({ x: 566, y: 310, rad: 130, col: [255, 214, 150], k: 0.6, lamp: 1 }); S.lights.push({ x: 46, y: 310, rad: 120, col: [255, 214, 150], k: 0.5, lamp: 1 });
-    S.windows = [IW * 0.18, IW * 0.5, IW * 0.82].map(x => ({ x, y: 24 }));
-    // people: the main civilian sits at the fire, the others live here
+    const J = ENV.junk || {}, LT = (x, y, rad, col, k, o) => S.lights.push(Object.assign({ x, y, rad, col, k }, o || {}));
+    // the leader's dais at the back centre, at the end of the painted walkway
+    dec(ENV.fcDais, IW / 2, 214); P(ENV.fcRail, IW / 2, 152, { shadow: 0 }); scSolidRect(S, IW / 2 - 90, 136, 180, 14);
+    dec(ENV.fcRing, IW / 2, 198); LT(IW / 2, 186, 90, [255, 214, 140], 0.55, { lamp: 1 });
+    P(ENV.fcSupplies, IW / 2 - 70, 176, { rect: [-20, -6, 40, 8], shadow: 18 }); P(ENV.barrel, IW / 2 + 70, 178, { r: 7 });
+    // the big fire to the left of the walkway: logs to sit on, a cooking pot
+    const FX = 368, FY = 262;
+    dec(ENV.rugRound, FX, FY + 6); dec(ENV.firepit, FX, FY);
+    P(ENV.log, FX - 50, FY + 2, { shadow: 12 }); P(ENV.logShort || ENV.log, FX + 2, FY + 44, { shadow: 10 }); P(ENV.log, FX + 44, FY - 22, { shadow: 12 });
+    P(ENV.fcTripod, FX, FY + 1, { shadow: 0 });
+    scSolidRect(S, FX - 12, FY - 8, 24, 12);
+    S.fires.push({ x: FX, y: FY - 4, s: 1.5 });
+    LT(FX, FY - 16, 300, [255, 150, 62], 1.15, { fire: 1 });
+    // a burn barrel on the right side of the walkway warms the sleeping corner
+    P(ENV.barrelFire || ENV.barrel, 618, 268, { r: 7 }); S.fires.push({ x: 618, y: 254, s: 0.6, barrel: 1 }); LT(618, 250, 150, [255, 140, 60], 0.85, { fire: 1 });
+    // steel columns holding the roof
+    for (const [x, y] of [[236, 236], [724, 236], [236, 446], [724, 446]]) P(ENV.fcColumn, x, y, { rect: [-7, -4, 14, 6], shadow: 9 });
+    // machines in the marked work area (left)
+    P(ENV.fcConveyor, 150, 146, { rect: [-60, -8, 120, 10], shadow: 40 });
+    P(ENV.fcPress, 70, 262, { rect: [-24, -6, 48, 8], shadow: 24 });
+    P(ENV.fcLathe, 160, 350, { rect: [-34, -6, 68, 8], shadow: 30 });
+    P(ENV.workbench, 70, 372, { rect: [-20, -8, 40, 10] }); P(ENV.fcPallets, 280, 146, { rect: [-20, -6, 40, 8], shadow: 20 });
+    P(ENV.toolrack, 110, IBW + 10, { rect: [-16, -6, 32, 8] }); P(ENV.shelf, 220, IBW + 10, { rect: [-20, -6, 40, 8] }); P(ENV.cabinet || ENV.shelf, 330, IBW + 10, { rect: [-14, -6, 28, 8] });
+    // living corner (right): cots, sleeping bags, supplies, a table
+    for (const y of [150, 210, 270]) P(ENV.cot, 916, y, { rect: [-10, -14, 20, 16] });
+    const BG = ENV.fcBags || []; [[790, 326], [852, 352], [800, 392], [690, 140]].forEach(([x, y], i) => dec(BG[i % BG.length], x, y));
+    P(J.mattress, 610, 140, { shadow: 0 }); P(ENV.shelf, 700, IBW + 10, { rect: [-20, -6, 40, 8] }); P(ENV.shelf, 790, IBW + 10, { rect: [-20, -6, 40, 8] });
+    P(ENV.fcSupplies, 904, 428, { rect: [-20, -6, 40, 8], shadow: 18 }); P(ENV.fcSupplies, 904, 500, { rect: [-20, -6, 40, 8], shadow: 18 });
+    P(ENV.table, 690, 470, { rect: [-20, -8, 40, 10] }); P(ENV.chair, 662, 478, { rect: [-5, -4, 10, 5] }); P(ENV.chair, 718, 478, { rect: [-5, -4, 10, 5] });
+    // by the front wall: pallets, crates, barrels, tyres, a generator
+    P(ENV.fcPallets, 110, 540, { rect: [-20, -6, 40, 8], shadow: 20 }); P(ENV.crate, 44, 596, { rect: [-8, -8, 16, 8] }); P(ENV.crate2 || ENV.crate, 70, 602, { rect: [-8, -8, 16, 8] }); P(J.tires, 170, 600, { r: 8 });
+    P(ENV.barrelRed, 900, 590, { r: 7 }); P(ENV.barrel, 876, 598, { r: 7 }); P(ENV.crate, 830, 600, { rect: [-8, -8, 16, 8] }); P(ENV.generator, 640, 592, { rect: [-14, -6, 28, 8] });
+    P(ENV.fcPallets, 300, 590, { rect: [-20, -6, 40, 8], shadow: 20 });
+    // pendant lamps with pools of warm light
+    for (const [x, y] of [[150, 220], [810, 220], [480, 340], [300, 520], [660, 520]]) { P(ENV.fcPendant, x, y, { shadow: 0 }); LT(x, y - 6, 150, [255, 214, 150], 0.72, { lamp: 1 }); }
+    // cold daylight from the tall back windows
+    LT(IW / 2, IH / 2, 640, [225, 214, 190], 0.45, { lamp: 1 });
+    S.windows = [0.12, 0.34, 0.66, 0.88].map(k => ({ x: IW * k, y: 30 }));
+    // people: the leader on the dais, two at the fire, three about the hall
     const npc = (key, x, y, name, g, o) => S.spawns.push(Object.assign({ key, x, y, kind: 'npc', talk: 'civ', id: 'fq_' + name[1], name, gender: g, immortal: 1, fq: 'civ', wander: 0 }, o));
-    npc('survivorA', FX - 42, FY - 8, [T0('ru', 'fqMain'), T0('en', 'fqMain')], 'm', { fq: 'main', sit: 1, dir: 'right', lineK: 'fqL2' });
-    npc('survivorB', FX + 42, FY - 6, ['Лена', 'Lena'], 'f', { sit: 1, dir: 'left', lineK: 'fqL1' });
-    npc('trader', 292, 300, ['Тимур', 'Timur'], 'm', { wander: 26, lineK: 'fqL4' });
-    npc('civilian', 560, 196, ['Оля', 'Olya'], 'f', { wander: 22, lineK: 'fqL3' });
-    npc('playerF', 100, 290, ['Вера', 'Vera'], 'f', { wander: 30, lineK: 'fqL1' });
+    npc('fqLeader', IW / 2, 198, [T0('ru', 'fqMain'), T0('en', 'fqMain')], 'm', { fq: 'main', post: 1, dir0: 'down', lineK: 'fqAfter' });
+    npc('survivorB', FX - 50, FY - 2, ['Лена', 'Lena'], 'f', { sit: 1, post: 1, dir0: 'side', flip0: false, lineK: 'fqL1' });
+    npc('survivorA', FX + 2, FY + 40, ['Миша', 'Misha'], 'm', { sit: 1, post: 1, dir0: 'up', lineK: 'fqL2' });
+    npc('trader', 690, 440, ['Тимур', 'Timur'], 'm', { wander: 30, lineK: 'fqL4' });
+    npc('civilian', 840, 300, ['Оля', 'Olya'], 'f', { wander: 24, lineK: 'fqL3' });
+    npc('playerF', 110, 430, ['Вера', 'Vera'], 'f', { wander: 30, lineK: 'fqL5' });
     return S;
   }
   const _bh = buildHouse;
   buildHouse = function (b) { return b && b.factory ? buildFactory(b) : _bh.apply(this, arguments); };
 
-  // ---------- people: peaceful, invulnerable, and the conversation ----------
+  // ---------- people: peaceful, invulnerable; the ones at their post face the player when they come close ----------
+  CHARS.fqLeader = { type: 'h', sex: 'm', hidden: true, attacks: false, name: ['Лидер выживших', 'Survivor leader'], c: { skin: '#d8a07a', hair: '#8a8480', beard: '#b0aaa2', style: 'coat', top: '#7a2c24', top2: '#4a1a16', sleeve: '#7a2c24', pants: '#2e2a28', boots: '#2a1e16', hat: 'none', strap: '#c8a040' } };
+  for (const id of ['A', 'B']) CHARS['fqGuard' + id] = { type: 'h', sex: 'm', hidden: true, attacks: false, items: ['rifle'], hold: 'rifle', name: ['Часовой', 'Guard'],
+    c: id === 'A' ? { skin: '#d4a07a', hair: '#2a2218', beard: '#3a2a1c', style: 'vest', top: '#5a5a48', vest: '#3a4a32', sleeve: '#5a5a48', pants: '#3a3a32', boots: '#2a2a20', hat: 'cap', hatCol: '#3a4a30', weapon: 'rifle' }
+      : { skin: '#c08a64', hair: '#1a1410', style: 'jacket', top: '#4a4a52', sleeve: '#4a4a52', pants: '#33363c', boots: '#22201c', hat: 'beanie', hatCol: '#7a3a2a', weapon: 'rifle' } };
+  const _ua = updateAlly;
+  updateAlly = function (e, dt, p) {
+    if (!e || !e.fq || !e.post) return _ua.apply(this, arguments);
+    e.stance = null; e._tgt = null; e.hit = 0; e.down = false; e.vx = 0; e.vy = 0;
+    if (e.hx == null) { e.hx = e.x; e.hy = e.y; } e.x = e.hx; e.y = e.hy;
+    e.anim = e.sit ? 'sit' : 'idle'; e.at = (e.at || 0) + dt * 4;
+    const dx = p ? p.x - e.x : 0, dy = p ? p.y - e.y : 0, d = Math.hypot(dx, dy);
+    if (p && d < 120 && !e.sit) { if (Math.abs(dx) > Math.abs(dy) * 1.2) { e.dir = 'side'; e.flip = dx < 0; } else e.dir = dy > 0 ? 'down' : 'up'; }
+    else { e.dir = e.dir0 || 'down'; e.flip = !!e.flip0; }
+  };
   const _hurt = hurtAlly; hurtAlly = function (e) { if (e && e.immortal) return; return _hurt.apply(this, arguments); };
   const _ka = knockAlly; knockAlly = function (e) { if (e && e.immortal) { e.down = false; e.dead = false; e.hp = e.maxHp || 45; return; } return _ka.apply(this, arguments); };
   const _tc = talkCiv;
@@ -226,21 +297,86 @@
     if (!e || !e.fq) return _tc.apply(this, arguments);
     ev('talk'); const nm = NM({ ru: e.name[0], en: e.name[1] }), close = [{ t: T('close'), f: () => {} }];
     if (e.fq === 'main') {
-      if (active()) { UI.dialog(nm, T('fqFinal'), close, e.key); finishQuest(); }
+      if (active()) { if (typeof FQC !== 'undefined' && FQC.play) FQC.play(nm, () => finishQuest(), () => afterCine()); else { UI.dialog(nm, T('fqFinal'), close, e.key); finishQuest(); afterCine(); } }
+      else if (G.finalQ && G.finalQ.step === 2 && !G.finalQ.gift) { UI.dialog(nm, T('fqGiftLate'), close, e.key); giveGift(); }
       else UI.dialog(nm, T('fqAfter'), close, e.key);
-    } else UI.dialog(nm, T(e.lineK || 'fqL1'), close, e.key);
+    } else if (e.lines) { let k; do k = e.lines[Math.floor(Math.random() * e.lines.length)]; while (e.lines.length > 1 && k === e._lastLine); e._lastLine = k; UI.dialog(nm, T(k), close, e.key); }
+    else UI.dialog(nm, T(e.lineK || 'fqL1'), close, e.key);
   };
+  // the quest is done once the cinematic text has been read (saved at once); rewards are shown when the player is back in the game
   function finishQuest() {
     if (!active()) return;
     G.finalQ = Object.assign({}, G.finalQ, { step: 2 });
-    UI.toast('✔ ' + T('fqDoneT') + ': ' + T('fqTitle'), 'gold'); ev('quest');
     if (typeof gainXP === 'function') gainXP(150);
+    giveGift(true);
     UI.refresh(); if (typeof saveNow === 'function') saveNow();
   }
+  function afterCine() {
+    UI.toast('✔ ' + T('fqDoneT') + ': ' + T('fqTitle') + '  +150 XP', 'gold'); ev('quest');
+    setTimeout0(1.4, () => UI.toast('🎁 ' + T('fqGiftT') + ': ' + NM(ITEMS.emberlamp), 'gold'));
+  }
+  function giveGift(quiet) {
+    if (!G.finalQ || G.finalQ.gift) return;
+    G.finalQ = Object.assign({}, G.finalQ, { gift: 1 });
+    if (!invAdd('emberlamp', 1) && G.player) dropItem('emberlamp', 1, G.player.x + 10, G.player.y + 8);
+    if (!quiet) UI.toast('🎁 ' + T('fqGiftT') + ': ' + NM(ITEMS.emberlamp), 'gold');
+    UI.refresh(); if (typeof saveNow === 'function') saveNow();
+  }
+
+  // ---------- the keepsake: Igor's warm lantern (a light that never runs out; works like the flashlight, carried or held) ----------
+  if (typeof ITEMS !== 'undefined') ITEMS.emberlamp = { r: 3, p: 0, ru: 'Тёплый фонарь Игоря', rau: 'Тёплый фонарь Игоря', en: 'Igor’s warm lantern', dru: 'Подарок лидера с завода. Светит ночью и в пещерах, батарейки не нужны.', den: 'A gift from the factory leader. Lights the way at night and in caves, no batteries needed.', tool: 1 };
+  if (typeof ICON_DRAW !== 'undefined') ICON_DRAW.emberlamp = (X) => {
+    D.line(X, [[11, 9], [16, 3], [21, 9]], '#2c3338', 1.4); D.ell(X, 16, 3, 1.6, 1.6, null, '#2c3338', 0.9);
+    D.rr(X, 10, 8, 12, 3, 1, '#7a5a2a', OUT, 0.8);
+    X.save(); X.shadowColor = '#ffb040'; X.shadowBlur = 8; D.rr(X, 11, 11, 10, 13, 2, '#ffcf6a', OUT, 0.9); X.restore();
+    D.blob(X, [[14, 21], [16, 14], [18, 21]], '#fff2b0', null); D.ell(X, 16, 20.5, 2.4, 1.6, '#ff9a30', null);
+    for (const x of [11.4, 20.6]) D.line(X, [[x, 11], [x, 24]], '#5a3e1a', 1.1);
+    D.rr(X, 9.5, 24, 13, 3.4, 1, '#7a5a2a', OUT, 0.8); D.line(X, [[12, 25.4], [20, 25.4]], '#c8a040', 0.6);
+  };
+  if (typeof packHasLight === 'function') { const _h = packHasLight; packHasLight = function () { return _h() || (typeof invHas === 'function' && invHas('emberlamp')); }; }
+  if (typeof packHeldLight === 'function') { const _hl = packHeldLight; packHeldLight = function () { if (_hl()) return true; const id = typeof heldId === 'function' ? heldId() : null; return id === 'emberlamp'; }; }
+
+  // ---------- music: a calm warm theme at the factory (inside, and fading in across the yard) ----------
+  function musK() {
+    if (!G.started || !G.player || !G.finalQ) return 0;
+    if (G.scene && G.scene.kind === 'factory') return 1;
+    const s = siteOf(); if (G.scene !== WORLD || !s) return 0;
+    const d = Math.hypot(G.player.x - s.x - DOOR_DX, G.player.y - s.y - 60); return clamp(1 - (d - 120) / 560, 0, 1) * 0.75;
+  }
+  if (typeof SoundEngine === 'function') {
+    const SP = SoundEngine.prototype, _amb = SP.ambience, _sch = SP.scheduleAmbient;
+    SP.ambience = function (a, t) { this.fqK = musK(); if (G.scene && G.scene.kind === 'factory' && a) a = Object.assign({}, a, { inside: 0, rain: 0, wind: 0.1 }); return _amb.call(this, a, t); };
+    SP.scheduleAmbient = function (t0, t1, ambAt) {
+      const k = this.fqK || 0;
+      if (k > 0.25) this.ambUntilMusic = Math.max(this.ambUntilMusic || 0, Math.ceil(t1 / 8) + 1); // the usual night chords rest while the factory theme plays
+      const r = _sch.call(this, t0, t1, ambAt);
+      if (k > 0.02 && !this.offline) try { factoryMusic(this, t0, t1, k); } catch (e) {}
+      return r;
+    };
+  }
+  // D major, slow: Dmaj9 – Bm7 – Gmaj7 – Asus4; soft pads, a low root, a few music-box notes from the pentatonic scale
+  const PROG = [[146.8, 185, 220, 277.2, 329.6], [123.5, 146.8, 185, 220], [98, 123.5, 146.8, 185, 246.9], [110, 146.8, 164.8, 220]];
+  const PENT = [587.3, 659.3, 740, 880, 987.8, 1174.7];
+  function factoryMusic(S, t0, t1, k) {
+    const bar = 5.2; if (!S.fqBar || S.fqBar < t0 - bar) S.fqBar = Math.ceil(t0 * 2) / 2 + 0.1;
+    while (S.fqBar < t1) {
+      const w = S.fqBar, i = Math.floor(w / bar) % 4, ch = PROG[(i + 4) % 4], r = S.r;
+      for (const f of ch) { S.tone('sine', w, bar + 1.8, f, f, S.mus, 0.2 * k, 1.6); S.tone('triangle', w + 0.05, bar + 1.2, f * 2, f * 2, S.mus, 0.035 * k, 1.9); }
+      S.tone('sine', w, bar * 0.9, ch[0] / 2, ch[0] / 2, S.mus, 0.32 * k, 0.4);
+      for (let n = 0; n < 6; n++) if (r() < 0.55) { const f = PENT[Math.floor(r() * PENT.length)], tt = w + 0.4 + n * 0.8 + r() * 0.08; S.tone('triangle', tt, 1.8, f, f, S.mus, 0.16 * k, 0.006); S.tone('sine', tt, 1.1, f * 2, f * 2, S.mus, 0.04 * k, 0.004); }
+      S.fqBar += bar;
+    }
+  }
+
+  // ---------- per-frame: gate ----------
+  let lastT = 0;
+  const _fr2 = UI.frame;
+  UI.frame = function () { const r = _fr2.apply(this, arguments); try { const t = G.t || 0, dt = clamp(t - lastT, 0, 0.1); lastT = t; gateTick(dt); } catch (e) {} return r; };
 
   // ---------- save ----------
   const _snap = snapshot, _apply = applySave, _new = newGame;
   snapshot = function () { const s = _snap(); if (G.finalQ) s.finalQ = G.finalQ; return s; };
-  applySave = function (s) { G.finalQ = (s && s.finalQ) || null; return _apply(s); };
-  newGame = function (seed) { G.finalQ = null; return _new(seed); };
+  applySave = function (s) { G.finalQ = (s && s.finalQ) || null; leafObjs.length = 0; return _apply(s); };
+  newGame = function (seed) { G.finalQ = null; leafObjs.length = 0; return _new(seed); };
+  window.FQ = { finishQuest, giveGift, musK, gate: () => gateK };
 })();
