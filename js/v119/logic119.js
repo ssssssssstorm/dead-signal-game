@@ -446,15 +446,7 @@
   applySave = function (s) { G.fedHorses = (s && s.fedHorses) || {}; G.dogDeadDay = s && s.dogDeadDay != null ? s.dogDeadDay : null; G.mapMiss = (s && s.mapMiss) || 0; return _apply(s); };
   newGame = function (seed) { G.fedHorses = {}; G.dogDeadDay = null; G.mapMiss = 0; return _new(seed); };
 
-  // a new dog only from the next day after the old one died
-  const _int2 = interact;
-  interact = function () {
-    if (!G.dead && !G.dialog && G.dogDeadDay != null && G.day <= G.dogDeadDay) {
-      const it = nearestInteract();
-      if (it && it.k === 'pet' && it.e && it.e.key === 'dog' && !it.e.companion && invHas('feed')) { UI.toast(T('dogShy'), ''); ev('deny'); return; }
-    }
-    return _int2.apply(this, arguments);
-  };
+  // v1.18.4: a stray dog always follows you for food (the 'come back tomorrow' block is gone)
 
   // boot: zoom control into the HUD once the UI exists
   const _init = UI.init.bind(UI);
