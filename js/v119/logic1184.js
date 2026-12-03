@@ -155,11 +155,45 @@
     const pb = UI.$ && UI.$('#pausep .pbody'); if (pb) { let r = pb.querySelector('.diff119'); if (!r) { r = document.createElement('p'); r.className = 'diff119'; pb.prepend(r); } r.textContent = txt; r.classList.toggle('hard119', hard); }
   }
   const st = document.createElement('style');
-  st.textContent = `#build.hard119{color:#ff8a70}.diff119{margin:.1em 0 .6em;font-weight:600;opacity:.9}.diff119.hard119{color:#ff9a80}`;
+  st.textContent = `#build.hard119{color:#ff8a70}.diff119{margin:.1em 0 .6em;font-weight:600;opacity:.9}.diff119.hard119{color:#ff9a80}
+    body.short #clock .build{display:block;margin-top:.15em;font-size:.7em;letter-spacing:.06em;text-align:right;white-space:nowrap;color:#e8d8b0;line-height:1.2}
+    body.short #clock .build.hard119{color:#ff8a70}
+    #mg-win{z-index:8}`;
   document.head.appendChild(st);
   const _ref = UI.refresh.bind(UI); let chipT = 0;
   UI.refresh = function () { const r = _ref.apply(UI, arguments); if (G.frame !== chipT) { chipT = G.frame; diffChip(); } return r; };
   const _om = UI.openModal.bind(UI); UI.openModal = function (n) { const r = _om.apply(UI, arguments); if (n === 'pause') diffChip(); return r; };
+
+  // do not let a new dialog (story intro, etc.) stack on or replace an open dialog / minigame
+  const dlgQ = [];
+  const _dlg = UI.dialog.bind(UI);
+  function flushDlg() {
+    if (!dlgQ.length || G.minigame || G.dialog || (G.uiOpen && G.uiOpen !== 'menu')) return;
+    const a = dlgQ.shift();
+    _dlg.apply(UI, a);
+  }
+  UI.dialog = function (name, text, opts, key) {
+    if (G.minigame || (G.dialog && UI.$('#dialog') && UI.$('#dialog').classList.contains('open'))) { dlgQ.push([name, text, opts, key]); return; }
+    return _dlg.apply(UI, arguments);
+  };
+  const _cd = UI.closeDialog.bind(UI);
+  UI.closeDialog = function () { const r = _cd.apply(this, arguments); setTimeout(flushDlg, 0); return r; };
+  if (typeof MG !== 'undefined' && MG.close) {
+    const _mc = MG.close.bind(MG);
+    MG.close = function () { const r = _mc.apply(this, arguments); setTimeout(flushDlg, 0); return r; };
+  }
+  if (typeof storyTick === 'function') {
+    const _st = storyTick;
+    storyTick = function () { if (G.minigame || G.dialog || (G.uiOpen && G.uiOpen !== 'menu')) return; return _st.apply(this, arguments); };
+  }
+  // startGame schedules welcome 0.3 s later; if that fires after the player already closed it, do not open it again
+  document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#w-go')) G._welcomed119 = 1; }, true);
+  const _wel0 = UI.welcome;
+  UI.welcome = function () {
+    if (G._welcomed119) return;
+    return _wel0.apply(this, arguments);
+  };
+
 
   // ---------------------------------------------------------------- 3. alien lab
   function labSnapshot() {
