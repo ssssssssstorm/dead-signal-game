@@ -152,6 +152,7 @@
       else c.style.top = Math.max(0, hr.height - c.offsetHeight - 14) + 'px';
     } else if (chip) chip.classList.remove('hunger119');
   };
+  if (ITEMS.hay) Object.assign(ITEMS.hay, { dru: 'Корм для лошади. Без сена голодная лошадь почти не идёт.', den: 'Horse feed. A hungry horse barely moves without hay.' });
   if (LOOT.house) LOOT.house.pool.push('hay');
   { const st = document.createElement('style'); st.textContent = '.fuelchip.hunger119 i{background:#b8c860}'; document.head.appendChild(st); }
 
