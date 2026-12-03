@@ -69,10 +69,13 @@
     UI.toast('🧭 ' + T('fqNewT') + ': ' + T('fqTitle'), 'gold'); ev('quest');
     UI.refresh(); if (typeof saveNow === 'function') saveNow();
   }
+  // the compound: one rect for everything (cleared ground, removed leftovers, rebuilt chunks) so no stale collider can survive outside what we draw
+  const yardRect = (s) => ({ x0: s.x - FW / 2 - 120, x1: s.x + FW / 2 + 120, y0: s.y - FD - 60, y1: s.y + 300 });
   function invalidateChunks(s) {  // chunks that were already built around the site must be rebuilt with the factory in them
     if (!CH || !CH.map) return;
-    for (let i = Math.floor((s.x - FW / 2 - 140) / CS); i <= Math.floor((s.x + FW / 2 + 140) / CS); i++)
-      for (let j = Math.floor((s.y - FD - 260) / CS); j <= Math.floor((s.y + 320) / CS); j++) CH.map.delete(ckey(i, j));
+    const R = yardRect(s);
+    for (let i = Math.floor(R.x0 / CS); i <= Math.floor(R.x1 / CS); i++)
+      for (let j = Math.floor(R.y0 / CS); j <= Math.floor(R.y1 / CS); j++) CH.map.delete(ckey(i, j));
   }
   function removePortals() {  // the alien portal and its glow vanish after the boss is dead
     if (!CH || !CH.map) return;
@@ -130,6 +133,7 @@
 
   // ---------- the factory in the world ----------
   function sRect(c, x, y, w, h) {
+    (c.fqCol = c.fqCol || []).push([x, y, w, h]);   // every collider the factory adds is listed here (FQ.audit compares the world grid against this list)
     const a0 = Math.max(0, Math.floor((x - c.x) / CELL)), a1 = Math.min(CG, Math.ceil((x + w - c.x) / CELL)), b0 = Math.max(0, Math.floor((y - c.y) / CELL)), b1 = Math.min(CG, Math.ceil((y + h - c.y) / CELL));
     for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) c.solid[b * CG + a] = 1;
   }
@@ -138,13 +142,19 @@
   function injectFactory(c) {
     const s = siteOf(); if (!s || !c) return;
     const cx = s.x, cy = s.y, gx = cx + DOOR_DX;
-    if (cx + FW / 2 + 160 < c.x || cx - FW / 2 - 160 > c.x + CS || cy + 320 < c.y || cy - FD - 260 > c.y + CS) return;
+    const R = yardRect(s);
+    if (R.x1 < c.x || R.x0 > c.x + CS || R.y1 < c.y || R.y0 > c.y + CS) return;
     const inC = (x, y) => x >= c.x && y >= c.y && x < c.x + CS && y < c.y + CS;
-    clearGround(cx, cy - 20, FW / 2 + 100, FD / 2 + 260, c);   // trees and grass tufts out of the compound (before our own objects go in)
+    c.fqCol = [];
+    clearGround((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, (R.x1 - R.x0) / 2, (R.y1 - R.y0) / 2, c);   // trees and grass tufts out of the compound (before our own objects go in)
+    // the base chunk already put colliders under the trees / rocks / bushes / stumps / wrecks it grew here; they are all removed above, so wipe their cells too (water stays)
+    { const a0 = Math.max(0, Math.floor((R.x0 - c.x) / CELL)), a1 = Math.min(CG, Math.ceil((R.x1 - c.x) / CELL)), b0 = Math.max(0, Math.floor((R.y0 - c.y) / CELL)), b1 = Math.min(CG, Math.ceil((R.y1 - c.y) / CELL));
+      for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) if (c.solid[b * CG + a] === 1) c.solid[b * CG + a] = 0; }
     const ap = FAC.apron(); if (!ap) return;
-    const inYard = (o) => o.x > cx - FW / 2 - 90 && o.x < cx + FW / 2 + 90 && o.y > cy - FD - 40 && o.y < cy + 280;
+    const inYard = (o) => o.x > R.x0 && o.x < R.x1 && o.y > R.y0 && o.y < R.y1;
     c.spawns = (c.spawns || []).filter(d => d.fq || !inYard(d)); c.inter = c.inter.filter(i => i.fq || !inYard(i));   // nobody spawns inside the walls or the yard
-    c.objs = c.objs.filter(o => !o.fq && !((o.k === 'prop' || o.k === 'tuft' || o.k === 'decal') && inYard(o) && !o.mark));
+    c.objs = c.objs.filter(o => !o.fq && !((o.k === 'prop' || o.k === 'tuft' || o.k === 'decal' || o.k === 'tree') && inYard(o) && !o.mark && !o.ufo && o.spr !== (ENV.cave)));
+    c.trees = (c.trees || []).filter(t => !inYard(t));
     c.inter = c.inter.filter(i => !i.fq); c.lights = c.lights.filter(l => !l.fq); c.spawns = c.spawns.filter(d => !d.fq);
     c.chimneys = (c.chimneys || []).filter(k => !k.fq); c.fires = (c.fires || []).filter(k => !k.fq);
     // yard apron in three slices (each small enough to be culled like a house)
@@ -172,7 +182,7 @@
     prop(ENV.crate, cx + 372, cy + 30, { rect: [-8, -8, 16, 8] }); prop(ENV.crate2 || ENV.crate, cx + 386, cy + 48, { rect: [-8, -8, 16, 8] }); prop(J.cone, cx + 250, cy + 92, { r: 3 }); prop(J.cone, cx + 274, cy + 100, { r: 3 });
     prop(CR.pickup, cx + 340, cy + 170, { rot: -0.18, shadow: 34, rect: [-30, -12, 60, 16] });
     prop(ENV.barrelRed, cx - 196, cy + 26, { r: 6 }); prop(ENV.barrel, cx - 180, cy + 34, { r: 6 }); prop(ENV.barrel, cx - 206, cy + 42, { r: 6 }); prop(J.drum, cx - 240, cy + 56, { r: 6 });
-    prop(J.tires, cx - 386, cy + 40, { r: 8 }); prop(J.scrap, cx - 338, cy + 74, { r: 9 }); prop(J.planks, cx - 290, cy + 40, {}); prop(J.block, cx - 410, cy + 110, { r: 6 }); prop(J.block, cx - 396, cy + 122, { r: 6 });
+    prop(J.tires, cx - 386, cy + 40, { r: 8 }); prop(J.scrap, cx - 338, cy + 74, {}); prop(J.planks, cx - 290, cy + 40, {}); prop(J.block, cx - 410, cy + 110, { r: 6 }); prop(J.block, cx - 396, cy + 122, { r: 6 });
     prop(CR.burnt, cx - 230, cy + 170, { rot: 0.22, flip: true, shadow: 34, rect: [-30, -12, 60, 16] });
     for (const [x, y] of [[-150, 120], [140, 210], [-300, 210], [420, 120], [-460, 60]]) prop(ENV.debris, cx + x, cy + y, { shadow: 0 });
     const rk = ENV.rocks || []; for (const [x, y, k] of [[-470, 160, 0], [470, 40, 2], [-90, 236, 1], [180, 244, 3]]) prop(rk[k], cx + x, cy + y, { r: 5 });
@@ -380,5 +390,44 @@
   snapshot = function () { const s = _snap(); if (G.finalQ) s.finalQ = G.finalQ; return s; };
   applySave = function (s) { G.finalQ = (s && s.finalQ) || null; leafObjs.length = 0; return _apply(s); };
   newGame = function (seed) { G.finalQ = null; leafObjs.length = 0; return _new(seed); };
-  window.FQ = { finishQuest, giveGift, musK, findSite, siteFree, gate: () => gateK };
+
+  // ---------- debug: FQ.audit() walks the compound on the 4 px collision grid ----------
+  // reports (1) blocked cells that no factory collider explains (= invisible walls), (2) objects left over from the base chunk,
+  // (3) whether the gate front / the leader can be reached on foot, by horse and by car, and the walkable cells cut off from the gate.
+  function audit(s) {
+    s = s || siteOf(); if (!s) return { error: 'no site' };
+    const R = yardRect(s), gx = s.x + DOOR_DX, out = { blocked: [], leftovers: [], water: 0, pockets: 0, reach: {}, interior: {} };
+    const cols = [], seen = new Set();
+    for (let i = Math.floor(R.x0 / CS); i <= Math.floor(R.x1 / CS); i++) for (let j = Math.floor(R.y0 / CS); j <= Math.floor(R.y1 / CS); j++) {
+      const c = ensureChunk(i, j); if (seen.has(c)) continue; seen.add(c);
+      for (const r of (c.fqCol || [])) cols.push(r);
+      for (const o of c.objs.concat(c.trees || [])) if (!o.fq && o.x > R.x0 && o.x < R.x1 && o.y > R.y0 && o.y < R.y1 && !(o.k === 'decal' && o.mark)) out.leftovers.push([o.k, Math.round(o.x), Math.round(o.y)]);
+    }
+    const explained = (x, y) => { for (const r of cols) if (x >= r[0] - CELL && x <= r[0] + r[2] + CELL && y >= r[1] - CELL && y <= r[1] + r[3] + CELL) return true; return false; };
+    const gw = Math.ceil((R.x1 - R.x0) / CELL), gh = Math.ceil((R.y1 - R.y0) / CELL), at = (a, b) => [R.x0 + a * CELL + CELL / 2, R.y0 + b * CELL + CELL / 2];
+    const foot = new Uint8Array(gw * gh), car = new Uint8Array(gw * gh);
+    for (let b = 0; b < gh; b++) for (let a = 0; a < gw; a++) {
+      const [x, y] = at(a, b), w = worldSolid(x, y);
+      if (w) { const cc = chunkAt(x, y), v = cc.solid[Math.floor((y - cc.y) / CELL) * CG + Math.floor((x - cc.x) / CELL)]; if (v === 2) out.water++; else if (!explained(x, y)) out.blocked.push([Math.round(x), Math.round(y)]); }
+      foot[b * gw + a] = boxFree(x, y) ? 1 : 0; car[b * gw + a] = carFree(x, y) ? 1 : 0;
+    }
+    const flood = (ok, sx, sy) => { const seen = new Uint8Array(gw * gh), q = []; const a0 = Math.floor((sx - R.x0) / CELL), b0 = Math.floor((sy - R.y0) / CELL); if (!ok[b0 * gw + a0]) return seen; seen[b0 * gw + a0] = 1; q.push(b0 * gw + a0);
+      while (q.length) { const k = q.pop(), a = k % gw, b = (k / gw) | 0; for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const na = a + da, nb = b + db; if (na < 0 || nb < 0 || na >= gw || nb >= gh) continue; const nk = nb * gw + na; if (!seen[nk] && ok[nk]) { seen[nk] = 1; q.push(nk); } } } return seen; };
+    const reachAt = (m, x, y) => { const a = Math.floor((x - R.x0) / CELL), b = Math.floor((y - R.y0) / CELL); return !!m[b * gw + a]; };
+    const sx = gx, sy = s.y + 290;    // just outside the fence, in front of the opening
+    const mf = flood(foot, sx, sy), mc = flood(car, sx, sy);
+    out.reach = { footGateFront: reachAt(mf, gx, s.y + 22), carGateFront: reachAt(mc, gx, s.y + 36), footDoor: reachAt(mf, gx, s.y + 16), startFoot: reachAt(foot, sx, sy), startCar: reachAt(car, sx, sy) };
+    for (const [nm, x, y] of [['guardA', gx - 74, s.y + 50], ['guardB', gx + 74, s.y + 50], ['fireBarrel', gx - 118, s.y + 60], ['dockEast', s.x + 330, s.y + 100], ['boilerWest', s.x - 330, s.y + 100], ['yardWest', s.x - 450, s.y + 150], ['yardEast', s.x + 450, s.y + 150]]) out.reach[nm] = reachAt(mf, x, y);
+    for (let k = 0; k < gw * gh; k++) { if (foot[k] && !mf[k]) { const a = k % gw, b = (k / gw) | 0, [x, y] = at(a, b); if (y > s.y + 4 && x > R.x0 + 8 && x < R.x1 - 8 && y < R.y1 - 4) out.pockets++; } }
+    try { const S = buildFactory(FB(s)), IWd = S.w, IHd = S.h, gw2 = S.gw, gh2 = S.gh, ok = new Uint8Array(gw2 * gh2);
+      for (let b = 0; b < gh2; b++) for (let a = 0; a < gw2; a++) { const x = a * CELL + 2, y = b * CELL + 2; ok[b * gw2 + a] = [[-4, -2], [4, -2], [-4, 2], [4, 2]].every(([dx, dy]) => !sceneSolidAt(S, x + dx, y + dy)) ? 1 : 0; }
+      const seenI = new Uint8Array(gw2 * gh2), q = [], st = Math.floor((IHd - 30) / CELL) * gw2 + Math.floor((IWd / 2) / CELL); if (ok[st]) { seenI[st] = 1; q.push(st); }
+      while (q.length) { const k = q.pop(), a = k % gw2, b = (k / gw2) | 0; for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const na = a + da, nb = b + db; if (na < 0 || nb < 0 || na >= gw2 || nb >= gh2) continue; const nk = nb * gw2 + na; if (!seenI[nk] && ok[nk]) { seenI[nk] = 1; q.push(nk); } } }
+      const R2 = (x, y) => !!seenI[Math.floor(y / CELL) * gw2 + Math.floor(x / CELL)];
+      out.interior = { exit: !!ok[st], leaderFront: R2(IWd / 2, 232), leaderFrontL: R2(IWd / 2 - 40, 232), fire: R2(368, 300), lena: R2(318, 290), sleepers: R2(700, 400), cells: seenI.reduce((n, v) => n + v, 0), free: ok.reduce((n, v) => n + v, 0) };
+    } catch (e) { out.interior = { error: String(e) }; }
+    out.nBlocked = out.blocked.length; out.blocked = out.blocked.slice(0, 40);
+    return out;
+  }
+  window.FQ = { audit, finishQuest, giveGift, musK, findSite, siteFree, gate: () => gateK };
 })();

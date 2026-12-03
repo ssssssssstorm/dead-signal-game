@@ -87,3 +87,21 @@ Object.assign(STR.en, {
   fqCrThanks: 'Thank you for playing PG World!',
   fqCrBack: 'The world is still waiting for you. Survival goes on.'
 });
+
+// ===== v1.18.8: the fly-through when the player first enters the factory =====
+Object.assign(STR.ru, {
+  fqFlyK1: 'Завод «Рассвет»', fqFly1: 'Моторы, насосы и печки на пол-области. Сорок лет, три смены в сутки.',
+  fqFlyK2: 'Последняя смена', fqFly2: 'Когда пришёл вирус, станки ещё гудели. Смена ушла домой и не вернулась.',
+  fqFlyK3: 'Тишина', fqFly3: 'Ворота закрыли на цепь, труба перестала дымить. Остались ржавчина и вороны.',
+  fqFlyK4: 'Выжившие', fqFly4: 'Потом пришли люди. Игорь развёл огонь и сказал: «Здесь будет наш дом».',
+  fqFlyK5: 'Рассвет', fqFly5: 'В окнах снова свет. Завод работает — теперь для людей.',
+  fqFlySkip: 'Нажми, чтобы пропустить'
+});
+Object.assign(STR.en, {
+  fqFlyK1: 'Rassvet plant', fqFly1: 'Motors, pumps and stoves for half the region. Forty years, three shifts a day.',
+  fqFlyK2: 'The last shift', fqFly2: 'When the virus came the machines were still running. The shift went home and never came back.',
+  fqFlyK3: 'Silence', fqFly3: 'The gates were chained, the stack stopped smoking. Only rust and crows were left.',
+  fqFlyK4: 'Survivors', fqFly4: 'Then people came. Igor lit a fire and said: “This is going to be our home.”',
+  fqFlyK5: 'Dawn', fqFly5: 'The windows glow again. The plant works — this time for the people.',
+  fqFlySkip: 'Tap to skip'
+});
