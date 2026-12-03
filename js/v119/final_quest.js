@@ -16,12 +16,13 @@
   const landOK = (x, y) => waterV(x, y) < -0.12 && !isSwamp(x, y);
   function siteFree(cx, cy) {
     if (typeof inHomeArea === 'function' && inHomeArea(cx, cy, 300)) return false;
-    for (let dx = -FW / 2 - 90; dx <= FW / 2 + 90; dx += 50) for (let dy = -FD - 70; dy <= 260; dy += 40) {
-      const x = cx + dx, y = cy + dy;
-      if (!landOK(x, y) || villageBlock(x, y, 90) || siteBlock(x, y, 50)) return false;
-      if (roadDist(x, y) < ROAD_HW + 30) return false;
+    for (let dx = -FW / 2 - 40; dx <= FW / 2 + 40; dx += 40) for (let dy = -FD - 30; dy <= 250; dy += 35) {
+      const x = cx + dx, y = cy + dy, bld = dy < 24;   // the buildings need dry land clear of roads; the yard only has to be walkable (an access road may cross it)
+      if (bld ? (waterV(x, y) > -0.06 || isSwamp(x, y)) : waterV(x, y) > 0) return false;
+      if (villageBlock(x, y, bld ? 40 : 6) || siteBlock(x, y, bld ? 30 : 6)) return false;
+      if (bld && roadDist(x, y) < ROAD_HW + 24) return false;
     }
-    const rd = roadDist(cx + DOOR_DX, cy + 280); return rd > ROAD_HW + 20 && rd < 560;
+    const rd = roadDist(cx + DOOR_DX, cy + 280); return rd < 900;
   }
   function passable(x, y) { if (roadDist(x, y) < ROAD_HW + 4) return true; return waterV(x, y) < -0.03 && !isSwamp(x, y); }
   function reachable(a, b) {  // coarse A* over an 80 px grid; roads (and their bridges) always count as passable
@@ -45,13 +46,13 @@
     const seed = (WG && WG.seed) || 1, ang0 = hash2((seed | 0) % 9973, 17, 5) * Math.PI * 2;
     let proofs = 0;   // A* is the slow part: after a few failed proofs take a clean site without one (cannot freeze the game)
     const tryAt = (cx, cy) => siteFree(cx, cy) && (proofs++ >= 6 || reachable(from, { x: cx + DOOR_DX, y: cy + 40 }));
-    for (let k = 0; k < 500; k++) {
-      const ang = ang0 + k * 2.39996, rad = FQ_DIST + (((k * 37) % 9) - 4) * 90;
+    for (let k = 0; k < 1500; k++) {
+      const ang = ang0 + k * 2.39996, rad = FQ_DIST * (0.9 + ((k * 37) % 13) * 0.02);
       const cx = Math.round((from.x + Math.cos(ang) * rad) / 10) * 10, cy = Math.round((from.y + Math.sin(ang) * rad) / 10) * 10;
       if (tryAt(cx, cy)) return { x: cx, y: cy };
     }
-    for (let k = 0; k < 600; k++) { // very unusual world: widen the ring
-      const ang = ang0 + k * 2.39996, rad = FQ_DIST * (0.7 + (k % 7) * 0.08);
+    for (let k = 0; k < 3000; k++) { // dense world: widen the ring
+      const ang = ang0 + k * 2.39996, rad = FQ_DIST * (0.7 + (k % 23) * (FQ_TEST && FQ_TEST[1] ? 0.1 : 0.04));
       const cx = Math.round((from.x + Math.cos(ang) * rad) / 10) * 10, cy = Math.round((from.y + Math.sin(ang) * rad) / 10) * 10;
       if (tryAt(cx, cy)) return { x: cx, y: cy };
     }
@@ -121,6 +122,7 @@
         }
       }
       if (FQ_TEST && !G.finalQ && G.scene === WORLD && G.player && !G.dialog && G.frame > 60) { G.alienStory = Object.assign(G.alienStory || {}, { done: true, bossDead: true }); removePortals(); startFinalQuest(); }
+      if (G.finalQ && G.finalQ.xp && G.frame % 60 === 11 && !G.uiOpen && G.scene) payXP();
       if (G.alienStory && G.alienStory.done && !G.finalQ && G.scene === WORLD && G.frame % 120 === 7 && !G.dialog) startFinalQuest(); // saves made before this update
     } catch (e) { if (!UI._fqErr) { UI._fqErr = 1; console.warn('fq frame', e); } }
     return r;
@@ -156,7 +158,7 @@
     // sliding gate leaves in front of the opening
     const lv = FAC.leaves(); for (let i = leafObjs.length - 1; i >= 0; i--) if (leafObjs[i].cid === c) leafObjs.splice(i, 1);
     [-1, 1].forEach((sd, i) => { const x0 = gx + sd * FAC.GW / 4; if (!inC(gx, cy)) return; const o = { k: 'prop', spr: lv[i], x: x0, y: cy + 0.8, x0, sd, shadow: 0, tall: 120, fq: 1, cid: c }; c.objs.push(o); leafObjs.push(o); });
-    const prop = (spr, x, y, o = {}) => { if (!spr) return; if (o.r) sRect(c, x - o.r, y - o.r * 0.7, o.r * 2, o.r * 1.2); if (o.rect) sRect(c, x + o.rect[0], y + o.rect[1], o.rect[2], o.rect[3]); if (!inC(x, y)) return; c.objs.push(Object.assign({ k: 'prop', spr, x, y, shadow: spr.w * 0.38, fq: 1 }, o)); };
+    const prop = (spr, x, y, o = {}) => { if (!spr || roadDist(x, y) < ROAD_HW + 8) return; if (o.r) sRect(c, x - o.r, y - o.r * 0.7, o.r * 2, o.r * 1.2); if (o.rect) sRect(c, x + o.rect[0], y + o.rect[1], o.rect[2], o.rect[3]); if (!inC(x, y)) return; c.objs.push(Object.assign({ k: 'prop', spr, x, y, shadow: spr.w * 0.38, fq: 1 }, o)); };
     const J = ENV.junk || {}, B = ENV.bushes || [], CR = ENV.cars || {};
     // front fence with a wide opening, brick gate posts and a sign
     for (const [x0, x1] of [[-490, -210], [230, 490]]) for (let x = x0, i = 0; x < x1; x += 80, i++) { const spr = FAC.fence(i + (x0 > 0 ? 1 : 0)); prop(spr, cx + x, cy + 258, { shadow: 0, rect: [0, -3, Math.min(80, x1 - x), 4] }); }
@@ -258,7 +260,7 @@
     P(ENV.barrelRed, 900, 590, { r: 7 }); P(ENV.barrel, 876, 598, { r: 7 }); P(ENV.crate, 830, 600, { rect: [-8, -8, 16, 8] }); P(ENV.generator, 640, 592, { rect: [-14, -6, 28, 8] });
     P(ENV.fcPallets, 300, 590, { rect: [-20, -6, 40, 8], shadow: 20 });
     // pendant lamps with pools of warm light
-    for (const [x, y] of [[150, 220], [810, 220], [480, 340], [300, 520], [660, 520]]) { P(ENV.fcPendant, x, y, { shadow: 0 }); LT(x, y - 6, 150, [255, 214, 150], 0.72, { lamp: 1 }); }
+    for (const [x, y] of [[150, 220], [810, 220], [592, 372], [300, 520], [660, 540]]) { P(ENV.fcPendant, x, y, { shadow: 0 }); LT(x, y - 6, 150, [255, 214, 150], 0.72, { lamp: 1 }); }
     // cold daylight from the tall back windows
     LT(IW / 2, IH / 2, 640, [225, 214, 190], 0.45, { lamp: 1 });
     S.windows = [0.12, 0.34, 0.66, 0.88].map(k => ({ x: IW * k, y: 30 }));
@@ -306,12 +308,13 @@
   // the quest is done once the cinematic text has been read (saved at once); rewards are shown when the player is back in the game
   function finishQuest() {
     if (!active()) return;
-    G.finalQ = Object.assign({}, G.finalQ, { step: 2 });
-    if (typeof gainXP === 'function') gainXP(150);
+    G.finalQ = Object.assign({}, G.finalQ, { step: 2, xp: 1 });   // xp: +150 is still owed (given when the player is back in the game)
     giveGift(true);
     UI.refresh(); if (typeof saveNow === 'function') saveNow();
   }
+  function payXP() { if (G.finalQ && G.finalQ.xp) { G.finalQ = Object.assign({}, G.finalQ); delete G.finalQ.xp; if (typeof gainXP === 'function') gainXP(150); UI.refresh(); if (typeof saveNow === 'function') saveNow(); } }
   function afterCine() {
+    payXP();
     UI.toast('✔ ' + T('fqDoneT') + ': ' + T('fqTitle') + '  +150 XP', 'gold'); ev('quest');
     setTimeout0(1.4, () => UI.toast('🎁 ' + T('fqGiftT') + ': ' + NM(ITEMS.emberlamp), 'gold'));
   }
@@ -368,15 +371,14 @@
     }
   }
 
-  // ---------- per-frame: gate ----------
-  let lastT = 0;
-  const _fr2 = UI.frame;
-  UI.frame = function () { const r = _fr2.apply(this, arguments); try { const t = G.t || 0, dt = clamp(t - lastT, 0, 0.1); lastT = t; gateTick(dt); } catch (e) {} return r; };
+  // ---------- per-frame: gate (ticked with the simulation) ----------
+  const _upd = update;
+  update = function (dt) { const r = _upd.apply(this, arguments); try { gateTick(clamp(dt || 0, 0, 0.1)); } catch (e) {} return r; };
 
   // ---------- save ----------
   const _snap = snapshot, _apply = applySave, _new = newGame;
   snapshot = function () { const s = _snap(); if (G.finalQ) s.finalQ = G.finalQ; return s; };
   applySave = function (s) { G.finalQ = (s && s.finalQ) || null; leafObjs.length = 0; return _apply(s); };
   newGame = function (seed) { G.finalQ = null; leafObjs.length = 0; return _new(seed); };
-  window.FQ = { finishQuest, giveGift, musK, gate: () => gateK };
+  window.FQ = { finishQuest, giveGift, musK, findSite, siteFree, gate: () => gateK };
 })();

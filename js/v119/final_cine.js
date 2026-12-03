@@ -6,7 +6,7 @@ const FQC = (() => {
   const CSS = `
 #fqc{position:fixed;inset:0;z-index:9000;opacity:0;transition:opacity .9s ease;color:#fff1da;user-select:none;-webkit-user-select:none;cursor:pointer;touch-action:none;font-family:inherit;overflow:hidden}
 #fqc.on{opacity:1}
-#fqc .vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 52%,rgba(30,14,4,.42) 0%,rgba(10,5,2,.84) 62%,rgba(0,0,0,.97) 100%)}
+#fqc .vig{position:absolute;inset:0;background:radial-gradient(ellipse 75% 70% at 50% 52%,rgba(16,8,3,.7) 0%,rgba(10,5,2,.88) 60%,rgba(0,0,0,.97) 100%)}
 #fqc canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #fqc .bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height 1.2s cubic-bezier(.2,.7,.2,1);z-index:2}
 #fqc .bar.t{top:0}#fqc .bar.b{bottom:0}
@@ -93,7 +93,7 @@ const FQC = (() => {
     keyH = (e) => { if (!el) return; if (['Space', 'Enter', 'KeyE', 'Escape', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); } else e.stopPropagation(); };
     window.addEventListener('keydown', keyH, true);
     let last = performance.now(), startAt = last + 1500;
-    const loop = (now) => { if (!el) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; st.ember(now);
+    const loop = (now) => { if (!el) return; const dt = Math.min(0.25, (now - last) / 1000); last = now; st.ember(now);
       if (st.phase === 'type' && now > startAt) { st.t += dt; const rate = 34; while (st.i < st.all.length && st.t > 0) { const c = st.all[st.i++]; if (c) { c.classList.add('on'); const ch = c.textContent; st.t -= /[.!?…]/.test(ch) ? 0.42 : /[,;:—–]/.test(ch) ? 0.2 : 1 / rate; } else st.t -= 1 / rate; }
         if (st.i >= st.all.length) reveal(); }
       if (st.phase === 'roll') roll(dt);
@@ -109,10 +109,10 @@ const FQC = (() => {
     const r = $('.roll'); r.innerHTML = '<h2>PG WORLD</h2><h3>' + T('fqCrTitle') + '</h3>' + stats().map(([k, v]) => '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>').join('') + '<div class="end">' + T('fqCrThanks') + '<small>' + T('fqCrBack') + '</small></div>';
     setTimeout(() => { if (!el) return; $('.cred').classList.add('on'); h.textContent = T('fqTapBack'); h.classList.add('on'); }, 700);
     const box = $('.cred'), H = box.clientHeight, RH = r.offsetHeight, endEl = r.querySelector('.end');
-    st.y = H * 0.92; st.yEnd = Math.min(Math.max(0, (H - RH) / 2), H / 2 - (endEl.offsetTop + endEl.offsetHeight / 2)); st.vy = Math.max(34, (st.y - st.yEnd) / 13);
+    st.y = H * 0.92; st.yEnd = Math.min(Math.max(0, (H - RH) / 2), H / 2 - (endEl.offsetTop + endEl.offsetHeight / 2)); st.vy = Math.max(30, (st.y - st.yEnd) / 9);
     r.style.transform = 'translate(-50%,' + st.y + 'px)';
   }
-  function roll(dt) { if (performance.now() - st.tPhase < 900) return; if (st.y > st.yEnd) { st.y = Math.max(st.yEnd, st.y - st.vy * dt); $('.roll').style.transform = 'translate(-50%,' + st.y.toFixed(1) + 'px)'; } }
+  function roll(dt) { dt = Math.min(dt, 0.25); if (performance.now() - st.tPhase < 900) return; if (st.y > st.yEnd) { st.y = Math.max(st.yEnd, st.y - st.vy * dt); $('.roll').style.transform = 'translate(-50%,' + st.y.toFixed(1) + 'px)'; } }
   function tap() {
     if (!st) return; const now = performance.now();
     if (st.phase === 'type') { if (now - st.tPhase > 400) reveal(); return; }
