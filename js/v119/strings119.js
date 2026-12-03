@@ -6,7 +6,7 @@ Object.assign(STR.ru, {
   toBar: 'На панель', offBar: 'Убрать с панели', barPick: 'Выбери ячейку панели', barPut: 'На панели, ячейка',
   equipL: 'Снарядить', equippedL: 'В руке', lightHeld: 'Фонарь в руке — светит дальше и ярче',
   dogDied: 'Пёс погиб', dogDiedT: 'Твой пёс погиб. Новую собаку можно приручить в лагере деревни — покорми её собачьим кормом.',
-  horseFed: 'Лошадь сыта — можно ездить сколько угодно', bgNeedShort: 'Не хватает монет:',
+  horseFed: 'Лошадь накормлена', bgNeedShort: 'Не хватает монет:',
   mapUfo: 'НЛО', mapBattle: 'Битва',
   d2Normal: 'Нормальный', d2NormalD: 'Обычная игра: столько монстров, сколько задумано.',
   d2Hard: 'Сложный', d2HardD: 'Заметно больше монстров вокруг, ночью чаще приходят бродяги. Цены и боссы те же.',
@@ -15,6 +15,7 @@ Object.assign(STR.ru, {
   labWake: 'Ты очнулся у портала. Подлечись и возвращайся в лабораторию.',
   npcDied: 'Погиб',
   bedRest: 'Ты немного отдохнул', bedUsed: 'Ты уже отдыхал здесь сегодня — приходи завтра', bedFull: 'Ты и так полон сил',
+  hunger: 'Сытость', horseHungry: 'Лошадь голодна и еле идёт — нужно сено', horseAte: 'Лошадь поела сена',
 });
 Object.assign(STR.en, {
   zoomIn: 'Zoom in', zoomOut: 'Zoom out',
@@ -23,7 +24,7 @@ Object.assign(STR.en, {
   toBar: 'To hotbar', offBar: 'Off the hotbar', barPick: 'Pick a hotbar slot', barPut: 'On the hotbar, slot',
   equipL: 'Equip', equippedL: 'In hand', lightHeld: 'Light in hand — it shines farther and brighter',
   dogDied: 'The dog died', dogDiedT: 'Your dog died. You can tame a new one at a village camp — feed it dog food.',
-  horseFed: 'The horse is fed — ride as much as you like', bgNeedShort: 'Not enough coins:',
+  horseFed: 'The horse is fed', bgNeedShort: 'Not enough coins:',
   mapUfo: 'UFO', mapBattle: 'Battle',
   d2Normal: 'Normal', d2NormalD: 'The usual game: as many monsters as intended.',
   d2Hard: 'Hard', d2HardD: 'Noticeably more monsters around, night drifters come more often. Prices and bosses stay the same.',
@@ -32,4 +33,5 @@ Object.assign(STR.en, {
   labWake: 'You woke up by the portal. Patch yourself up and go back to the lab.',
   npcDied: 'Killed',
   bedRest: 'You rested a little', bedUsed: 'You already rested here today — come back tomorrow', bedFull: 'You are already in good shape',
+  hunger: 'Fed', horseHungry: 'The horse is hungry and barely moves — it needs hay', horseAte: 'The horse ate some hay',
 });

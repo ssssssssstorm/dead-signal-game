@@ -225,18 +225,20 @@ function hurtEnemy(e, dmg, src) {
   for (const o of G.ents) if (o !== e && o.kind === 'enemy' && !o.dead && o.def && o.def.group === e.def.group && Math.hypot(o.x - e.x, o.y - e.y) < 140) { o.aggroed = true; o._tgt = src; o._tgtT = 0.4; if (o.state === 'idle') o.state = 'alert', o.alertT = 0.2; }
   if (e.hp <= 0) killEnemy(e, dx / d, src);
 }
+// v1.18.6: only bandits and the military carry coins; monsters, robots, aliens and animals give none
+const PAYS_COINS = (e) => !!(e && e.def && (e.def.group === 'bandit' || e.def.group === 'military'));
 function killEnemy(e, dirx, src) {
   e.dead = true; e.deadT = 0; e.fall = dirx >= 0 ? 1 : -1; ev('die', e.x, e.y, { key: e.key });
   if (e.id && !e.wave && G.scene === WORLD) G.deaths[e.id] = nowMin();
   const byPlayer = !src || src === G.player || src.kind === 'player';
   if (byPlayer) {
     G.kills++; G.killsTotal++;
-    if (e.def.boss) statAdd('bosses'); if (e.elite) { G.coins += Math.round(e.def.coin * (1 + sk('t_loot') * 0.20)); }
+    if (e.def.boss) statAdd('bosses'); if (e.elite && PAYS_COINS(e)) { G.coins += Math.round(e.def.coin * (1 + sk('t_loot') * 0.20)); }
     gainXP(e.elite ? 2 * Math.round(e.def.hp / 9) : e.def.boss ? 80 : Math.max(3, Math.round(e.def.hp / 9)));
     if (e.def.boss && Math.random() < antennaChance('boss')) dropItem('antenna', 1, e.x, e.y + 14);
     if (e.def.boss) dropItem('ammoRD', 12 + ((Math.random() * 9) | 0), e.x - 6, e.y + 10);
     PLATFORM.submitScore('kills', G.killsTotal);
-    const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6) * (1 + sk('t_loot') * 0.20)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); });
+    if (PAYS_COINS(e)) { const n = Math.round(e.def.coin * (0.7 + Math.random() * 0.6) * (1 + sk('t_loot') * 0.20)); G.parts.push({ k: 'coin', x: e.x, y: e.y - 6, vy: -40, life: 1.4, max: 1.4, val: n }); setTimeout0(0.6, () => { G.coins += n; ev('coin'); UI.refresh(); }); }
     if (e.def.loot && Math.random() < e.def.lootP) { const l = rollLoot(e.def.loot, Math.random, lootDepth(e.x, e.y)); dropItem(l.id, l.n, e.x + 8, e.y + 2); if (e.def.boss) { const l2 = rollLoot('boss'); dropItem(l2.id, l2.n, e.x - 10, e.y + 6); UI.toast('★ ' + T('boss') + ' — ' + T('looted') + '!', 'r3'); } }
     questEvent('kill', e.def.group);
     if (e.threatNpc) { const n = 8 + Math.round(Math.random() * 7); G.coins += n; ev('coin'); ev('quest'); UI.toast(T('npcThanks') + ' +' + n + ' ¢', 'gold'); }
