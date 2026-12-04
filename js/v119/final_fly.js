@@ -1,4 +1,4 @@
-// ===== v1.18.8/v1.18.9: the fly-through shown once, the first time the player walks into the factory =====
+// ===== v1.18.8–v1.18.10: the fly-through shown once, the first time the player walks into the factory =====
 // The camera glides over the boiler house + stack, the hall roof, the warehouse + water tower, the yard and the gate, then cuts to the
 // interior and ends at the leader's dais and the fire. Letterbox bars, captions in the lower-left telling the history of the "Rassvet" plant.
 // Tap / Space / Enter / E / Esc skips it. State: G.finalQ.fly = 1 (saved), so it plays once per save. Input is locked (G.uiOpen = 'fqfly').
@@ -12,15 +12,14 @@ const FQF = (() => {
 #fqf .bar.t{top:0}#fqf .bar.b{bottom:0}
 #fqf.on .bar{height:11vh}
 #fqf .blk{position:absolute;inset:0;background:#000;opacity:0;z-index:5;pointer-events:none}
-#fqf .cd{position:absolute;left:50%;bottom:calc(11vh + clamp(10px,3.4vh,40px));width:min(88vw,760px);transform:translate(-50%,10px);text-align:center;z-index:3;opacity:0;transition:opacity 1s ease,transform 1.2s ease;pointer-events:none}
+#fqf .cd{position:absolute;left:50%;bottom:calc(11vh + clamp(12px,3.6vh,42px));width:min(88vw,760px);transform:translate(-50%,10px);text-align:center;z-index:3;opacity:0;transition:opacity 1s ease,transform 1.2s ease;pointer-events:none}
 #fqf .cd.on{opacity:1;transform:translate(-50%,0)}
 #fqf .cd.off{opacity:0;transform:translate(-50%,-8px);transition:opacity .8s ease,transform 1s ease}
-#fqf .n{font-size:clamp(10px,calc(.35vw + .8vh + 5px),16px);letter-spacing:.42em;text-transform:uppercase;color:#ffcb7e;text-shadow:0 0 12px rgba(255,150,60,.7),0 2px 3px #000}
-#fqf .r{height:1px;width:0;margin:clamp(4px,.9vh,10px) auto clamp(3px,.7vh,8px);background:linear-gradient(90deg,transparent,#ffbf6a,transparent);transition:width 1.8s .3s ease}
-#fqf .cd.on .r{width:min(54vw,300px)}
-#fqf .h{font-size:clamp(17px,calc(1vw + 2.2vh + 4px),42px);font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#ffe9bb;text-shadow:0 0 22px rgba(255,160,60,.65),0 2px 4px #000;opacity:0;filter:blur(6px);transition:opacity 1.6s .5s ease,filter 1.6s .5s ease,letter-spacing 2.6s .3s ease}
-#fqf .cd.on .h{opacity:1;filter:none;letter-spacing:.12em}
-#fqf .x{margin-top:clamp(5px,1.2vh,14px);font-size:clamp(13px,calc(.62vw + 1.4vh + 5px),27px);line-height:1.42;text-shadow:0 0 10px #000,0 2px 4px #000,0 0 20px rgba(0,0,0,.85)}
+#fqf .h{font-size:clamp(20px,calc(1.2vw + 2.4vh + 5px),46px);font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#ffe9bb;text-shadow:0 0 24px rgba(255,160,60,.7),0 2px 4px #000;opacity:0;filter:blur(6px);transition:opacity 1.6s ease,filter 1.6s ease,letter-spacing 2.6s ease}
+#fqf .cd.on .h{opacity:1;filter:none;letter-spacing:.1em}
+#fqf .r{height:1px;width:0;margin:clamp(6px,1.1vh,14px) auto clamp(8px,1.5vh,16px);background:linear-gradient(90deg,transparent,#ffbf6a,transparent);transition:width 1.8s .25s ease}
+#fqf .cd.on .r{width:min(48vw,260px)}
+#fqf .x{font-size:clamp(13px,calc(.62vw + 1.4vh + 5px),27px);line-height:1.45;text-shadow:0 0 10px #000,0 2px 4px #000,0 0 20px rgba(0,0,0,.85)}
 #fqf .w{display:inline-block;opacity:0;filter:blur(3px);transform:translateY(.25em);transition:opacity .8s ease,filter .9s ease,transform .9s ease;white-space:pre}
 #fqf .w.on{opacity:1;filter:none;transform:none}
 #fqf .sk{position:absolute;right:max(3vw,14px);bottom:0;height:11vh;display:flex;align-items:center;font-size:clamp(10px,calc(.4vw + .8vh + 3px),14px);letter-spacing:.14em;color:#e6d4b0;opacity:0;transition:opacity 1s 1.2s;z-index:4;text-transform:uppercase}
@@ -55,10 +54,10 @@ const FQF = (() => {
     if (!document.getElementById('fqf-css')) { const s = document.createElement('style'); s.id = 'fqf-css'; s.textContent = CSS; document.head.appendChild(s); }
     G.finalQ = Object.assign({}, G.finalQ, { fly: 1, fly2: 1 }); if (typeof saveSoon === 'function') saveSoon();
     el = document.createElement('div'); el.id = 'fqf';
-    el.innerHTML = '<div class="vg"></div><div class="bar t"></div><div class="bar b"></div><div class="pg"></div><div class="pips">' + CAPS.map(() => '<i></i>').join('') + '</div><div class="sk"></div><div class="blk"></div>' + CAPS.map(() => '<div class="cd"><div class="n"></div><div class="r"></div><div class="h"></div><div class="x"></div></div>').join('');
+    el.innerHTML = '<div class="vg"></div><div class="bar t"></div><div class="bar b"></div><div class="pg"></div><div class="pips">' + CAPS.map(() => '<i></i>').join('') + '</div><div class="sk"></div><div class="blk"></div>' + CAPS.map(() => '<div class="cd"><div class="h"></div><div class="r"></div><div class="x"></div></div>').join('');
     document.body.appendChild(el);
     const words = [];
-    el.querySelectorAll('.cd').forEach((c, i) => { c.querySelector('.n').textContent = T('fqFlyN' + (i + 1)); c.querySelector('.h').textContent = T('fqFlyH' + (i + 1));
+    el.querySelectorAll('.cd').forEach((c, i) => { c.querySelector('.h').textContent = T('fqFlyH' + (i + 1));
       const x = c.querySelector('.x'), ws = []; T('fqFlyT' + (i + 1)).split(/(\s+)/).forEach(tok => { if (!tok) return; if (/^\s+$/.test(tok)) { x.appendChild(document.createTextNode(' ')); return; } const w = document.createElement('span'); w.className = 'w'; w.textContent = tok; x.appendChild(w); ws.push(w); }); words.push(ws); });
     el.querySelector('.sk').textContent = T('fqFlySkip');
     const s = G.finalQ;
