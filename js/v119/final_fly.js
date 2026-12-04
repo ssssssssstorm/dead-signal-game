@@ -6,7 +6,7 @@ const FQF = (() => {
   'use strict';
   const CSS = `
 #fqf{position:fixed;inset:0;z-index:8900;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;color:#fff1da;font-family:inherit}
-#fqf .vg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 75% at 50% 50%,rgba(0,0,0,0) 55%,rgba(8,4,1,.5) 100%);opacity:0;transition:opacity 1.2s}
+#fqf .vg{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.62) 0,rgba(0,0,0,.28) 24%,rgba(0,0,0,0) 46%),radial-gradient(ellipse 80% 75% at 50% 50%,rgba(0,0,0,0) 55%,rgba(8,4,1,.5) 100%);opacity:0;transition:opacity 1.2s}
 #fqf.on .vg{opacity:1}
 #fqf .bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height 1s cubic-bezier(.2,.7,.2,1);z-index:2}
 #fqf .bar.t{top:0}#fqf .bar.b{bottom:0}
@@ -26,7 +26,7 @@ const FQF = (() => {
   // camera keyframes ([t, x, y], offsets from the site centre) and the interior ones (absolute interior coordinates)
   const T_ENTER = 13.8, T_END = 17.6;
   const WORLD = [[0, -330, -110], [1.9, -338, -285], [3.6, -225, -225], [5.4, -40, -200], [7.2, 170, -170], [8.7, 310, -175], [10.6, 300, 0], [12.2, 120, 120], [T_ENTER, 10, 60]];
-  const INSIDE = [[T_ENTER, 480, 440], [15.7, 440, 330], [T_END, 470, 262]];
+  const INSIDE = [[T_ENTER, 480, 440], [15.7, 450, 320], [T_END, 475, 236]];
   const CAPS = [[0.5, 3.7], [3.8, 7.0], [7.1, 10.3], [10.4, 13.5], [14.5, 17.5]];
   let el = null, st = null, raf = 0, keyH = null, hpWrapped = false;
 
@@ -69,7 +69,7 @@ const FQF = (() => {
     G.uiOpen = 'fqfly'; G.keys = {};
   }
   function frame(t) {
-    if (!st.setup && t >= 0) { st.setup = true; const lv = window.ZOOM119 ? ZOOM119.lv : [1]; zoomTo(lv[0]); G.camSnap = 1; }
+    if (!st.setup && t >= 0) { st.setup = true; const lv = window.ZOOM119 ? ZOOM119.lv : [1]; zoomTo(innerHeight > innerWidth * 1.05 ? lv[0] * 0.78 : lv[0]); G.camSnap = 1; }
     let b = 0;
     if (t < 0) b = smooth((t + 0.5) / 0.5);
     else if (t < 0.9) b = 1 - smooth(t / 0.9);

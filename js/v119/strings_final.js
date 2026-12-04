@@ -98,7 +98,7 @@ Object.assign(STR.ru, {
   fqFlySkip: 'Нажми, чтобы пропустить'
 });
 Object.assign(STR.en, {
-  fqFlyK1: 'Rassvet plant', fqFly1: 'Motors, pumps and stoves for half the region. Forty years, three shifts a day.',
+  fqFlyK1: 'Dawn Works', fqFly1: 'Motors, pumps and stoves for half the region. Forty years, three shifts a day.',
   fqFlyK2: 'The last shift', fqFly2: 'When the virus came the machines were still running. The shift went home and never came back.',
   fqFlyK3: 'Silence', fqFly3: 'The gates were chained, the stack stopped smoking. Only rust and crows were left.',
   fqFlyK4: 'Survivors', fqFly4: 'Then people came. Igor lit a fire and said: “This is going to be our home.”',
