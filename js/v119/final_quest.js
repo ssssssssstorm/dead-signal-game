@@ -45,7 +45,8 @@
   function findSite(from) {
     const seed = (WG && WG.seed) || 1, ang0 = hash2((seed | 0) % 9973, 17, 5) * Math.PI * 2;
     let proofs = 0;   // A* is the slow part: after a few failed proofs take a clean site without one (cannot freeze the game)
-    const tryAt = (cx, cy) => siteFree(cx, cy) && (proofs++ >= 6 || reachable(from, { x: cx + DOOR_DX, y: cy + 40 }));
+    const noUfo = (cx, cy) => { try { return !(typeof ufosNear119 === 'function' && ufosNear119(cx, cy - 120, 700).length); } catch (e) { return true; } };   // not on a crashed UFO (checked last: the UFO search is the slow part)
+    const tryAt = (cx, cy) => siteFree(cx, cy) && noUfo(cx, cy) && (proofs++ >= 6 || reachable(from, { x: cx + DOOR_DX, y: cy + 40 }));
     for (let k = 0; k < 1500; k++) {
       const ang = ang0 + k * 2.39996, rad = FQ_DIST * (0.9 + ((k * 37) % 13) * 0.02);
       const cx = Math.round((from.x + Math.cos(ang) * rad) / 10) * 10, cy = Math.round((from.y + Math.sin(ang) * rad) / 10) * 10;
@@ -152,9 +153,11 @@
       for (let b = b0; b < b1; b++) for (let a = a0; a < a1; a++) if (c.solid[b * CG + a] === 1) c.solid[b * CG + a] = 0; }
     const ap = FAC.apron(); if (!ap) return;
     const inYard = (o) => o.x > R.x0 && o.x < R.x1 && o.y > R.y0 && o.y < R.y1;
+    const keep = c.objs.filter(o => inYard(o) && (o.ufo || o.spr === ENV.cave) && o.rect);   // a crashed UFO / cave that an old save has inside the compound keeps its own collider
     c.spawns = (c.spawns || []).filter(d => d.fq || !inYard(d)); c.inter = c.inter.filter(i => i.fq || !inYard(i));   // nobody spawns inside the walls or the yard
     c.objs = c.objs.filter(o => !o.fq && !((o.k === 'prop' || o.k === 'tuft' || o.k === 'decal' || o.k === 'tree') && inYard(o) && !o.mark && !o.ufo && o.spr !== (ENV.cave)));
     c.trees = (c.trees || []).filter(t => !inYard(t));
+    for (const o of keep) sRect(c, o.x + o.rect[0], o.y + o.rect[1], o.rect[2], o.rect[3]);
     c.inter = c.inter.filter(i => !i.fq); c.lights = c.lights.filter(l => !l.fq); c.spawns = c.spawns.filter(d => !d.fq);
     c.chimneys = (c.chimneys || []).filter(k => !k.fq); c.fires = (c.fires || []).filter(k => !k.fq);
     // yard apron in three slices (each small enough to be culled like a house)
@@ -401,7 +404,7 @@
     for (let i = Math.floor(R.x0 / CS); i <= Math.floor(R.x1 / CS); i++) for (let j = Math.floor(R.y0 / CS); j <= Math.floor(R.y1 / CS); j++) {
       const c = ensureChunk(i, j); if (seen.has(c)) continue; seen.add(c);
       for (const r of (c.fqCol || [])) cols.push(r);
-      for (const o of c.objs.concat(c.trees || [])) if (!o.fq && o.x > R.x0 && o.x < R.x1 && o.y > R.y0 && o.y < R.y1 && !(o.k === 'decal' && o.mark)) out.leftovers.push([o.k, Math.round(o.x), Math.round(o.y)]);
+      for (const o of c.objs.concat(c.trees || [])) if (!o.fq && o.x > R.x0 && o.x < R.x1 && o.y > R.y0 && o.y < R.y1 && !(o.k === 'decal' && o.mark)) out.leftovers.push([o.k, Math.round(o.x), Math.round(o.y), o.ufo ? 'ufo' : o.spr === ENV.cave ? 'cave' : o.portal ? 'portal' : o.chestId ? 'chest' : '']);
     }
     const explained = (x, y) => { for (const r of cols) if (x >= r[0] - CELL && x <= r[0] + r[2] + CELL && y >= r[1] - CELL && y <= r[1] + r[3] + CELL) return true; return false; };
     const gw = Math.ceil((R.x1 - R.x0) / CELL), gh = Math.ceil((R.y1 - R.y0) / CELL), at = (a, b) => [R.x0 + a * CELL + CELL / 2, R.y0 + b * CELL + CELL / 2];
