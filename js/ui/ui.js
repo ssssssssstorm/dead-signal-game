@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.18.10';
+const GAME_VER = 'v1.18.11';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -40,7 +40,7 @@ const UI = {
     <div class="modal" id="m-bestiary"><div class="panel" id="best"><div class="ph"><span data-t="bestiary"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs"><div class="tab on" data-bt="chars" data-t="chars"></div><div class="tab" data-bt="animals" data-t="animals"></div><div class="tab" data-bt="monsters" data-t="monsters"></div><div class="tab" data-bt="items" data-t="items"></div></div><div class="pbody"></div></div></div>
     <div class="modal" id="m-map"><div class="panel" id="mapsheet"><div class="ph"><span data-t="map"></span><span class="x" data-close>${SVG.close}</span></div>
       <div class="mapbody"><canvas id="map-cv"></canvas>
-        <div class="maptools"><button type="button" class="ibtn" id="map-zout">−</button><button type="button" class="ibtn" id="map-me">${ico('compass')}</button><button type="button" class="ibtn" id="map-zin">+</button></div>
+        <div class="maptools"><button type="button" class="ibtn" id="map-zout">−</button><button type="button" class="ibtn" id="map-me">${ico('compass')}</button><button type="button" class="ibtn" id="map-goal" hidden>${ico('flag')}</button><button type="button" class="ibtn" id="map-zin">+</button></div>
         <ul class="mapleg"></ul>
       </div></div></div>
     <div class="modal" id="m-skills"><div class="panel" id="skillp"><div class="ph"><span data-t="skillTree"></span><span class="skpts" id="sk-pts"></span><span class="x" data-close>${SVG.close}</span></div><div class="tabs sktabs"><div class="tab on" data-sk="f" data-t="skBr_f"></div><div class="tab" data-sk="s" data-t="skBr_s"></div><div class="tab" data-sk="t" data-t="skBr_t"></div></div><div class="pbody"></div></div></div>
@@ -308,6 +308,7 @@ const UI = {
     const leg = UI.$('.mapleg');
     if (leg) {
       const items = [['you', T('mapYou')], ['home', T('mapHome')], ['tower', T('mapTower')], ['trader', T('mapTrader')], ['cave', T('mapCave')], ['camp', T('mapCamp')], ['quest', T('mapQuest')]];
+      if (G.finalQ && G.finalQ.step === 1) items.push(['factory', T('mapFactory')]);
       leg.innerHTML = items.map(([k, lab]) => `<li data-k="${k}"><i></i><span>${lab}</span></li>`).join('');
     }
     if (typeof MAP !== 'undefined') MAP.open();

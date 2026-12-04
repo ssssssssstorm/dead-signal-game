@@ -2,9 +2,22 @@
 // ===== Minimap + full map: cached chunk thumbnails, fog-of-war bitset, Field-kit HUD =====
 const MAP = {
   TS: 64, thumbs: new Map(), queue: [],
-  // full-map view (world pixels per canvas pixel inverted via zoom)
+  // full-map view: z = canvas pixels per world pixel. Min zoom must fit a ~1 km quest (factory) on a phone.
   z: 0.7, x: 0, y: 0, dragging: 0, pointers: new Map(),
 };
+const MAP_ZMIN = 0.018, MAP_ZMAX = 2.4;
+function mapZ(z) { return clamp(z, MAP_ZMIN, MAP_ZMAX); }
+function mapPlayerPos() {
+  const p = G.player; if (!p) return { x: 0, y: 0 };
+  return { x: G.scene === WORLD ? p.x : (G.worldPos ? G.worldPos.x : p.x), y: G.scene === WORLD ? p.y : (G.worldPos ? G.worldPos.y : p.y) };
+}
+function mapQuestOf() { return (typeof questTarget === 'function') ? questTarget() : null; }
+function mapIsFactoryQ(q) { return !!(q && (q.fq || (G.finalQ && G.finalQ.step === 1))); }
+function mapMetres(d) {
+  const m = Math.round(d / 10);
+  if (m >= 1000) return (m / 1000).toFixed(1) + ' ' + T('fqKm');
+  return m + ' ' + (T('mU') || 'm').trim();
+}
 
 function mapKey(cx, cy) { return cx + ',' + cy; }
 function mapHas(cx, cy) { return !!(G.explored && G.explored.has(mapKey(cx, cy))); }
@@ -122,8 +135,8 @@ function mapPoi(wx, wy, rad, all) {
     if (s.type === 'camp' && (all || inR(s.x, s.y))) out.push({ k: 'camp', x: s.x, y: s.y });
     if (s.type === 'cabin' && s.b && s.b.role === 'trader') { const x = s.b.x + s.b.w / 2, y = s.b.y + s.b.h; if (all || inR(x, y)) out.push({ k: 'trader', x, y }); }
   }
-  const qt = typeof questTarget === 'function' ? questTarget() : null;
-  if (qt) out.push({ k: 'quest', x: qt.x, y: qt.y });
+  const qt = mapQuestOf();
+  if (qt) out.push({ k: mapIsFactoryQ(qt) ? 'factory' : 'quest', x: qt.x, y: qt.y, fq: !!qt.fq });
   return out;
 }
 
@@ -156,6 +169,19 @@ function mapIcon(ctx, k, x, y, s) {
     const pulse = 0.75 + Math.sin((G.t || 0) * 6) * 0.25;
     ctx.fillStyle = '#ff4a3a'; ctx.strokeStyle = '#4a0808'; ctx.lineWidth = 0.9;
     ctx.arc(0, 0, s * 0.55 * pulse, 0, TAU); ctx.fill(); ctx.stroke();
+  } else if (k === 'factory') {
+    const pulse = 0.9 + Math.sin((G.t || 0) * 3.4) * 0.1, u = s * pulse;
+    ctx.strokeStyle = '#2a1208'; ctx.lineWidth = Math.max(0.9, s * 0.12);
+    ctx.fillStyle = 'rgba(255, 190, 70, ' + (0.2 + pulse * 0.2).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(0, -u * 0.1, u * 1.45, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6e3224'; ctx.fillRect(-u * 0.95, -u * 0.2, u * 1.9, u * 0.95); ctx.strokeRect(-u * 0.95, -u * 0.2, u * 1.9, u * 0.95);
+    ctx.beginPath(); ctx.moveTo(-u * 0.95, -u * 0.2);
+    for (let i = 0; i < 3; i++) { ctx.lineTo(-u * 0.95 + u * (0.32 + i * 0.54), -u * 0.82); ctx.lineTo(-u * 0.95 + u * (0.54 + i * 0.54), -u * 0.2); }
+    ctx.closePath(); ctx.fillStyle = '#4a2018'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5a3830'; ctx.fillRect(u * 0.42, -u * 1.2, u * 0.26, u * 1.05); ctx.strokeRect(u * 0.42, -u * 1.2, u * 0.26, u * 1.05);
+    ctx.fillStyle = '#ffc070'; ctx.fillRect(-u * 0.55, 0.05 * u, u * 0.22, u * 0.22); ctx.fillRect(u * 0.08, 0.05 * u, u * 0.22, u * 0.22);
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(255, 200, 80, 0.95)'; ctx.lineWidth = Math.max(1.3, s * 0.16);
+    ctx.arc(0, -u * 0.1, u * 1.4, 0, TAU); ctx.stroke();
   } else if (k === 'enemy') {
     ctx.fillStyle = 'rgba(220,40,30,0.95)'; ctx.arc(0, 0, s * 0.4, 0, TAU); ctx.fill();
   }
@@ -222,6 +248,7 @@ function mapDrawRoads(ctx, x0, y0, x1, y1, scale) {
   ctx.restore();
 }
 function mapDrawTrees(ctx, x0, y0, x1, y1, scale) {
+  if (scale < 0.07) return;
   ctx.save(); ctx.imageSmoothingEnabled = false;
   const out = [];
   const grid = scale < 0.12 ? 90 : scale < 0.25 ? 52 : 30;
@@ -295,8 +322,8 @@ function mapDrawFog(ctx, x0, y0, x1, y1, scale, style) {
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     if (mapHas(cx, cy)) continue;
     const [dx, dy, dw, dh] = mapTileBox(cx, cy, x0, y0, scale);
-    if (style === 'paper') { ctx.fillStyle = 'rgba(203,184,146,0.72)'; ctx.fillRect(dx, dy, dw, dh); mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.28)'); }
-    else { ctx.fillStyle = '#d2c4a0'; ctx.fillRect(dx, dy, dw, dh); mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.3)'); }
+    if (style === 'paper') { ctx.fillStyle = 'rgba(203,184,146,0.72)'; ctx.fillRect(dx, dy, dw, dh); if (dw > 7) mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.28)'); }
+    else { ctx.fillStyle = '#d2c4a0'; ctx.fillRect(dx, dy, dw, dh); if (dw > 7) mapHatch(ctx, dx, dy, dw, dh, 'rgba(90,70,40,0.3)'); }
   }
 }
 
@@ -325,10 +352,18 @@ function mapDrawMini() {
   mapDrawFog(ctx, x0, y0, x1, y1, scale, 'mini');
   mapDrawTrees(ctx, x0, y0, x1, y1, scale);
   mapDrawPlaces(ctx, x0, y0, x1, y1, scale);
-  const pois = mapPoi(px, py, view * 1.15, false);
+  const pois = mapPoi(px, py, view * 8, false);
   for (const o of pois) {
-    if (o.k !== 'quest' && !mapHas(Math.floor(o.x / CS), Math.floor(o.y / CS))) continue;
-    mapIcon(ctx, o.k, (o.x - x0) * scale, (o.y - y0) * scale, o.k === 'quest' ? 6 : 5);
+    const questy = o.k === 'quest' || o.k === 'factory';
+    if (!questy && !mapHas(Math.floor(o.x / CS), Math.floor(o.y / CS))) continue;
+    if (!questy && (o.x < x0 || o.x > x1 || o.y < y0 || o.y > y1)) continue;
+    let sx = (o.x - x0) * scale, sy = (o.y - y0) * scale, edge = false;
+    if (questy) {
+      const pad = 10, c = mapClampEdge(sx, sy, w, h, pad);
+      sx = c.x; sy = c.y; edge = c.edge;
+    }
+    mapIcon(ctx, o.k, sx, sy, o.k === 'factory' ? 7 : (o.k === 'quest' ? 6 : 5));
+    if (edge) mapEdgeTip(ctx, sx, sy, Math.atan2(o.y - py, o.x - px), 6);
   }
   if (G.scene === WORLD) {
     for (const e of G.ents) if (e.kind === 'enemy' && !e.dead && Math.hypot(e.x - px, e.y - py) < view) {
@@ -359,10 +394,98 @@ function mapDrawFull() {
   mapDrawFog(ctx, x0, y0, x1, y1, z, 'paper');
   mapDrawTrees(ctx, x0, y0, x1, y1, z);
   mapDrawPlaces(ctx, x0, y0, x1, y1, z);
-  const pois = mapPoi(MAP.x, MAP.y, Math.hypot(W, H) / z, true);
-  for (const o of pois) mapIcon(ctx, o.k, (o.x - x0) * z, (o.y - y0) * z, o.k === 'quest' ? 8 : 7);
-  const p = G.player, px = G.scene === WORLD ? p.x : (G.worldPos ? G.worldPos.x : p.x), py = G.scene === WORLD ? p.y : (G.worldPos ? G.worldPos.y : p.y);
-  mapArrow(ctx, Math.round((px - x0) * z), Math.round((py - y0) * z), p.dir, p.flip, 9);
+  const ppos = mapPlayerPos();
+  const pois = mapPoi(MAP.x, MAP.y, Math.hypot(W, H) / z * 8, true);
+  const markers = [];
+  for (const o of pois) {
+    const questy = o.k === 'quest' || o.k === 'factory';
+    const sx = (o.x - x0) * z, sy = (o.y - y0) * z;
+    if (questy) {
+      const c = mapClampEdge(sx, sy, W, H, 26);
+      markers.push({ o, x: c.x, y: c.y, edge: c.edge });
+    } else {
+      if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 20) continue;
+      markers.push({ o, x: sx, y: sy, edge: false });
+    }
+  }
+  for (const m of markers) {
+    const s = m.o.k === 'factory' ? 16 : (m.o.k === 'quest' ? 8 : 7);
+    mapIcon(ctx, m.o.k, m.x, m.y, s);
+    if (m.edge) {
+      const ang = Math.atan2(m.o.y - (y0 + H / 2 / z), m.o.x - (x0 + W / 2 / z));
+      mapEdgeTip(ctx, m.x, m.y, ang, 8);
+      const d = Math.hypot(m.o.x - ppos.x, m.o.y - ppos.y);
+      mapMarkLabel(ctx, m.x, m.y, (m.o.k === 'factory' ? T('mapFactory') + ' · ' : '') + mapMetres(d), ang, W, H);
+    } else if (m.o.k === 'factory') {
+      mapMarkLabel(ctx, m.x, m.y, T('mapFactory'), Math.PI / 2, W, H);
+    }
+  }
+  mapArrow(ctx, Math.round((ppos.x - x0) * z), Math.round((ppos.y - y0) * z), G.player.dir, G.player.flip, 9);
+  ctx.restore();
+}
+function mapSafeRect(W, H) {
+  let L = 16, T = 16, R = W - 16, B = H - 16;
+  const cv = document.getElementById('map-cv'); if (!cv) return { L, T, R, B };
+  const cvr = cv.getBoundingClientRect();
+  const exclude = (el, extra) => {
+    if (!el) return;
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return;
+    const x0 = r.left - cvr.left - extra, y0 = r.top - cvr.top - extra, x1 = r.right - cvr.left + extra, y1 = r.bottom - cvr.top + extra;
+    const opts = [
+      { L: Math.max(L, x1), T, R, B },
+      { L, T, R: Math.min(R, x0), B },
+      { L, T: Math.max(T, y1), R, B },
+      { L, T, R, B: Math.min(B, y0) }
+    ];
+    let best = null, area = -1;
+    for (const o of opts) { const a = Math.max(0, o.R - o.L) * Math.max(0, o.B - o.T); if (a > area) { area = a; best = o; } }
+    if (best) { L = best.L; T = best.T; R = best.R; B = best.B; }
+  };
+  exclude(document.querySelector('#mapsheet .mapleg'), 10);
+  exclude(document.querySelector('#mapsheet .maptools'), 8);
+  if (R - L < 80 || B - T < 80) { L = 16; T = 16; R = W - 52; B = H - 16; }
+  return { L, T, R, B };
+}
+function mapClampEdge(sx, sy, W, H, pad) {
+  const s = (pad != null && pad < 20) ? { L: pad, T: pad, R: W - pad, B: H - pad } : mapSafeRect(W, H);
+  if (sx >= s.L && sx <= s.R && sy >= s.T && sy <= s.B) return { x: sx, y: sy, edge: false };
+  const cx = (s.L + s.R) / 2, cy = (s.T + s.B) / 2, dx = sx - cx, dy = sy - cy;
+  const hw = (s.R - s.L) / 2, hh = (s.B - s.T) / 2;
+  const tx = Math.abs(dx) < 1e-6 ? 1e9 : hw / Math.abs(dx), ty = Math.abs(dy) < 1e-6 ? 1e9 : hh / Math.abs(dy);
+  const t = Math.min(tx, ty);
+  return { x: clamp(cx + dx * t, s.L, s.R), y: clamp(cy + dy * t, s.T, s.B), edge: true };
+}
+function mapEdgeTip(ctx, x, y, ang, s) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.PI / 2);
+  ctx.fillStyle = '#ffe08a'; ctx.strokeStyle = '#1a0e02'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, -s * 1.6); ctx.lineTo(s * 0.7, -s * 0.2); ctx.lineTo(-s * 0.7, -s * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function mapMarkLabel(ctx, x, y, text, ang, W, H) {
+  if (!text) return;
+  ctx.save();
+  ctx.font = '700 ' + Math.max(11, Math.min(16, (H || 400) * 0.032)) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width, pad = 6, h = 18, safe = (W && H) ? mapSafeRect(W, H) : { L: 16, T: 16, R: 9999, B: 9999 };
+  const cands = [
+    [x, y + 22], [x, y - 22], [x + tw / 2 + 16, y], [x - tw / 2 - 16, y]
+  ];
+  if (ang != null) {
+    const ox = Math.cos(ang), oy = Math.sin(ang);
+    cands.unshift([x - ox * (tw / 2 + 14), y - oy * 16]);
+  }
+  let lx = cands[0][0], ly = cands[0][1], best = -1;
+  for (const [cx, cy] of cands) {
+    const a = cx - tw / 2 - pad, b = cy - h / 2, c = cx + tw / 2 + pad, d = cy + h / 2;
+    if (a >= safe.L && c <= safe.R && b >= safe.T && d <= safe.B) {
+      const sc = (cy > y ? 2 : 0) + (cx > x ? 1 : 0); if (sc > best) { best = sc; lx = cx; ly = cy; }
+    }
+  }
+  if (best < 0) { lx = clamp(x, safe.L + tw / 2 + pad, safe.R - tw / 2 - pad); ly = clamp(y + 22, safe.T + h / 2, safe.B - h / 2); }
+  ctx.fillStyle = 'rgba(20,10,4,0.82)';
+  ctx.fillRect(lx - tw / 2 - pad, ly - h / 2, tw + pad * 2, h);
+  ctx.fillStyle = '#ffe7b0'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
+  ctx.strokeText(text, lx, ly + 0.5); ctx.fillText(text, lx, ly + 0.5);
   ctx.restore();
 }
 
@@ -406,22 +529,42 @@ MAP.init = function () {
   const openBtn = document.getElementById('b-map');
   if (openBtn) openBtn.onclick = () => { ev('click'); UI.toggle('map'); };
   const zIn = document.getElementById('map-zin'), zOut = document.getElementById('map-zout'), zMe = document.getElementById('map-me');
-  if (zIn) zIn.onclick = (e) => { e.stopPropagation(); MAP.z = clamp(MAP.z * 1.25, 0.12, 2.4); };
-  if (zOut) zOut.onclick = (e) => { e.stopPropagation(); MAP.z = clamp(MAP.z / 1.25, 0.12, 2.4); };
+  if (zIn) zIn.onclick = (e) => { e.stopPropagation(); MAP.z = mapZ(MAP.z * 1.25); };
+  if (zOut) zOut.onclick = (e) => { e.stopPropagation(); MAP.z = mapZ(MAP.z / 1.25); };
   if (zMe) zMe.onclick = (e) => { e.stopPropagation(); MAP.centerOnPlayer(); };
+  const zGo = document.getElementById('map-goal');
+  if (zGo) { zGo.onclick = (e) => { e.stopPropagation(); MAP.fitQuest(true); }; }
   MAP.bindFull();
   mapApplyVis();
 };
 MAP.centerOnPlayer = function () {
-  const p = G.player; if (!p) return;
-  MAP.x = G.scene === WORLD ? p.x : (G.worldPos ? G.worldPos.x : p.x);
-  MAP.y = G.scene === WORLD ? p.y : (G.worldPos ? G.worldPos.y : p.y);
+  const p = mapPlayerPos(); MAP.x = p.x; MAP.y = p.y;
+};
+MAP.fitQuest = function (force) {
+  const p = mapPlayerPos(), q = mapQuestOf();
+  const btn = document.getElementById('map-goal');
+  if (btn) { btn.hidden = !q; btn.title = T('mapToGoal'); btn.setAttribute('aria-label', T('mapToGoal')); }
+  if (!q) return false;
+  const cv = document.getElementById('map-cv'), box = cv && cv.parentElement;
+  const W = (box && box.clientWidth) || 0, H = (box && box.clientHeight) || 0;
+  if (W < 40 || H < 40) return false;
+  // factory quest (or a forced "to goal" tap): frame the player and the target together
+  if (!force && !mapIsFactoryQ(q)) return false;
+  const S = mapSafeRect(W, H), Uw = Math.max(80, S.R - S.L), Uh = Math.max(80, S.B - S.T);
+  const pad = 0.78;
+  const dx = Math.max(Math.abs(q.x - p.x) / pad, 80), dy = Math.max(Math.abs(q.y - p.y) / pad, 80);
+  MAP.z = mapZ(Math.min(Uw / dx, Uh / dy, 0.85));
+  const midX = (p.x + q.x) / 2, midY = (p.y + q.y) / 2;
+  MAP.x = midX - ((S.L + S.R) / 2 - W / 2) / MAP.z;
+  MAP.y = midY - ((S.T + S.B) / 2 - H / 2) / MAP.z;
+  return true;
 };
 MAP.open = function () {
   MAP.centerOnPlayer();
   if (MAP.z < 0.25 || MAP.z > 1.6) MAP.z = 0.7;
   mapApplyVis();
-  requestAnimationFrame(() => { mapDrawFull(); requestAnimationFrame(mapDrawFull); });
+  const go = () => { if (!MAP.fitQuest(false) && (MAP.z < MAP_ZMIN * 1.05 || MAP.z > MAP_ZMAX)) MAP.z = 0.7; mapDrawFull(); };
+  requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
 };
 MAP.bindFull = function () {
   const cv = document.getElementById('map-cv'); if (!cv || cv._bound) return; cv._bound = 1;
@@ -445,7 +588,7 @@ MAP.bindFull = function () {
     if (MAP.pointers.size === 2 && MAP._pinch) {
       const pts = [...MAP.pointers.values()];
       const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      if (d > 4) { MAP.z = clamp(MAP.z * (d / MAP._pinch), 0.12, 2.4); MAP._pinch = d; }
+      if (d > 4) { MAP.z = mapZ(MAP.z * (d / MAP._pinch)); MAP._pinch = d; }
     } else if (MAP.dragging) {
       MAP.x -= (e.clientX - MAP._lx) / MAP.z; MAP.y -= (e.clientY - MAP._ly) / MAP.z;
       MAP._lx = e.clientX; MAP._ly = e.clientY;
@@ -456,7 +599,7 @@ MAP.bindFull = function () {
   cv.addEventListener('wheel', (e) => {
     e.preventDefault();
     const before = toWorld(e);
-    MAP.z = clamp(MAP.z * (e.deltaY > 0 ? 0.9 : 1.11), 0.12, 2.4);
+    MAP.z = mapZ(MAP.z * (e.deltaY > 0 ? 0.9 : 1.11));
     const after = toWorld(e);
     MAP.x += before.x - after.x; MAP.y += before.y - after.y;
   }, { passive: false });

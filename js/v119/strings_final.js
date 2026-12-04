@@ -107,3 +107,7 @@ Object.assign(STR.en, {
   fqFlyN6: 'Chapter VI', fqFlyH6: 'Today', fqFlyT6: 'Guards stand at the gate, the hall is warm and the machines hum. And by the fire waits Igor, the one it all began with.',
   fqFlySkip: 'Tap to skip'
 });
+
+// ===== v1.18.11: factory marker on the map =====
+Object.assign(STR.ru, { mapFactory: 'Завод «Рассвет»', mapToGoal: 'К цели' });
+Object.assign(STR.en, { mapFactory: 'Dawn Works', mapToGoal: 'To the goal' });

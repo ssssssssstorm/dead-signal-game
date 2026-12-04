@@ -483,6 +483,7 @@ body.short #minimap.collapsed{
 #mapsheet .mapleg [data-k=cave] i{background:#6a6e72;clip-path:polygon(0 100%,40% 0,70% 50%,100% 100%)}
 #mapsheet .mapleg [data-k=camp] i{background:#c06030;clip-path:polygon(50% 0,100% 100%,0 100%)}
 #mapsheet .mapleg [data-k=quest] i{background:#ff4a3a;border-radius:50%}
+#mapsheet .mapleg [data-k=factory] i{background:#6e3224;clip-path:polygon(8% 100%,8% 48%,28% 18%,48% 48%,68% 18%,92% 48%,92% 100%);box-shadow:0 0 0 1px #e8b050}
 @media (max-height:500px){
   #mapsheet.panel{height:min(42em,94vh)}
   #mapsheet .mapleg{font-size:.6em;padding:.25em .4em}
