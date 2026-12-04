@@ -46,8 +46,10 @@
     const seed = (WG && WG.seed) || 1, ang0 = hash2((seed | 0) % 9973, 17, 5) * Math.PI * 2;
     let proofs = 0;   // A* is the slow part: after a few failed proofs take a clean site without one (cannot freeze the game)
     let ufoChecks = 0;
-    const noUfo = (cx, cy) => { if (ufoChecks++ >= 60) return true; try { return !(typeof ufosNear119 === 'function' && ufosNear119(cx, cy - 120, 760).some(u => Math.abs(u.x - cx) < FW / 2 + 140 && u.y > cy - FD - 80 && u.y < cy + 320)); } catch (e) { return true; } };   // not on a crashed UFO (checked last: the UFO search is the slow part)
-    const tryAt = (cx, cy) => siteFree(cx, cy) && noUfo(cx, cy) && (proofs++ >= 6 || reachable(from, { x: cx + DOOR_DX, y: cy + 40 }));
+    const noUfo = (cx, cy) => { if (ufoChecks++ >= 400) return true; try { return !(typeof ufosNear119 === 'function' && ufosNear119(cx, cy - 120, 760).some(u => Math.abs(u.x - cx) < FW / 2 + 140 && u.y > cy - FD - 80 && u.y < cy + 320)); } catch (e) { return true; } };   // not on a crashed UFO (checked last: the UFO search is the slow part)
+    let fb = null;   // a clean site that has a UFO in the yard: only used when nothing better exists
+    const proof = (cx, cy) => proofs++ >= 6 || reachable(from, { x: cx + DOOR_DX, y: cy + 40 });
+    const tryAt = (cx, cy) => { if (!siteFree(cx, cy)) return false; if (!noUfo(cx, cy)) { if (!fb && proof(cx, cy)) fb = { x: cx, y: cy }; return false; } return proof(cx, cy); };
     for (let k = 0; k < 1500; k++) {
       const ang = ang0 + k * 2.39996, rad = FQ_DIST * (0.9 + ((k * 37) % 13) * 0.02);
       const cx = Math.round((from.x + Math.cos(ang) * rad) / 10) * 10, cy = Math.round((from.y + Math.sin(ang) * rad) / 10) * 10;
@@ -58,7 +60,7 @@
       const cx = Math.round((from.x + Math.cos(ang) * rad) / 10) * 10, cy = Math.round((from.y + Math.sin(ang) * rad) / 10) * 10;
       if (tryAt(cx, cy)) return { x: cx, y: cy };
     }
-    return null;
+    return fb;
   }
 
   // ---------- starting the quest ----------
