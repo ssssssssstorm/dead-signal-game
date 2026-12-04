@@ -83,18 +83,18 @@ function render() {
   let sx = 0, sy = 0; if (G.shake > 0) { sx = (Math.random() - 0.5) * 3 * G.shake * 10; sy = (Math.random() - 0.5) * 3 * G.shake * 10; }
   const cx = Math.round((c.x + sx) * z) / z, cy = Math.round((c.y + sy) * z) / z;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = SMOOTH; ctx.imageSmoothingQuality = 'low'; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  const vis = (x, y, m = 120) => x > cx - m && x < cx + c.w + m && y > cy - 30 && y < cy + c.h + m + 60;
+  const vis = (x, y, m = 120, dn = 0) => x > cx - m && x < cx + c.w + m && y > cy - 30 - dn && y < cy + c.h + m + 60;
   ctx.fillStyle = inWorld ? '#2a3a22' : '#07060a'; ctx.fillRect(0, 0, LOW.width, LOW.height);
   ctx.setTransform(z, 0, 0, z, -cx * z, -cy * z);
   // ---------- ground ----------
-  const chunks = inWorld ? visibleChunks(0) : null, near = inWorld ? visibleChunks(260) : null;
+  const chunks = inWorld ? visibleChunks(0) : null, near = inWorld ? visibleChunks(260, true) : null;
   if (inWorld) { for (const ch of chunks) if (ch.ground) ctx.drawImage(ch.ground, ch.x, ch.y, CS + 0.6, CS + 0.6); }
   else ctx.drawImage(S.ground, 0, 0, S.w, S.h);
   ctx.imageSmoothingQuality = SPRQ;
   if (inWorld) drawWater(ctx, chunks, vis);
   // objects of the scene in view
   const objs = [], trees = [];
-  if (inWorld) { for (const ch of near) { for (const o of ch.objs) if (vis(o.x, o.y, o.tall || (o.k === 'bld' ? 140 : 120))) objs.push(o); for (const t of ch.trees) if (vis(t.x, t.y, 80)) trees.push(t); } }
+  if (inWorld) { for (const ch of near) { for (const o of ch.objs) if (vis(o.x, o.y, o.tall || (o.k === 'bld' ? 140 : 120), o.dn)) objs.push(o); for (const t of ch.trees) if (vis(t.x, t.y, 80)) trees.push(t); } }
   else for (const o of S.objs) objs.push(o);
   const hidden = (o) => (o.mush && mushPicked(o.mush));
   for (const o of objs) if (o.k === 'decal' && !o.mark) drawSpr(ctx, o.spr, o.x, o.y);

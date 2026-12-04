@@ -9,8 +9,9 @@ function preloadChunks(sync) {
   const pf = viewRect(MOBILE ? 300 : 420), pcx = Math.floor(p.x / CS), pcy = Math.floor(p.y / CS); let best = null, bd = 1e9;
   for (let j = Math.min(pcy - 1, Math.floor(pf[1] / CS)); j <= Math.max(pcy + 1, Math.floor(pf[3] / CS)); j++) for (let i = Math.min(pcx - 1, Math.floor(pf[0] / CS)); i <= Math.max(pcx + 1, Math.floor(pf[2] / CS)); i++) { const c = getChunk(i, j); if (c) { c.used = performance.now(); continue; } const d = Math.hypot((i + 0.5) * CS - p.x, (j + 0.5) * CS - p.y); if (d < bd) { bd = d; best = [i, j]; } }
   if (best && (sync || G.frame % (MOBILE ? 3 : 2) === 0)) ensureChunk(best[0], best[1]);
+  preloadBig(sync);
   // LRU eviction, never inside the prefetch area (otherwise it would rebuild what it just dropped)
-  if (CH.map.size > CH.max) { const inPf = (c) => (c.cx + 1) * CS > pf[0] && c.cx * CS < pf[2] && (c.cy + 1) * CS > pf[1] && c.cy * CS < pf[3];
+  if (CH.map.size > CH.max) { const inPf = (c) => ((c.cx + 1) * CS > pf[0] && c.cx * CS < pf[2] && (c.cy + 1) * CS > pf[1] && c.cy * CS < pf[3]) || bigChunkNear(c, BIG_PAD);
     const arr = [...CH.map.values()].filter(c => !inPf(c) && !(Math.abs(c.cx - pcx) <= 1 && Math.abs(c.cy - pcy) <= 1)).sort((a, b) => a.used - b.used);
     for (let k = 0; k < arr.length && CH.map.size > CH.max; k++) CH.map.delete(ckey(arr[k].cx, arr[k].cy)); }
 }
@@ -45,7 +46,24 @@ function update(dt, inp) {
 }
 function sceneFires() { if (G.scene !== WORLD) return G.scene.fires; const out = []; for (const c of visibleChunks(200)) for (const f of c.fires) out.push(f); return out; }
 function sceneLights() { if (G.scene !== WORLD) return G.scene.lights; const out = []; for (const c of visibleChunks(240)) for (const l of c.lights) out.push(l); return out; }
-function visibleChunks(pad) { const vr = viewRect(pad), out = []; for (let j = Math.floor(vr[1] / CS); j <= Math.floor(vr[3] / CS); j++) for (let i = Math.floor(vr[0] / CS); i <= Math.floor(vr[2] / CS); i++) { const c = getChunk(i, j); if (c) out.push(c); } return out; }
+// reach=true: also the chunks whose tall / wide sprites (c.reach) stick into the view from further away than pad (factory hall, chimney, yard apron...)
+function visibleChunks(pad, reach) {
+  const R = reach ? Math.max(pad, CH.reach || 0) : pad, vr = viewRect(R), out = [], v0 = viewRect(0);
+  for (let j = Math.floor(vr[1] / CS); j <= Math.floor(vr[3] / CS); j++) for (let i = Math.floor(vr[0] / CS); i <= Math.floor(vr[2] / CS); i++) { const c = getChunk(i, j); if (!c) continue;
+    if (R > pad) { const r = Math.max(pad, c.reach || 0); if (c.x + CS <= v0[0] - r || c.x >= v0[2] + r || c.y + CS <= v0[1] - r || c.y >= v0[3] + r) continue; }
+    out.push(c); }
+  return out; }
+// structures that are far bigger than a chunk register a world rect here (CH.bigs.push(() => ({x0,y0,x1,y1}) or null)): every chunk under it is built, kept and drawn while any of it can reach the screen
+CH.bigs = CH.bigs || [];
+function bigRects() { const out = []; for (const f of CH.bigs) { let r = null; try { r = f(); } catch (e) { } if (r) out.push(r); } return out; }
+function bigChunkNear(c, pad) { const vr = viewRect(pad); for (const r of bigRects()) if (r.x1 > vr[0] && r.x0 < vr[2] && r.y1 > vr[1] && r.y0 < vr[3] && c.x + CS > r.x0 && c.x < r.x1 && c.y + CS > r.y0 && c.y < r.y1) return true; return false; }
+function preloadBig(sync) {   // one chunk per frame (all of them on a sync load), nearest first, so the compound is built long before it can show
+  const rs = bigRects(); if (!rs.length) return; const vr = viewRect(BIG_PAD), p = G.player; let best = null, bd = 1e9;
+  for (const r of rs) { if (r.x1 < vr[0] || r.x0 > vr[2] || r.y1 < vr[1] || r.y0 > vr[3]) continue;
+    for (let j = Math.floor(r.y0 / CS); j <= Math.floor(r.y1 / CS); j++) for (let i = Math.floor(r.x0 / CS); i <= Math.floor(r.x1 / CS); i++) { const c = getChunk(i, j); if (c) { c.used = performance.now(); continue; }
+      if (sync) { ensureChunk(i, j); continue; } const d = Math.hypot((i + 0.5) * CS - p.x, (j + 0.5) * CS - p.y); if (d < bd) { bd = d; best = [i, j]; } } }
+  if (best) ensureChunk(best[0], best[1]); }
+const BIG_PAD = 900;
 function updateParticles(dt) {
   for (const f of sceneFires()) { if (Math.random() < dt * (f.barrel ? 9 : 22)) G.parts.push({ k: 'ember', x: f.x + (Math.random() - 0.5) * 10 * f.s, y: f.y - 6 * f.s, vx: (Math.random() - 0.5) * 14, vy: -26 - Math.random() * 30, life: 1 + Math.random() * 1.2, max: 2.2, ph: Math.random() * 6 });
     if (Math.random() < dt * (f.barrel ? 3 : 6)) G.parts.push({ k: 'smoke', x: f.x + (Math.random() - 0.5) * 6, y: f.y - 18 * f.s, vx: 4 + Math.random() * 4, vy: -10 - Math.random() * 6, life: 3.2, max: 3.2, s: 3 + Math.random() * 3 * f.s }); }

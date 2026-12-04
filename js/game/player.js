@@ -140,7 +140,7 @@ function tickStamina(dt, moving, wantRun) {
   const canRun = !!(wantRun && moving && !G.stamLock && G.stam > 0);
   if (canRun) {
     G.stam = Math.max(0, G.stam - dt * 22);
-    if (G.stam <= 0) { G.stam = 0; G.stamLock = true; if (UI && UI.toast) UI.toast(T('stamEmpty'), ''); }
+    if (G.stam <= 0) { G.stam = 0; G.stamLock = true; }
   } else {
     G.stam = Math.min(G.stamMax, G.stam + dt * (moving ? 9 : 16));
     if (G.stamLock && G.stam >= 22) G.stamLock = false;

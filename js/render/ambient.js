@@ -96,7 +96,7 @@ function ambTick(dt) { dt = clamp(dt || 0, 0, 0.1);
   for (let i = AMB.prints.length - 1; i >= 0; i--) if (G.t - AMB.prints[i].t > AMB.prints[i].life || G.t < AMB.prints[i].t) AMB.prints.splice(i, 1);
   for (let i = AMB.rings.length - 1; i >= 0; i--) if (G.t - AMB.rings[i].t > AMB.rings[i].d || G.t < AMB.rings[i].t) AMB.rings.splice(i, 1);
   // --- chimney smoke
-  if (W && G.frame % 2 === 0) for (const ch of visibleChunks(80)) for (const k of ch.chimneys || []) if (Math.random() < dt * 2 * 2.6 * (AMB.q ? 1 : 0.5)) G.parts.push({ k: 'smoke', x: k.x + rnd(-1.5, 1.5), y: k.y, vx: 3 + AMB.wind.s * 14, vy: -9 - Math.random() * 4, life: 4.2, max: 4.2, s: 2.2, chim: 1 });
+  if (W && G.frame % 2 === 0) for (const ch of visibleChunks(240)) for (const k of ch.chimneys || []) if (Math.random() < dt * 2 * 2.6 * (AMB.q ? 1 : 0.5)) G.parts.push({ k: 'smoke', x: k.x + rnd(-1.5, 1.5), y: k.y, vx: 3 + AMB.wind.s * 14, vy: -9 - Math.random() * 4, life: 4.2, max: 4.2, s: 2.2, chim: 1 });
   // --- gusts carry loose leaves across autumn woods
   if (W && B.leaves && AMB.wind.s > 0.5 && Math.random() < dt * B.leaves * AMB.wind.s * 2) { const y = rnd(c.y, c.y + c.h), x = c.x - 8; const b = biome(x + c.w / 2, y); if (b.autumn > 0.25 || b.forest > 0.5) { const pal = ENV.leafColors[(Math.random() * 5) | 0]; G.parts.push({ k: 'leaf', x, y: y - 20, gy: y + rnd(60, 160), vx: 34 + AMB.wind.s * 40, vy: rnd(3, 10), life: 9, max: 9, ph: rnd(0, 6), col: pal[(Math.random() * 3 + 1) | 0], blown: 1 }); } }
   // --- a fish jumps now and then in visible water

@@ -4,7 +4,12 @@ const CH = { map: new Map(), max: 16 };
 const ckey = (cx, cy) => cx + ',' + cy;
 function getChunk(cx, cy) { return CH.map.get(ckey(cx, cy)); }
 function chunkAt(x, y) { return CH.map.get(ckey(Math.floor(x / CS), Math.floor(y / CS))); }
-function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); CH.map.set(k, c); } c.used = performance.now(); return c; }
+// how far the sprites of a chunk's objects reach past their anchor (a tall hall, a chimney, a wide yard apron): the renderer must draw the chunk as soon as ANY of that reaches the screen,
+// not only when the chunk itself is near. Big sprites also get a culling margin (o.tall) that covers their whole size.
+function chunkReach(c) { let r = 0;
+  for (const o of c.objs) { const s = o.spr; if (!s || !s.w) continue; const e = Math.max(s.ay || 0, (s.h || 0) - (s.ay || 0), s.ax || 0, s.w - (s.ax || 0)); if (e > r) r = e; const m = o.tall || (o.k === 'bld' ? 140 : 120); if (e + 30 > m) o.tall = e + 30; const dn = (s.h || 0) - (s.ay || 0) - 20; if (dn > 0) o.dn = dn; }
+  c.reach = r; if (r > (CH.reach || 0)) CH.reach = r; }
+function ensureChunk(cx, cy) { const k = ckey(cx, cy); let c = CH.map.get(k); if (!c) { c = buildChunk(cx, cy); chunkReach(c); CH.map.set(k, c); } c.used = performance.now(); return c; }
 function resetChunks() { CH.map.clear(); VCACHE.clear(); SCACHE.clear(); if (typeof SWCACHE !== "undefined") SWCACHE.clear(); if (WG) { WG.starterLair = undefined; WG.starterSwamp = undefined; WG.s2 = null; } if (typeof ambReset === "function") ambReset(); }
 // world collision: unknown (not generated) chunks are solid so nothing walks off the generated area
 function worldSolid(x, y) { const c = chunkAt(x, y); if (!c) return true; const gx = Math.floor((x - c.x) / CELL), gy = Math.floor((y - c.y) / CELL); return c.solid[gy * CG + gx] !== 0; }

@@ -75,9 +75,12 @@
   }
   // the compound: one rect for everything (cleared ground, removed leftovers, rebuilt chunks) so no stale collider can survive outside what we draw
   const yardRect = (s) => ({ x0: s.x - FW / 2 - 120, x1: s.x + FW / 2 + 120, y0: s.y - FD - 60, y1: s.y + 300 });
+  // everything the compound owns (anchors of buildings, chimneys, fence, gate, lamps, guards): the chimney of the boiler house stands 480 above the base line, outside the yard rect
+  const featRect = (s) => { const R = yardRect(s); R.y0 = Math.min(R.y0, s.y - 520); return R; };
+  CH.bigs.push(() => { const s = siteOf(); if (!s) return null; const R = featRect(s); return { x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1 }; });
   function invalidateChunks(s) {  // chunks that were already built around the site must be rebuilt with the factory in them
     if (!CH || !CH.map) return;
-    const R = yardRect(s);
+    const R = featRect(s);
     for (let i = Math.floor(R.x0 / CS); i <= Math.floor(R.x1 / CS); i++)
       for (let j = Math.floor(R.y0 / CS); j <= Math.floor(R.y1 / CS); j++) CH.map.delete(ckey(i, j));
   }
@@ -146,8 +149,8 @@
   function injectFactory(c) {
     const s = siteOf(); if (!s || !c) return;
     const cx = s.x, cy = s.y, gx = cx + DOOR_DX;
-    const R = yardRect(s);
-    if (R.x1 < c.x || R.x0 > c.x + CS || R.y1 < c.y || R.y0 > c.y + CS) return;
+    const R = yardRect(s), F = featRect(s);
+    if (F.x1 < c.x || F.x0 > c.x + CS || F.y1 < c.y || F.y0 > c.y + CS) return;
     const inC = (x, y) => x >= c.x && y >= c.y && x < c.x + CS && y < c.y + CS;
     c.fqCol = [];
     clearGround((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, (R.x1 - R.x0) / 2, (R.y1 - R.y0) / 2, c);   // trees and grass tufts out of the compound (before our own objects go in)
