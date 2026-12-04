@@ -88,20 +88,22 @@ Object.assign(STR.en, {
   fqCrBack: 'The world is still waiting for you. Survival goes on.'
 });
 
-// ===== v1.18.8: the fly-through when the player first enters the factory =====
+// ===== v1.18.9: the fly-through on the first entry into the factory: six chapters about the "Rassvet" plant =====
 Object.assign(STR.ru, {
-  fqFlyK1: 'Завод «Рассвет»', fqFly1: 'Моторы, насосы и печки на пол-области. Сорок лет, три смены в сутки.',
-  fqFlyK2: 'Последняя смена', fqFly2: 'Когда пришёл вирус, станки ещё гудели. Смена ушла домой и не вернулась.',
-  fqFlyK3: 'Тишина', fqFly3: 'Ворота закрыли на цепь, труба перестала дымить. Остались ржавчина и вороны.',
-  fqFlyK4: 'Выжившие', fqFly4: 'Потом пришли люди. Игорь развёл огонь и сказал: «Здесь будет наш дом».',
-  fqFlyK5: 'Рассвет', fqFly5: 'В окнах снова свет. Завод работает — теперь для людей.',
+  fqFlyN1: 'Глава I', fqFlyH1: '1974', fqFlyT1: 'Завод «Рассвет» построили в семьдесят четвёртом. Он делал моторы, насосы и печки — для всей области.',
+  fqFlyN2: 'Глава II', fqFlyH2: 'Сорок лет подряд', fqFlyT2: 'Трубы дымили день и ночь. Три смены, ни одной остановки. Говорили: пока дымит «Рассвет», город жив.',
+  fqFlyN3: 'Глава III', fqFlyH3: 'Последняя смена', fqFlyT3: 'Потом пришёл вирус. Последняя смена ушла домой и не вернулась. Ворота закрыли на цепь, станки замолчали.',
+  fqFlyN4: 'Глава IV', fqFlyH4: 'Годы пустоты', fqFlyT4: 'Годами здесь жили только ржавчина, вороны и ветер в разбитых окнах. Никто не приходил.',
+  fqFlyN5: 'Глава V', fqFlyH5: 'Первая зима', fqFlyT5: 'Зимой сюда пришли люди — замёрзшие и голодные. Игорь вскрыл котельную, развёл огонь и сказал: «Здесь будет наш дом».',
+  fqFlyN6: 'Глава VI', fqFlyH6: 'Сегодня', fqFlyT6: 'У ворот стоят часовые, в цехе тепло и гудят станки. А у костра ждёт Игорь — тот, с кого всё началось.',
   fqFlySkip: 'Нажми, чтобы пропустить'
 });
 Object.assign(STR.en, {
-  fqFlyK1: 'Dawn Works', fqFly1: 'Motors, pumps and stoves for half the region. Forty years, three shifts a day.',
-  fqFlyK2: 'The last shift', fqFly2: 'When the virus came the machines were still running. The shift went home and never came back.',
-  fqFlyK3: 'Silence', fqFly3: 'The gates were chained, the stack stopped smoking. Only rust and crows were left.',
-  fqFlyK4: 'Survivors', fqFly4: 'Then people came. Igor lit a fire and said: “This is going to be our home.”',
-  fqFlyK5: 'Dawn', fqFly5: 'The windows glow again. The plant works — this time for the people.',
+  fqFlyN1: 'Chapter I', fqFlyH1: '1974', fqFlyT1: 'The Dawn Works opened in 1974. It built motors, pumps and stoves for the whole region.',
+  fqFlyN2: 'Chapter II', fqFlyH2: 'Forty years', fqFlyT2: 'The stacks smoked day and night. Three shifts, never a stop. They said: as long as Dawn smokes, the town lives.',
+  fqFlyN3: 'Chapter III', fqFlyH3: 'The last shift', fqFlyT3: 'Then the virus came. The last shift went home and never returned. The gates were chained, the machines fell silent.',
+  fqFlyN4: 'Chapter IV', fqFlyH4: 'Years of silence', fqFlyT4: 'For years only rust, crows and wind in broken windows lived here. Nobody came.',
+  fqFlyN5: 'Chapter V', fqFlyH5: 'The first winter', fqFlyT5: 'One winter people came, cold and hungry. Igor broke open the boiler house, lit a fire and said: “This is going to be our home.”',
+  fqFlyN6: 'Chapter VI', fqFlyH6: 'Today', fqFlyT6: 'Guards stand at the gate, the hall is warm and the machines hum. And by the fire waits Igor, the one it all began with.',
   fqFlySkip: 'Tap to skip'
 });
