@@ -412,7 +412,7 @@
   };
   if (UI.renderMap) { const _rm = UI.renderMap.bind(UI); UI.renderMap = function () { const r = _rm.apply(UI, arguments); const leg = UI.$('.mapleg'); if (leg && !leg.querySelector('[data-k="ufo"]')) leg.insertAdjacentHTML('beforeend', `<li data-k="ufo"><i></i><span>${T('mapUfo')}</span></li><li data-k="battle"><i></i><span>${T('mapBattle')}</span></li>`); return r; }; }
 
-  // ---------------------------------------------------------------- 20. interstitial after a minigame win (Yandex only)
+  // ---------------------------------------------------------------- 20. interstitial after a finished minigame (Yandex only): win, loss or draw, not a cancel / «Нет» before play
   const AD119 = { last: 0 };
   async function adAfterWin() {
     if (!PLATFORM || PLATFORM.name !== 'yandex' || G.dead) return;
@@ -422,9 +422,15 @@
     try { await PLATFORM.showInterstitial(); } catch (e) {} finally { G.adPause = false; G.keys = {}; applyAudioState(); }
   }
   window.adAfterWin119 = adAfterWin;
+  window.AD119 = AD119;
   if (typeof MG !== 'undefined') {
+    const markAd = () => { MG._ad119 = 1; };
     const _st = MG.start.bind(MG); MG.start = function () { MG._ad119 = 0; return _st.apply(MG, arguments); };
-    const _w = MG.onWin.bind(MG); MG.onWin = function () { const first = !this._won; const r = _w.apply(MG, arguments); if (first) MG._ad119 = 1; return r; };
+    const _w = MG.onWin.bind(MG); MG.onWin = function () { const first = !this._won; const r = _w.apply(MG, arguments); if (first) markAd(); return r; };
+    const _l = MG.onLose.bind(MG); MG.onLose = function () { const first = !this._won; const r = _l.apply(MG, arguments); if (first) markAd(); return r; };
+    const _d = MG.onDraw.bind(MG); MG.onDraw = function () { const first = !this._won; const r = _d.apply(MG, arguments); if (first) markAd(); return r; };
+    if (MG.showEnd) { const _se = MG.showEnd.bind(MG); MG.showEnd = function (result) { if (result === 'win' || result === 'loss' || result === 'draw') markAd(); return _se.apply(MG, arguments); }; }
+    if (MG.settle) { const _sv = MG.settle.bind(MG); MG.settle = function (result) { if (this.kind && (result === 'win' || result === 'loss' || result === 'draw')) markAd(); return _sv.apply(MG, arguments); }; }
     const _c = MG.close.bind(MG); MG.close = function () { const want = MG._ad119; MG._ad119 = 0; const r = _c.apply(MG, arguments); if (want) setTimeout(adAfterWin, 60); return r; };
   }
 
