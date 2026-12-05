@@ -1,6 +1,6 @@
 # PG WORLD
 
-Top-down post-apocalyptic survival game (**PG WORLD**) for the browser (Yandex Games first, other portals through a small adapter layer). The GitHub repo and Render URLs still use the earlier project name `dead-signal-game`.
+Top-down post-apocalyptic survival game (**PG WORLD**) for the browser. **This branch (`playables`) is the YouTube Playables build** (`v1.18.15-yt`); the Yandex Games build is on `main`. The GitHub repo and Render URLs still use the earlier project name `dead-signal-game`.
 Plain HTML5 Canvas + vanilla JS, no build step. Sprites, tiles, music and most sounds are generated in code at boot; the only files are the CC0 gunshot recordings in `sfx/guns/` (see LICENSES.md).
 Fonts: Rubik, Tiny5, Oswald and Caveat (all SIL OFL, no Reserved Font Names; see `fonts/`).
 
@@ -31,7 +31,7 @@ Mobile: left joystick (push to the edge to run), attack button (hold to keep swi
 js/engine/   util.js (canvas + drawing helpers, RNG, noise, style switch), audio.js (procedural sound engine)
 js/data/     items.js (40 items, 4 rarities, loot tables), quests.js (20 quests), enemies.js (stats), strings.js (RU/EN text, names)
 js/art/      procedural sprites: characters, beasts, environment, camp, props (poles, signs, junk), item icons; style.js (bloom); pixel variants
-js/platform/ platform.js – the only place that talks to a portal SDK (Yandex v2 adapter + local stub). See docs/SDK.md
+js/platform/ platform.js – the only place that talks to the YouTube Playables SDK (ytgame) + PGSTORE save store. See docs/SDK.md
 js/world/    gen.js (pure functions of seed+position: roads, rivers/lakes, biomes, villages, sites), chunks.js (512-unit chunks:
              props, collision, spawns), ground.js (chunk ground painter), interiors.js (house / cave scenes)
 js/game/     state.js (G, inventory), scene.js (spawning, scene switching), player.js (movement, combat), ai.js (enemy AI),
@@ -49,9 +49,8 @@ js/main.js   boot, loop, input
 * Quest: add to `QUESTS` in `js/data/quests.js` (types: kill, fish, water, feed, bring, harvest, gather, clear).
 * Enemy: stats in `js/data/enemies.js`, sprite in `js/art/art_beasts.js` / `art_chars.js`, spawn rules in `js/world/chunks.js` (`wildSpawns`, sites).
 
-## Yandex build
-`tools/build-yandex.sh` → `dead-signal-yandex.zip` with `index.html` at the root (upload it as the game archive).
-In the Yandex console create a leaderboard with the technical name **`kills`**.
+## YouTube Playables build
+`tools/build-playables.sh` → `pg-world-playables.zip` with `index.html` at the root (upload it in the YouTube Playables developer portal).
 
 ## Milestone 2 additions
 - Main story quest "Мёртвый сигнал / Dead Signal" (plot title, not the game name; `js/game/story.js`): walkie-talkie → 2 batteries → 3 antenna parts (bandit camps, caves, bosses) → start the radio tower (fixed per world seed) → hold it through 3 waves → epilogue; endless play continues.

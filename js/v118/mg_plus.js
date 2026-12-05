@@ -1,8 +1,8 @@
 'use strict';
 // ===== v1.18: minigame help — first-run tutorials, real move hints, dead-end detection, redrawn Snow and Puzzle =====
 const MGP = {
-  tutSeen(k) { try { return localStorage.getItem('pgw_tut_' + k) === '1'; } catch (e) { return false; } },
-  tutMark(k) { try { localStorage.setItem('pgw_tut_' + k, '1'); } catch (e) {} },
+  tutSeen(k) { return PGSTORE.getItem('pgw_tut_' + k) === '1'; },
+  tutMark(k) { PGSTORE.setItem('pgw_tut_' + k, '1'); },
   // has = kinds with a real "show me the move" hint; tut = kinds with a first-run tutorial (MGP.TUT is filled by mg_look2.js)
   has(k) { return k === 'snow' || k === 'puzzle' || k === 'match3' || k === 'arrows' || k === 'paint'; },
   TUT: { snow: ['tutSnowH', 'tutSnowP'], puzzle: ['tutPuzzH', 'tutPuzzP'] },

@@ -3,7 +3,7 @@
 // camera zoom (+/-, wheel, keys) with shooting range held to the old view, achievements window from the menu,
 // worn weapons crossed out and sold for 1 coin, trader budgets 500-1000, board games at NPCs start again,
 // mortal dog that keeps 1-2 m away, own hotbar layout, flashlight "Equip", map pieces / UFO crews, cheaper revive,
-// Yandex interstitial after a minigame win, no ride duplicates at home, a horse is fed once, picked stamps vanish,
+// interstitial after a minigame win, no ride duplicates at home, a horse is fed once, picked stamps vanish,
 // battle and UFO sites on the map.
 (function () {
   const RU = () => LANG === 'ru';
@@ -46,9 +46,10 @@
 
   // ---------------------------------------------------------------- 1. camera zoom
   const ZOOM = { lv: MOBILE ? [0.7, 0.8, 0.9, 1, 1.15, 1.3] : [0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3], k: 1 };
-  try { const z = parseFloat(localStorage.getItem('pgw_zoom')); if (z > 0) ZOOM.k = z; } catch (e) {}
-  if (!SMOOTH) ZOOM.k = 1;
-  ZOOM.k = ZOOM.lv.reduce((b, v) => Math.abs(v - ZOOM.k) < Math.abs(b - ZOOM.k) ? v : b, 1);
+  const zoomLoad = () => { const z = parseFloat(PGSTORE.getItem('pgw_zoom')); ZOOM.k = z > 0 ? z : 1;
+    if (!SMOOTH) ZOOM.k = 1;
+    ZOOM.k = ZOOM.lv.reduce((b, v) => Math.abs(v - ZOOM.k) < Math.abs(b - ZOOM.k) ? v : b, 1); };
+  zoomLoad(); PREFS_LOAD.push(zoomLoad);
   window.ZOOM119 = ZOOM;
   const CH_BASE = CH.max;
   function chunkBudget() {
@@ -67,7 +68,7 @@
   function setZoom(k, silent) {
     if (!SMOOTH) return;
     k = clamp(k, ZOOM.lv[0], ZOOM.lv[ZOOM.lv.length - 1]); if (Math.abs(k - ZOOM.k) < 1e-3) return;
-    ZOOM.k = k; try { localStorage.setItem('pgw_zoom', String(k)); } catch (e) {}
+    ZOOM.k = k; PGSTORE.setItem('pgw_zoom', String(k));
     const v = RES.last; if (v) resizeRender(v[0], v[1], v[2]);
     G.camSnap = 1; if (!silent && typeof ev === 'function') ev('click');
     zoomUI();
@@ -412,14 +413,13 @@
   };
   if (UI.renderMap) { const _rm = UI.renderMap.bind(UI); UI.renderMap = function () { const r = _rm.apply(UI, arguments); const leg = UI.$('.mapleg'); if (leg && !leg.querySelector('[data-k="ufo"]')) leg.insertAdjacentHTML('beforeend', `<li data-k="ufo"><i></i><span>${T('mapUfo')}</span></li><li data-k="battle"><i></i><span>${T('mapBattle')}</span></li>`); return r; }; }
 
-  // ---------------------------------------------------------------- 20. interstitial after a finished minigame (Yandex only): win, loss or draw, not a cancel / «Нет» before play
+  // ---------------------------------------------------------------- 20. interstitial after a finished minigame: win, loss or draw, not a cancel / «Нет» before play
   const AD119 = { last: 0 };
   async function adAfterWin() {
-    if (!PLATFORM || PLATFORM.name !== 'yandex' || G.dead) return;
-    const now = Date.now(); if (now - AD119.last < 65000) return; // SDK allows one fullscreen ad per ~60 s; don't even ask sooner
+    if (!PLATFORM || !PLATFORM.sdk || G.dead) return;
+    const now = Date.now(); if (now - AD119.last < 65000) return; // at most one interstitial request per ~65 s
     AD119.last = now;
-    G.adPause = true; G.keys = {}; applyAudioState();
-    try { await PLATFORM.showInterstitial(); } catch (e) {} finally { G.adPause = false; G.keys = {}; applyAudioState(); }
+    await adRun(() => PLATFORM.showInterstitial());
   }
   window.adAfterWin119 = adAfterWin;
   window.AD119 = AD119;

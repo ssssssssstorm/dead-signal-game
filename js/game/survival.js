@@ -30,7 +30,7 @@ function applyRevive() {
   UI.hideDeath(); ev('heal'); UI.refresh(); saveNow(); return true;
 }
 async function reviveWithAd() {
-  const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }
+  const ok = await adRun(() => PLATFORM.showRewarded('pgw-revive-full-hp')); if (!ok) { UI.toast(T('adFail'), 'red'); return false; }
   if (!applyRevive()) return false;
   UI.toast(T('adThanks'), 'gold'); return true;
 }
@@ -42,7 +42,10 @@ function reviveWithCoins() {
   if (!applyRevive()) { G.coins += cost; return false; }
   UI.toast(T('reviveCoinOk'), 'gold'); return true;
 }
-async function restartWithAd() { await PLATFORM.showInterstitial(); UI.hideDeath(); newGame(); UI.welcome(); }
+async function restartWithAd() { await adRun(() => PLATFORM.showInterstitial()); UI.hideDeath(); newGame(); UI.welcome(); }
+// game is frozen and silent while an ad request is in flight; a double tap does not start a second request
+async function adRun(fn) { if (G.adBusy) return false; G.adBusy = true; G.adPause = true; G.keys = {}; applyAudioState();
+  try { return await fn(); } catch (e) { return false; } finally { G.adBusy = false; G.adPause = false; G.keys = {}; applyAudioState(); } }
 function homeAdBusy() {
   if (G.dead || !G.started) return 'adHomeFight';
   if (G.story && G.story.step === 4) return 'adHomeBusy';
@@ -65,7 +68,7 @@ function goHome() {
 async function adReward(kind) {
   if (kind === 'home') { const busy = homeAdBusy(); if (busy) { UI.toast(T(busy), ''); ev('deny'); return; } }
   if (G.adCd > 0) { UI.toast((LANG === 'ru' ? 'Подожди ' : 'Wait ') + Math.ceil(G.adCd) + (LANG === 'ru' ? ' с' : 's'), ''); return; }
-  const ok = await PLATFORM.showRewarded(); if (!ok) { UI.toast(T('adFail'), 'red'); return; }
+  const ok = await adRun(() => PLATFORM.showRewarded(kind === 'home' ? 'pgw-teleport-home' : kind === 'coins' ? 'pgw-bonus-coins' : 'pgw-bonus-medkit')); if (!ok) { UI.toast(T('adFail'), 'red'); return; }
   G.adCd = 45;
   if (kind === 'home') {
     if (!WG.home || !WG.home.b) { UI.toast(T('adFail'), 'red'); UI.refresh(); return; }

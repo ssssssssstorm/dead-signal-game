@@ -1,54 +1,27 @@
-# Platform SDKs
+# Platform layer — YouTube Playables build (branch `playables`)
 
-The game never calls a portal SDK directly. Everything goes through the global `PLATFORM` object
-(`js/platform/platform.js`), chosen once at boot by `platformInit()`:
+This branch is the YouTube Playables port of PG WORLD v1.18.15 (label `v1.18.15-yt`).
+The Yandex build lives on `main` and is not affected.
 
-1. `?platform=<name>` in the URL, if an adapter with that name exists;
-2. otherwise `yandex` if `window.YaGames` exists (the `<script src="/sdk.js">` in `index.html` only resolves on Yandex hosting);
-3. otherwise `local` – a stub with simulated ads and a localStorage leaderboard.
+Everything platform-specific is in `js/platform/platform.js`:
 
-If an adapter's `init()` throws or times out (15 s when `YaGames` is present, otherwise 6 s) the game falls back to `local`, so it always starts. On Yandex hosting the first timeout is retried once before that fallback, so a slow `YaGames.init()` does not silently drop real ads.
+* `index.html` loads `https://www.youtube.com/game_api/v1` before any game code.
+* `PLATFORM.firstFrame()` → `ytgame.game.firstFrameReady()` once the loading screen is painted;
+  `PLATFORM.ready()` → `ytgame.game.gameReady()` once the main menu is interactive.
+* **Persistence** — `PGSTORE` (in-memory `getItem/setItem/removeItem`) holds the game save and all preferences.
+  The whole store is one JSON string `{"v":"pgw-yt-1","kv":{...}}` written with `ytgame.game.saveData`
+  (coalesced to one write per ~5 s, immediately on milestones and on `onPause`). Nothing is written before
+  `loadData` has resolved; the string is checked to be well-formed and < 3 MiB. Empty / broken / unknown data → new game.
+  The language is never stored. No `localStorage` / `sessionStorage` anywhere.
+* **Language** — only `ytgame.system.getLanguage()`: ru, be, kk, uk, uz → Russian, everything else → English.
+* **Audio** — `isAudioEnabled()` / `onAudioEnabledChange` drive `UI.muted`; when YouTube mute is on the AudioContext
+  is suspended and no in-game control can resume it. No overall mute button in the game (music toggle only).
+* **Pause** — `onPause`: save is flushed, the main loop, cutscene loops, audio and input stop. `onResume` restarts them.
+  No Page Visibility API, no blur / pagehide handlers.
+* **Ads** — `showInterstitial()` → `ytgame.ads.requestInterstitialAd()` (death → restart, after a finished mini-game,
+  at most once per 65 s); `showRewarded(id)` → `ytgame.ads.requestRewardedAd(id)`, reward only on `true`.
+  Reward IDs: `pgw-revive-full-hp`, `pgw-bonus-coins`, `pgw-bonus-medkit`, `pgw-teleport-home`, `pgw-wheel-extra-spin`.
+  Any failure → "ad unavailable" toast, the game continues.
+* No leaderboard, no payments, no external links or network calls.
 
-## Interface
-
-| method | when the game calls it | notes |
-|---|---|---|
-| `init()` → Promise | once, before anything else | load / init the SDK, get the player |
-| `ready()` | after assets are baked and the world is generated | Yandex: `LoadingAPI.ready()` |
-| `gameplayStart()` / `gameplayStop()` | leaving / entering menu, full-screen modals, death, and immediately around every ad | Yandex: `GameplayAPI` |
-| `showInterstitial()` → Promise | "Start over" on the death screen | must resolve even on error |
-| `showRewarded()` → Promise<bool> | revive with items, +50 coins, free medkit, Home teleport | resolve `true` only when the reward is earned |
-| `loadCloud()` → Promise<obj\|null> | boot (newest of cloud / local save wins) | |
-| `saveCloud(obj)` | at most every 30 s, and on tab hide / death / quest completion | |
-| `submitScore(board, value)` | each kill (`'kills'`, total kills) | |
-| `lang()` → `'ru'|'en'|null` | boot (only if the player didn't pick a language) | |
-| `onPause(fn)` / `onResume(fn)` | registered once | the game pauses simulation and mutes audio between them; call them around every ad |
-
-Rules: never reject a promise (resolve with a neutral value), call `pause` before an ad is shown and `resume` after it closes.
-
-## Adding a portal (example: CrazyGames)
-
-```js
-// js/platform/crazygames.js  (load it after platform.js in index.html, plus the portal's own SDK script)
-PLATFORM_ADAPTERS.crazygames = {
-  name: 'crazygames', pauseFns: [], resumeFns: [],
-  async init() { await window.CrazyGames.SDK.init(); this.sdk = window.CrazyGames.SDK; },
-  ready() { this.sdk.game.loadingStop(); },
-  gameplayStart() { this.sdk.game.gameplayStart(); }, gameplayStop() { this.sdk.game.gameplayStop(); },
-  showInterstitial() { return new Promise(res => this.sdk.ad.requestAd('midgame', {
-    adStarted: () => this.pauseFns.forEach(f => f()), adFinished: () => { this.resumeFns.forEach(f => f()); res(); }, adError: () => { this.resumeFns.forEach(f => f()); res(); } })); },
-  showRewarded() { return new Promise(res => this.sdk.ad.requestAd('rewarded', {
-    adStarted: () => this.pauseFns.forEach(f => f()), adFinished: () => { this.resumeFns.forEach(f => f()); res(true); }, adError: () => { this.resumeFns.forEach(f => f()); res(false); } })); },
-  async loadCloud() { try { return JSON.parse(this.sdk.data.getItem('save') || 'null'); } catch (e) { return null; } },
-  async saveCloud(d) { try { this.sdk.data.setItem('save', JSON.stringify(d)); } catch (e) {} },
-  submitScore() {}, lang() { return null; },
-  onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
-};
-```
-
-Then make detection pick it: in `platformInit()` add e.g. `window.CrazyGames ? PLATFORM_ADAPTERS.crazygames : ...`,
-or ship that portal's build with `?platform=crazygames` in its launch URL. VK Play, GameDistribution, Poki, GamePix follow the same pattern.
-
-## Language (item 2.14)
-
-After `YaGames.init()`, the Yandex adapter reads `ysdk.environment.i18n.lang` immediately (before `getPlayer` and before `LoadingAPI.ready()`). Codes `ru`, `be`, `kk`, `uk`, `uz` map to the Russian pack; every other code (Yandex default is `en`) maps to English. A language the player saved in `localStorage` (`ds_lang`) may override this, but the SDK property is still read at every launch so the debug-panel 文 indicator stays green. The local stub uses `?lang=` or `navigator.language`.
+Build: `tools/build-playables.sh [out.zip]` — index.html at the zip root; checks file names, sizes and forbidden APIs.

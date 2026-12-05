@@ -1,6 +1,8 @@
 'use strict';
-// ===== Boot, main loop, input (keyboard, mouse, touch joystick), pause/mute on ads and hidden tab, test hooks =====
+// ===== Boot, main loop, input (keyboard, mouse, touch joystick), pause/mute driven by the YouTube Playables SDK, test hooks =====
 const Joy = { x: 0, y: 0, run: false };
+// secondary animation loops (cutscenes, pickers) park here while YouTube has the game paused and restart on resume
+const YT_RESUME = []; function ytWhenResumed(fn) { YT_RESUME.push(fn); }
 function keyInput() { const k = G.keys; const inp = { x: Joy.x, y: Joy.y, run: !!(k.ShiftLeft || k.ShiftRight || Joy.run) }; if (k.ArrowLeft || k.KeyA) inp.x -= 1; if (k.ArrowRight || k.KeyD) inp.x += 1; if (k.ArrowUp || k.KeyW) inp.y -= 1; if (k.ArrowDown || k.KeyS) inp.y += 1; return inp; }
 function step(dt) { const inp = window.__inp || (G.started ? keyInput() : { x: 0, y: 0 }); update(dt, inp); }
 // ?fps=1 : on-screen frame meter
@@ -25,9 +27,12 @@ function computeView() {
 function setLoad(k) { const b = document.querySelector('#loading .ld-bar i'); if (b) b.style.width = Math.round(k * 100) + '%'; }
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 async function boot() {
-  const t0 = performance.now(); setLoad(0.05);
+  const t0 = performance.now(); setLoad(0.05); await nextFrame();
+  PLATFORM.firstFrame(); // the loading screen is painted
   await platformInit();
-  if (!LANG_FORCED) { let saved = null; try { saved = localStorage.getItem('ds_lang'); } catch (e) {} const pl = PLATFORM.lang(); if (pl && !saved) LANG = pl; }
+  LANG = PLATFORM.lang(); // language comes only from ytgame.system.getLanguage(); it is never stored
+  UI.muted = !PLATFORM.audioOn();
+  if (typeof prefsAfterLoad === 'function') prefsAfterLoad();
   setLoad(0.15); await nextFrame();
   bakeAllChars(); setLoad(0.4); await nextFrame();
   bakeAllEnv(); bakeProps(); bakeAmbient(); bakeInterior(); bakeIcons(); bakeBuildings(); setLoad(0.6); await nextFrame();
@@ -44,29 +49,32 @@ async function boot() {
   if (window.visualViewport) { visualViewport.addEventListener('resize', onView); visualViewport.addEventListener('scroll', onView); }
   if (RECORD) document.body.classList.add('rec');
   UI.init(v);
-  PLATFORM.onPause(() => { G.adPause = true; G.keys = {}; applyAudioState(); });
-  PLATFORM.onResume(() => { G.adPause = false; applyAudioState(); });
-  document.addEventListener('visibilitychange', () => { G.hidden = document.hidden; G.keys = {}; applyAudioState(); if (document.hidden) saveNow(true); });
-  window.addEventListener('pagehide', () => saveNow(true));
-  PLATFORM.ready();
+  // YouTube pause: stop everything (loop, rendering, audio, input) until onResume; the save is flushed first
+  PLATFORM.onPause(() => { saveNow(true); G.ytPause = true; G.keys = {}; Joy.x = Joy.y = 0; Joy.run = false; applyAudioState(); stopLoop(); });
+  PLATFORM.onResume(() => { G.ytPause = false; G.keys = {}; applyAudioState(); startLoop(); YT_RESUME.splice(0).forEach(f => { try { f(); } catch (e) { console.warn(e); } }); });
+  PLATFORM.onAudio((on) => { UI.muted = !on; applyAudioState(); });
   if (typeof applyGender === 'function') applyGender();
   if (/[?&]play\b/.test(location.search) || RECORD) { G.everStarted = true; UI.startGame(); UI.closePanel(); } else UI.openMenu();
   if (typeof bootStage2 === 'function') bootStage2();
   if (RECORD) { setupRecord(); window.__ready = true; return; }
   setupInput();
-  let last = performance.now(), lastAmb = 0;
-  const loop = (now) => { const raw = (now - last) / 1000; const dt = clamp(raw, 0, 0.05); last = now; const w0 = performance.now(); if (raw < 0.25) resTick(raw);
+  let last = performance.now(), lastAmb = 0, raf = 0;
+  const loop = (now) => { raf = 0; if (G.ytPause) return; const raw = (now - last) / 1000; const dt = clamp(raw, 0, 0.05); last = now; const w0 = performance.now(); if (raw < 0.25) resTick(raw);
     if (G.uiOpen === 'menu') G.camOverride = [G.player.x + Math.sin(G.t * 0.06) * 120, G.player.y - 20 + Math.sin(G.t * 0.045) * 30];
-    if (!G.hidden) { step(dt); render(); UI.frame(); }
+    step(dt); render(); UI.frame();
     if (FPS) FPS.tick(raw, performance.now() - w0);
     if (window.SND && G.amb && G.t - lastAmb > 0.4) { lastAmb = G.t; SND.ambience(G.amb, G.t); }
     if (window.SND && G.uiOpen === 'wheel' && typeof SND.tickWheelMusic === 'function') SND.tickWheelMusic();
-    requestAnimationFrame(loop); };
-  requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop); };
+  stopLoop = () => { if (raf) cancelAnimationFrame(raf); raf = 0; };
+  startLoop = () => { if (raf || G.ytPause) return; last = performance.now(); raf = requestAnimationFrame(loop); };
+  if (!G.ytPause) startLoop();
+  await nextFrame(); PLATFORM.ready(); // menu is up and interactive
   window.__ready = true;
 }
 function setupInput() {
   addEventListener('keydown', (e) => {
+    if (G.ytPause) return;
     G.keys[e.code] = true; unlockAudio();
     if (e.code === 'Escape') { if (G.minigame && typeof MG !== 'undefined' && MG.askQuit) { MG.askQuit(); return; } if (G.dialog) UI.closeDialog(); else if (G.uiOpen === 'death' || G.uiOpen === 'menu') return; else if (G.uiOpen) UI.closePanel(); else if (G.started) UI.openModal('pause'); return; }
     if (!G.started || G.uiOpen === 'menu' || G.uiOpen === 'death') return;
@@ -84,7 +92,6 @@ function setupInput() {
     if (/^Digit[1-8]$/.test(e.code)) { const i = +e.code.slice(5) - 1; if (G.sel === i && ITEMS[heldId()] && (ITEMS[heldId()].food || ITEMS[heldId()].hp)) playerAttack(); else selectSlot(i); }
   });
   addEventListener('keyup', (e) => { G.keys[e.code] = false; });
-  addEventListener('blur', () => { G.keys = {}; });
   const scr = document.getElementById('screen');
   scr.addEventListener('pointerdown', (e) => { unlockAudio(); if (!G.started || G.uiOpen || e.pointerType !== 'mouse' || e.button !== 0) return; const c = G.cam, r = scr.getBoundingClientRect(); const wx = c.x + (e.clientX - r.left) / r.width * c.w, wy = c.y + (e.clientY - r.top) / r.height * c.h; playerAttack(wx, wy); });
   scr.addEventListener('wheel', (e) => { if (!G.started || G.uiOpen) return; selectSlot((G.sel + (e.deltaY > 0 ? 1 : HOTBAR - 1)) % HOTBAR); }, { passive: true });
@@ -101,8 +108,9 @@ function setupInput() {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
+let stopLoop = () => {}, startLoop = () => {};
 function unlockAudio() { if (RECORD) return; try { if (!window.SND) { const ac = new (window.AudioContext || window.webkitAudioContext)(); window.SND = new SoundEngine(ac, 7, false); } applyAudioState(); } catch (e) { console.warn(e); } }
-function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.hidden; try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} if (typeof SND.setMusicOn === 'function') SND.setMusicOn(!!(typeof UI !== 'undefined' && UI.musicOn !== false)); if (typeof SND.setWheelMusic === 'function') SND.setWheelMusic(!off && G.uiOpen === 'wheel'); }
+function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.ytPause; try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} if (typeof SND.setMusicOn === 'function') SND.setMusicOn(!!(typeof UI !== 'undefined' && UI.musicOn !== false)); if (typeof SND.setWheelMusic === 'function') SND.setWheelMusic(!off && G.uiOpen === 'wheel'); }
 // deterministic stepping for screenshot / video tools (?record)
 function setupRecord() { window.__stepN = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); render(); UI.frame(); return false; }; }
 addEventListener('load', boot);

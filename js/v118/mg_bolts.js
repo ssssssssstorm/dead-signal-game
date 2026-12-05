@@ -4,9 +4,9 @@
 // A bolt under another plank can't be reached. Levels get bigger (1..12); layouts come from MGGen.bnBuild and are solved by BFS.
 const BNCOL = ['#ff4d6d', '#2fb4ff', '#ffd23d', '#3fe08a', '#b36bff'];
 const BNWOOD = [['#f7cd86', '#e0a04a', '#b9722c'], ['#efb775', '#d58b3d', '#a85f22'], ['#fbd99a', '#e6ad58', '#c07c32'], ['#e8a869', '#c97a35', '#9c561d']];
-function bnLvlGet() { try { return Math.max(1, Math.min(MGGen.BN_MAX, parseInt(localStorage.getItem('pgw_bolts_lvl'), 10) || 1)); } catch (e) { return 1; } }
-function bnLvlSet(v) { try { localStorage.setItem('pgw_bolts_lvl', String(Math.max(1, Math.min(MGGen.BN_MAX, v)))); } catch (e) {} }
-function bnPlays() { try { return parseInt(localStorage.getItem('pgw_bolts_n'), 10) || 0; } catch (e) { return 0; } }
+function bnLvlGet() { return Math.max(1, Math.min(MGGen.BN_MAX, parseInt(PGSTORE.getItem('pgw_bolts_lvl'), 10) || 1)); }
+function bnLvlSet(v) { PGSTORE.setItem('pgw_bolts_lvl', String(Math.max(1, Math.min(MGGen.BN_MAX, v)))); }
+function bnPlays() { return parseInt(PGSTORE.getItem('pgw_bolts_n'), 10) || 0; }
 
 // ---------- drawing (units are whatever the caller's transform uses; R is the hole radius in those units) ----------
 function bnWallHole(ctx, x, y, R, glow) {
@@ -193,7 +193,7 @@ function bnWall(ctx, w, h) { // the blue perforated wall inside the frame, board
   MG.onWin = function () {
     const st = this.st, k = this.kind, first = !this._won; _win();
     if (k === 'bolts' && st && first) {
-      bnLvlSet((st.lvl || 1) + 1); try { localStorage.setItem('pgw_bolts_n', String(bnPlays() + 1)); } catch (e) {}
+      bnLvlSet((st.lvl || 1) + 1); PGSTORE.setItem('pgw_bolts_n', String(bnPlays() + 1));
       const p = this.el.querySelector('#mg-win-p'); if (p) p.textContent = T('bltWin') + ' ' + T('mgMoves') + ': ' + st.moves + ' (' + T('bltBest') + ': ' + st.opt + '). ' + p.textContent;
     }
   };

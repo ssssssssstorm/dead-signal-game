@@ -1,5 +1,6 @@
 'use strict';
-// ===== Save / load: localStorage every few seconds + cloud (platform) less often; the newer one wins on load =====
+// ===== Save / load: the snapshot goes into PGSTORE every few seconds; PGSTORE reaches YouTube (ytgame.game.saveData) at most every ~5 s,
+// and right away on milestones (saveNow(true)) and when YouTube pauses the game =====
 const SAVE_KEY = 'ds_save_v1';
 function snapshot() {
   const p = G.player, inWorld = G.scene === WORLD, pos = inWorld ? [Math.round(p.x), Math.round(p.y)] : [Math.round(G.worldPos.x), Math.round(G.worldPos.y + 12)];
@@ -8,13 +9,13 @@ function snapshot() {
 }
 function prune(o, days) { const r = {}; for (const k in o) if (G.day - o[k] < days) r[k] = o[k]; return r; }
 function pruneMin(o) { const r = {}, n = nowMin(); for (const k in o) if (n - o[k] < 2 * 1440) r[k] = o[k]; return r; }
-function saveNow(cloud) { if (!G.player || RECORD) return; try { const s = snapshot(); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); if (cloud !== false && (cloud || G.t - (G.cloudT || -99) > 30)) { G.cloudT = G.t; PLATFORM.saveCloud(s); } } catch (e) { console.warn('save failed', e); } G.saveT = 0; }
+function saveNow(flush) { if (!G.player || RECORD) return; try { const s = snapshot(); PGSTORE.setItem(SAVE_KEY, JSON.stringify(s)); if (flush === true) PGSTORE.flush(); } catch (e) { console.warn('save failed', e); } G.saveT = 0; }
 function saveSoon() { G.saveDirty = true; }
 function saveTick(dt) { G.saveT += dt; if ((G.saveDirty && G.saveT > 2) || G.saveT > 15) { G.saveDirty = false; saveNow(); } }
 async function loadSave() {
-  let local = null; try { local = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
-  let cloud = null; try { cloud = await PLATFORM.loadCloud(); } catch (e) {}
-  const s = cloud && (!local || cloud.ts > local.ts) ? cloud : local; return s && s.v === 1 ? s : null;
+  // PGSTORE already holds what ytgame.game.loadData returned; an empty, broken or unknown-version save starts a new game
+  let s = null; try { s = JSON.parse(PGSTORE.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+  return s && typeof s === 'object' && s.v === 1 && !s.wiped && s.pos && s.seed != null ? s : null;
 }
 function applySave(s) {
   WG.seed = G.seed = s.seed; resetChunks(); const anchor = pickSpawn(G.seed); WG.spawn = anchor; WG.tower = towerPos(G.seed, anchor); WG.home = homePos(G.seed, anchor); bindSpawnToHome(); resetChunks();
@@ -28,7 +29,7 @@ function applySave(s) {
   G.ammoActive = s.ammoActive || G.ammoActive || 'ammoR';
   G.fetchQ = s.fetchQ || null;
   G.maps = s.maps || []; G.stamps = s.stamps || {}; G.cards = s.cards || {}; G.gender = s.gender || G.gender || 'm';
-  if (s.music !== undefined && typeof UI !== 'undefined') { UI.musicOn = !!s.music; try { localStorage.setItem('ds_music', UI.musicOn ? '1' : '0'); } catch (e) {} if (typeof applyAudioState === 'function') applyAudioState(); }
+  if (s.music !== undefined && typeof UI !== 'undefined') { UI.musicOn = !!s.music; PGSTORE.setItem('ds_music', UI.musicOn ? '1' : '0'); if (typeof applyAudioState === 'function') applyAudioState(); }
   // old saves keep their inventory, coins and stash; do not inject the new empty start or the starter bat
   G.scene = WORLD; G.ents = []; G.player = spawnEnt({ key: 'player', x: s.pos[0], y: s.pos[1], kind: 'player', dir: 'down', attackT: 0 });
   if (s.dead || G.hp <= 0) { G.hp = 1; setTimeout0(0.5, () => { G.hp = 0; playerDie(); }); }
@@ -37,4 +38,4 @@ function applySave(s) {
   const p = G.player; for (let k = 0; k < 60 && !boxFree(p.x, p.y); k++) { p.x += (Math.random() - 0.5) * 30; p.y += (Math.random() - 0.5) * 30; }
   syncWorldEnts();
 }
-function resetProgress() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} G.killsTotal = 0; G.stats = {}; G.ach = {}; G.everStarted = false; newGame(); saveNow(true); }
+function resetProgress() { PGSTORE.removeItem(SAVE_KEY); G.killsTotal = 0; G.stats = {}; G.ach = {}; G.everStarted = false; newGame(); saveNow(true); }

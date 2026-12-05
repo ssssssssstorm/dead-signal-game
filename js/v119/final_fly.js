@@ -96,7 +96,9 @@ const FQF = (() => {
     st.pg.style.width = (Math.max(0, Math.min(1, t / T_END)) * 100).toFixed(2) + '%';
   }
   function loop() {
-    if (!el) return; const t = now();
+    if (!el) return;
+    if (G.ytPause) { const pz = performance.now(); raf = 0; ytWhenResumed(() => { if (!el) return; const d = performance.now() - pz; st.t0 += d; if (st.endAt != null) st.endAt += d; raf = requestAnimationFrame(loop); }); return; }
+    const t = now();
     if (st.endAt == null && t >= T_END) st.endAt = performance.now();
     frame(t);
     if (st.endAt != null && performance.now() - st.endAt > 520) { finish(); return; }

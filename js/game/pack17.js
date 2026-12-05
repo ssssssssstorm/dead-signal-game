@@ -318,8 +318,7 @@ function packPickDiff(d) {
 })();
 
 function packHardcoreWipe() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  try { if (PLATFORM && PLATFORM.saveCloud) PLATFORM.saveCloud({ v: 1, ts: Date.now(), wiped: 1 }); } catch (e) {}
+  PGSTORE.removeItem(SAVE_KEY); PGSTORE.flush();
   const kt = G.killsTotal, st = G.stats, ach = G.ach;
   G.everStarted = false; G.diffPicked = false;
   newGame();

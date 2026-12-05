@@ -93,7 +93,9 @@ const FQC = (() => {
     keyH = (e) => { if (!el) return; if (['Space', 'Enter', 'KeyE', 'Escape', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) tap(); } else e.stopPropagation(); };
     window.addEventListener('keydown', keyH, true);
     let last = performance.now(), startAt = last + 1500;
-    const loop = (now) => { if (!el) return; const dt = Math.min(0.25, (now - last) / 1000); last = now; st.ember(now);
+    const loop = (now) => { if (!el) return;
+      if (G.ytPause) { raf = 0; ytWhenResumed(() => { if (!el) return; last = performance.now(); raf = requestAnimationFrame(loop); }); return; }
+      const dt = Math.min(0.25, (now - last) / 1000); last = now; st.ember(now);
       if (st.phase === 'type' && now > startAt) { st.t += dt; const rate = 34; while (st.i < st.all.length && st.t > 0) { const c = st.all[st.i++]; if (c) { c.classList.add('on'); const ch = c.textContent; st.t -= /[.!?…]/.test(ch) ? 0.42 : /[,;:—–]/.test(ch) ? 0.2 : 1 / rate; } else st.t -= 1 / rate; }
         if (st.i >= st.all.length) reveal(); }
       if (st.phase === 'roll') roll(dt);

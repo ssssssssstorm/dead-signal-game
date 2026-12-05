@@ -2,9 +2,9 @@
 // ===== v1.18 HUD: boss bars never cover the compass; toasts never cover the boss bar; collapsible quest notebook =====
 // quest notebook: tap the header to fold it to one line (default folded on short landscape screens until the player chooses)
 const HUDQ = {
-  pref() { try { return localStorage.getItem('pgw_obj_fold'); } catch (e) { return null; } },
+  pref() { return PGSTORE.getItem('pgw_obj_fold'); },
   on() { const p = this.pref(); return p == null ? document.body.classList.contains('short') : p === '1'; },
-  toggle() { try { localStorage.setItem('pgw_obj_fold', this.on() ? '0' : '1'); } catch (e) {} this.update(); ev && ev('click'); },
+  toggle() { PGSTORE.setItem('pgw_obj_fold', this.on() ? '0' : '1'); this.update(); ev && ev('click'); },
   update() {
     const o = document.getElementById('obj'); if (!o) return;
     const ph = o.querySelector('.ph'); if (!ph) return;

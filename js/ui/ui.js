@@ -1,5 +1,5 @@
 'use strict';
-const GAME_VER = 'v1.18.15';
+const GAME_VER = 'v1.18.15-yt';
 // ===== DOM UI: HUD, objectives, compass, hotbar, inventory, journal, trader, bestiary, settings, menu, welcome, death screen =====
 const SVG = { food: ico('meat'), play2: ico('tv'), shield: ico('shield', 'shield'), bag: ico('bag'), book: ico('book'), skull: ico('skull'), gear: ico('gear'), sndOn: ico('sndOn'), sndOff: ico('sndOff'), pause: ico('pause'), play: ico('play'),
   heart: ico('heart'), coin: ico('coin', 'coin'), ammo: ico('ammo', 'ammo'), trash: ico('trash'), signal: ico('signal'), sword: ico('knife'), moon: ico('moon'), sun: ico('sun'), hand: ico('hand'), star: ico('star'), close: ico('close'), map: ico('map'), skill: ico('skill'), wheel: ico('wheel') };
@@ -8,7 +8,7 @@ const QICON = new Proxy({}, { get: (o, k) => ico(QICON_K[k] || 'flag') });
 const UI = {
   muted: false, musicOn: true, el: {},
   init(v) {
-    try { UI.muted = localStorage.getItem('ds_mute') === '1'; UI.musicOn = localStorage.getItem('ds_music') !== '0'; } catch (e) {}
+    UI.musicOn = PGSTORE.getItem('ds_music') !== '0'; // UI.muted mirrors the YouTube mute (set in boot / onAudioEnabledChange)
     const root = document.getElementById('ui'); KIT.init();
     root.innerHTML = `
     <div id="hud">
@@ -23,7 +23,7 @@ const UI = {
       <div id="bossbar"><div class="nm"></div><div class="bb"><i></i></div></div>
       <div id="compass" class="pe-none"><div class="dial"><i></i></div><span></span></div>
       <div id="clock"><div class="cpanel"><div class="leds"><i class="g on"></i><i class="dng"></i></div><div class="tm"><span class="moon"></span><span class="tt"><b>08:00</b><small></small></span></div></div>
-        <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" data-open="skills" title="K" id="b-skills">${SVG.skill}</button><button class="ibtn" data-open="wheel" title="" id="b-wheel">${SVG.wheel}</button><button class="ibtn" id="b-snd">${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
+        <div class="tools"><button class="ibtn" data-open="inv" title="I">${SVG.bag}</button><button class="ibtn" data-open="journal" title="J">${SVG.book}</button><button class="ibtn" data-open="bestiary" title="B">${SVG.skull}</button><button class="ibtn mapbtn" id="b-map" title="M">${SVG.map}</button><button class="ibtn" data-open="skills" title="K" id="b-skills">${SVG.skill}</button><button class="ibtn" data-open="wheel" title="" id="b-wheel">${SVG.wheel}</button><button class="ibtn" id="b-snd" hidden>${SVG.sndOn}</button><button class="ibtn" id="b-menu" title="Esc">${SVG.pause}</button></div>
         <div class="adbtns"><button class="btn sm adbtn" id="b-ad">${SVG.play2}<span></span></button><button class="btn sm adbtn" id="b-home">${SVG.play2}<span></span></button></div><div class="build" id="build">${GAME_VER}</div></div>
       <div id="bottom"><div id="stats"><div class="hp">${SVG.heart}<div class="bar"><i></i></div><span class="num"></span></div><div class="hp stam" id="s-stam" title="">${ico('bolt')}<div class="bar"><i></i></div></div><div class="hp food">${SVG.food}<div class="bar"><i></i></div></div><div class="stat lvl" id="s-lvl" title="K">${SVG.star}<b></b><i><em></em></i></div><div class="stat">${SVG.coin}<b id="s-coins"></b></div><div class="stat ammo" id="s-ammowrap" title=""><em id="s-akind"></em>${SVG.ammo}<b id="s-ammo"></b></div><div class="stat" id="s-arm" style="display:none">${SVG.shield}<b></b></div></div><div id="slots"></div></div>
       <div id="touch"><div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div><div id="tbtns"><button class="tb" id="btn-act" aria-label="E" title="E"><span class="ekey">E</span></button><button class="tb" id="btn-atk">${SVG.sword}</button></div></div>
@@ -50,7 +50,7 @@ const UI = {
     <div class="modal" id="m-pause"><div class="panel" id="pausep"><div class="ph"><span data-t="paused"></span><span class="x" data-close>${SVG.close}</span></div><div class="pbody"><button class="btn pri" id="p-resume" data-t="resume"></button><button class="btn" id="p-settings" data-t="settings"></button><button class="btn" id="p-menu" data-t="menu"></button><div class="build">${GAME_VER}</div></div></div></div>
     <div class="modal" id="m-welcome"><div class="panel" id="welcome"><div class="nails"><i></i><i></i></div><div class="wb"><h2 data-t="welcomeTitle"></h2><p data-t="welcome"></p><button class="btn pri" id="w-go" data-t="go"></button></div><div class="nails" style="padding:0 .7em .55em"><i></i><i></i></div></div></div>
     <div id="death"><div class="dbox"><div class="lost" data-t="sigLost"></div><h1 data-t="died"></h1><p data-t="diedSub"></p><div class="dstat"></div><button class="btn pri" id="d-revive">${SVG.play2}<span data-t="revive"></span></button><button class="btn" id="d-revive-coin"><span data-t="reviveCoin"></span><small></small></button><button class="btn" id="d-restart"><span data-t="restart"></span><small data-t="restartSub"></small></button></div></div>
-    <div id="menu"><div class="gear"><button class="ibtn langtg" id="mn-lang">EN</button><button class="ibtn" id="mn-snd">${SVG.sndOn}</button><button class="ibtn" id="mn-gear">${SVG.gear}</button></div>
+    <div id="menu"><div class="gear"><button class="ibtn langtg" id="mn-lang" hidden>EN</button><button class="ibtn" id="mn-snd" hidden>${SVG.sndOn}</button><button class="ibtn" id="mn-gear">${SVG.gear}</button></div>
       <div class="center"><div class="logo"><span class="l1">PG</span><i class="lbar"></i><span class="l2">WORLD</span></div>
         <div class="tune pe-none"><canvas class="scope" width="320" height="64"></canvas><div class="freq"><i></i></div><div class="fl"><span class="fs" data-t="scanning"></span><b class="fq">104.7 MHz</b></div></div>
         <div class="tagline" data-t="tagline"></div><div class="mb"><button class="btn pri" id="mn-start"></button><button class="btn" id="mn-wheel">${SVG.wheel}<span data-t="whTitle"></span></button><button class="btn" id="mn-best" data-t="bestiary"></button></div><div class="mstat"></div></div>
@@ -158,9 +158,9 @@ const UI = {
     setTimeout(() => el.remove(), 620);
   },
   applyLang() { UI.root.querySelectorAll('[data-t]').forEach(e => e.textContent = T(e.dataset.t)); document.title = T('title'); { const b1 = UI.$('#mn-stats'), b2 = UI.$('#mn-ach'); if (b1) b1.textContent = T('statsTitle'); if (b2) b2.textContent = T('achTab'); } document.documentElement.lang = LANG; UI.$('#mn-lang').textContent = LANG === 'ru' ? 'EN' : 'RU'; UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start'); UI._loc = null; UI.refresh(); if (G.uiOpen && G.uiOpen !== 'menu') UI.renderPanel(G.uiOpen); },
-  setLang(l) { LANG = l; try { localStorage.setItem('ds_lang', l); } catch (e) {} ev('click'); UI.applyLang(); },
-  setMute(m) { UI.muted = m; try { localStorage.setItem('ds_mute', m ? '1' : '0'); } catch (e) {} applyAudioState(); const ic = m ? SVG.sndOff : SVG.sndOn; UI.$('#b-snd').innerHTML = ic; UI.$('#mn-snd').innerHTML = ic; if (G.uiOpen === 'settings') UI.renderSettings(); },
-  setMusic(m) { UI.musicOn = !!m; try { localStorage.setItem('ds_music', UI.musicOn ? '1' : '0'); } catch (e) {} applyAudioState(); if (typeof saveSoon === 'function') saveSoon(); if (G.uiOpen === 'settings') UI.renderSettings(); },
+  setLang(l) { LANG = l; ev('click'); UI.applyLang(); }, // not stored: the language always comes from ytgame.system.getLanguage()
+  setMute(m) { UI.muted = !!m; applyAudioState(); const ic = m ? SVG.sndOff : SVG.sndOn; UI.$('#b-snd').innerHTML = ic; UI.$('#mn-snd').innerHTML = ic; if (G.uiOpen === 'settings') UI.renderSettings(); },
+  setMusic(m) { UI.musicOn = !!m; PGSTORE.setItem('ds_music', UI.musicOn ? '1' : '0'); applyAudioState(); if (typeof saveSoon === 'function') saveSoon(); if (G.uiOpen === 'settings') UI.renderSettings(); },
   openMenu() { G.uiOpen = 'menu'; G.started = false; UI.$('#menu').classList.add('open'); document.body.classList.add('hud-off'); UI.$('#mn-start').textContent = G.everStarted ? T('cont') : T('start');
     UI.$('#menu .mstat').innerHTML = G.killsTotal ? `${SVG.skull}<span>${T('kills')}: <b>${G.killsTotal}</b></span>` : ''; PLATFORM.gameplayStop(); },
   startGame() { unlockAudio(); ev('click'); UI.$('#menu').classList.remove('open'); document.body.classList.remove('hud-off'); G.uiOpen = null; G.camOverride = null; G.camSnap = 1; const first = !G.everStarted; G.everStarted = true; G.started = true; PLATFORM.gameplayStart(); if (first) setTimeout0(0.3, () => { if (G.uiOpen === 'gender') return; UI.welcome(); }); saveSoon(); },
@@ -230,7 +230,7 @@ const UI = {
   dialog(name, text, opts, key) { const d = UI.$('#dialog'); d.classList.add('open'); G.dialog = { opts }; UI.syncChrome(); d.querySelector('.dn').innerHTML = glyphs(name); d.querySelector('.db').innerHTML = ''; UI.dlgPortrait = key; UI.typeText(d.querySelector('.dt'), text);
     opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'btn sm' + (i === 0 ? ' pri' : ''); b.textContent = o.t; b.onclick = () => { ev('click'); UI.closeDialog(); o.f(); }; d.querySelector('.db').appendChild(b); }); },
   typeText(el, text) { clearInterval(UI._tt); const plain = text.replace(EMO_RE, '').replace(/^ +/gm, ''); let i = 0; el.textContent = ''; const fin = () => { clearInterval(UI._tt); el.innerHTML = glyphs(text); };
-    if (RECORD) { fin(); return; } UI._tt = setInterval(() => { i += 2; el.textContent = plain.slice(0, i); if (i % 6 === 0) ev('blip'); if (i >= plain.length) fin(); }, 18); },
+    if (RECORD) { fin(); return; } UI._tt = setInterval(() => { if (G.ytPause) return; i += 2; el.textContent = plain.slice(0, i); if (i % 6 === 0) ev('blip'); if (i >= plain.length) fin(); }, 18); },
   closeDialog() { if (!UI.$) return; UI.$('#dialog').classList.remove('open'); G.dialog = null; UI.dlgPortrait = null; UI.syncChrome(); },
   portraitKey(k) { if ((k === 'player' || k === 'playerF') && typeof playerGender === 'function') { const f = playerGender() === 'f' && typeof CHARS !== 'undefined' && CHARS.playerF; return f ? 'playerF' : 'player'; } return k; },
   drawPortrait() { const cv = UI.$('#dialog canvas'), x = cv.getContext('2d'); if (!cv || !x) return; x.clearRect(0, 0, cv.width, cv.height); const pk = UI.portraitKey(UI.dlgPortrait); const fr = charFrame(pk, 'down', 'idle', G.t * 2.5); if (!fr || !fr.c) return; x.imageSmoothingEnabled = SMOOTH; x.imageSmoothingQuality = 'high'; const typ = CHARS[pk].type; const tall = typ !== 'h' && (fr.ay > fr.h * 0.55 || (CHARS[pk].top || 0) > 50); if (tall) { const s = Math.min((cv.height - 4) / Math.max(24, fr.ay), (cv.width - 6) / fr.w); x.drawImage(fr.c, 0, 0, fr.w, fr.h, Math.round(cv.width / 2 - fr.ax * s), cv.height - 2 - fr.ay * s, fr.w * s, fr.h * s); return; } const s = typ === 'h' ? 4 : 2, rows = typ === 'h' ? 22 : 40; x.drawImage(fr.c, 0, 0, fr.c.width, rows * fr.c.height / fr.h, Math.round(48 - fr.ax * s), cv.height - 2 - rows * s, fr.w * s, rows * s); },
@@ -317,10 +317,8 @@ const UI = {
   // ---------- settings ----------
   renderSettings() { const b = UI.$('#settings .pbody');
     const mm = G.minimap !== false;
-    b.innerHTML = `<div class="srow"><span>${T('sound')}</span><div class="seg"><button class="btn sm ${!UI.muted ? 'on' : ''}" data-snd="1">${T('on')}</button><button class="btn sm ${UI.muted ? 'on' : ''}" data-snd="0">${T('off')}</button></div></div>
-    <div class="srow"><span>${T('music')}</span><div class="seg"><button class="btn sm ${UI.musicOn !== false ? 'on' : ''}" data-mus="1">${T('on')}</button><button class="btn sm ${UI.musicOn === false ? 'on' : ''}" data-mus="0">${T('off')}</button></div></div>
+    b.innerHTML = `<div class="srow"><span>${T('music')}</span><div class="seg"><button class="btn sm ${UI.musicOn !== false ? 'on' : ''}" data-mus="1">${T('on')}</button><button class="btn sm ${UI.musicOn === false ? 'on' : ''}" data-mus="0">${T('off')}</button></div></div>
     <div class="srow"><span>${T('minimap')}</span><div class="seg"><button class="btn sm ${mm ? 'on' : ''}" data-mm="1">${T('on')}</button><button class="btn sm ${!mm ? 'on' : ''}" data-mm="0">${T('off')}</button></div></div>
-    <div class="srow"><span>${T('lang')}</span><div class="seg"><button class="btn sm ${LANG === 'ru' ? 'on' : ''}" data-lg="ru">RU</button><button class="btn sm ${LANG === 'en' ? 'on' : ''}" data-lg="en">EN</button></div></div>
     <div class="srow" style="border:none"><span></span><button class="btn sm danger" id="st-reset">${T('reset')}</button></div><div id="st-confirm"></div>`;
     b.querySelectorAll('[data-snd]').forEach(e => e.onclick = () => { UI.setMute(e.dataset.snd === '0'); UI.renderSettings(); });
     b.querySelectorAll('[data-mus]').forEach(e => e.onclick = () => { UI.setMusic(e.dataset.mus === '1'); UI.renderSettings(); });

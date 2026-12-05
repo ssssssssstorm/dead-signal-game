@@ -159,6 +159,7 @@ const WHEEL = {
   ensureTimer() {
     if (WHEEL._cdIv) return;
     WHEEL._cdIv = setInterval(() => {
+      if (G.ytPause) return;
       if (G.uiOpen === 'wheel') WHEEL.tickHud();
       else { clearInterval(WHEEL._cdIv); WHEEL._cdIv = 0; }
     }, 250);
@@ -335,7 +336,7 @@ const WHEEL = {
     if (WHEEL.spin) return;
     if (viaAd) {
       if (!wheelAdReady()) { ev('deny'); return; }
-      const ok = await PLATFORM.showRewarded();
+      const ok = await adRun(() => PLATFORM.showRewarded('pgw-wheel-extra-spin'));
       if (!ok) { UI.toast(T('adFail'), 'red'); return; }
       if (!wheelAdReady()) { ev('deny'); return; }
     } else if (!wheelFreeReady()) { ev('deny'); UI.toast(T('whNone'), ''); return; }

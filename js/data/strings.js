@@ -1,5 +1,5 @@
 'use strict';
-// ===== RU/EN strings. Language: Yandex SDK environment (ysdk.environment.i18n.lang) > saved choice > browser language. =====
+// ===== RU/EN strings. Language: ytgame.system.getLanguage() (ru/be/kk/uk/uz -> RU, anything else -> EN), set in boot. =====
 const STR = {
   ru: {
     title: 'PG WORLD', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',
@@ -50,10 +50,7 @@ const LINES = {
         trader: ['Come in, don\'t be shy. Ammo, fishing rods, armor — I\'ve got it all. I take junk too, but cheap.', 'Got coins? Then let\'s talk.', 'Fair and square: you bring loot, I pay coins.'] },
 };
 LINES.ru.civ = LINES.ru.civ_m; LINES.en.civ = LINES.en.civ_m;
-let LANG = 'ru';
-const LANG_FORCED = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1];
-try { const l = localStorage.getItem('ds_lang'); if (l === 'en' || l === 'ru') LANG = l; } catch (e) {} // no saved choice and no portal language → Russian
-if (LANG_FORCED) LANG = LANG_FORCED;
+let LANG = 'en'; // replaced in boot by the YouTube language; English is the fallback
 const T = (k) => (STR[LANG][k] !== undefined ? STR[LANG][k] : k);
 const NM = (o) => LANG === 'ru' ? o.ru : o.en;
 const NMAcc = (o) => LANG === 'ru' ? (o.rau || o.ru) : o.en;

@@ -1,26 +1,27 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>PG WORLD</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0d0b0a">
 <link rel="icon" href="data:,">
+<!-- YouTube Playables SDK: must load before any game code -->
+<script src="https://www.youtube.com/game_api/v1"></script>
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/minigames.css">
 <link rel="stylesheet" href="css/v118.css">
 <script>document.write('<link rel="stylesheet" href="css/' + (/[?&]style=pixel\b/.test(location.search) ? 'ui_pixel' : 'ui_smooth') + '.css">')</script>
 <link rel="stylesheet" href="css/mg_color.css">
-<!-- Yandex Games SDK v2: exists only on Yandex hosting; elsewhere this 404s and the game uses the local stub (js/platform/platform.js) -->
-<script src="/sdk.js" onerror="window.__noSdk=1"></script>
 </head>
 <body>
 <canvas id="screen"></canvas>
-<div id="loading"><div class="ld-logo">PG WORLD</div><div class="ld-bar"><i></i></div><div class="ld-ver">v1.18.15</div></div>
+<div id="loading"><div class="ld-logo">PG WORLD</div><div class="ld-bar"><i></i></div><div class="ld-ver">v1.18.15-yt</div></div>
 <div id="ui"></div>
 <div id="fade"></div>
 <!-- engine -->
 <script src="js/engine/util.js"></script>
+<script src="js/platform/platform.js"></script>
 <!-- data -->
 <script src="js/data/items.js"></script>
 <script src="js/data/items3.js"></script>
@@ -47,7 +48,6 @@
 <script src="js/art/art_mobs_polish.js"></script>
 <script src="js/render/pixel.js"></script>
 <!-- platform SDK layer -->
-<script src="js/platform/platform.js"></script>
 <!-- game state + world -->
 <script src="js/game/state.js"></script>
 <script src="js/world/gen.js"></script>

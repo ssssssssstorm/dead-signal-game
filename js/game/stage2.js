@@ -930,6 +930,7 @@ UI.openGender = function () {
   UI.applyLang && UI.applyLang();
   const draw = () => {
     if (G.uiOpen !== 'gender') return;
+    if (G.ytPause) { ytWhenResumed(draw); return; }
     m.querySelectorAll('.gopt').forEach(btn => {
       const g = btn.dataset.g, key = g === 'f' ? 'playerF' : 'player';
       const cv = btn.querySelector('canvas'), x = cv.getContext('2d');

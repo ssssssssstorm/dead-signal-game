@@ -100,13 +100,13 @@ function mapApplyVis() {
 }
 function setMinimap(on) {
   G.minimap = !!on;
-  try { localStorage.setItem('ds_minimap', on ? '1' : '0'); } catch (e) {}
+  PGSTORE.setItem('ds_minimap', on ? '1' : '0');
   mapApplyVis(); saveSoon();
   if (G.uiOpen === 'settings') UI.renderSettings();
 }
 function setMapCollapsed(on) {
   G.mapCollapsed = !!on;
-  try { localStorage.setItem('ds_mapcol', on ? '1' : '0'); } catch (e) {}
+  PGSTORE.setItem('ds_mapcol', on ? '1' : '0');
   mapApplyVis(); if (typeof UI !== 'undefined' && UI.measureHud) UI.measureHud(); saveSoon();
 }
 
@@ -510,8 +510,8 @@ function mapDrawCaveMini(ctx, w, h) {
 }
 
 MAP.init = function () {
-  try { if (G.minimap === undefined) G.minimap = localStorage.getItem('ds_minimap') !== '0'; } catch (e) { G.minimap = true; }
-  try { if (G.mapCollapsed === undefined) G.mapCollapsed = localStorage.getItem('ds_mapcol') === '1'; } catch (e) { G.mapCollapsed = false; }
+  if (G.minimap === undefined) G.minimap = PGSTORE.getItem('ds_minimap') !== '0';
+  if (G.mapCollapsed === undefined) G.mapCollapsed = PGSTORE.getItem('ds_mapcol') === '1';
   const hide = document.getElementById('b-map-hide');
   const icon = document.getElementById('b-map-icon');
   const cv = document.getElementById('mini-cv');

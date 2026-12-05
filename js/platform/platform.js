@@ -1,86 +1,90 @@
 'use strict';
-// ===== Platform layer: one small interface the game talks to; one adapter per portal SDK. =====
-// The game only ever calls PLATFORM.* (never a portal SDK directly). To add another portal (VK Play, CrazyGames, GameDistribution, Poki...)
-// write an adapter with the same methods and register it in PLATFORM_ADAPTERS below. See docs/SDK.md.
+// ===== Platform layer: one small interface the game talks to. This build targets YouTube Playables (ytgame SDK). =====
+// The game only ever calls PLATFORM.* / PGSTORE.* (never the SDK directly).
 //
 // Interface (all async methods resolve, never reject):
-//   init()                    -> Promise<void>      load / initialise the SDK (called once at boot)
-//   ready()                                         game finished loading (Yandex LoadingAPI.ready)
-//   gameplayStart() / gameplayStop()                player is actively playing / in a menu or paused
-//   showInterstitial()        -> Promise<void>      fullscreen ad between sessions (death -> restart)
-//   showRewarded()            -> Promise<boolean>   rewarded video; true only if the reward must be granted
-//   loadCloud()               -> Promise<object|null>
-//   saveCloud(data)           -> Promise<void>
-//   submitScore(board, value)                       leaderboard
-//   lang()                    -> 'ru' | 'en' | null portal language if known
-//   onPause(fn) / onResume(fn)                      portal asks to pause (ad shown, tab hidden...)
-const PLATFORM_ADAPTERS = {};
-
-// ---------- local stub: used outside any portal (direct link, Render, localhost). Ads are simulated. ----------
-PLATFORM_ADAPTERS.local = {
-  name: 'local', pauseFns: [], resumeFns: [],
-  async init() {},
-  ready() {}, gameplayStart() {}, gameplayStop() {},
-  _fakeAd(rewarded) { return new Promise((res) => { this.pauseFns.forEach(f => f()); const d = document.createElement('div'); d.className = 'fake-ad';
-    let left = rewarded ? 3 : 2; d.innerHTML = `<div><b>${rewarded ? 'Rewarded ad' : 'Advertisement'}</b><small>stub · outside Yandex Games</small><span>${left}</span></div>`; document.body.appendChild(d);
-    const iv = setInterval(() => { left--; d.querySelector('span').textContent = left; if (left <= 0) { clearInterval(iv); d.remove(); this.resumeFns.forEach(f => f()); res(true); } }, 1000); }); },
-  async showInterstitial() { await this._fakeAd(false); },
-  async showRewarded() { return await this._fakeAd(true); },
-  async loadCloud() { return null; },
-  async saveCloud() {},
-  submitScore(board, v) { try { const k = 'ds_lb_' + board; if (v > (+localStorage.getItem(k) || 0)) localStorage.setItem(k, v); } catch (e) {} },
-  lang() { const q = (/[?&]lang=(ru|en)\b/.exec(location.search) || [])[1]; return q || null; }, // no portal language → stays Russian
-  onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
+//   init()                      -> Promise<void>     SDK hooks, loadData (cloud save), getLanguage, audio state
+//   firstFrame()                                     loading screen is on screen (ytgame.game.firstFrameReady)
+//   ready()                                          main menu is interactive (ytgame.game.gameReady)
+//   gameplayStart() / gameplayStop()                 kept for the game code; no-ops here
+//   showInterstitial()          -> Promise<void>     ytgame.ads.requestInterstitialAd, errors swallowed
+//   showRewarded(rewardId)      -> Promise<boolean>  ytgame.ads.requestRewardedAd; true only if the reward was earned
+//   flush()                                          write PGSTORE to ytgame.game.saveData now
+//   submitScore(board, value)                        no-op (no leaderboard on this platform)
+//   lang()                      -> 'ru' | 'en'       from ytgame.system.getLanguage(), never stored
+//   audioOn()                   -> boolean           ytgame.system.isAudioEnabled()
+//   onPause(fn) / onResume(fn) / onAudio(fn)         ytgame.system.onPause / onResume / onAudioEnabledChange
+//
+// Persistence: PGSTORE is an in-memory key/value store (same getItem/setItem/removeItem shape the game used before).
+// Its whole content is serialized into ONE string and written with ytgame.game.saveData - the only persistence used.
+// Nothing is written before loadData has finished; the string is checked to be well-formed and < 3 MiB.
+const PGSTORE_VER = 'pgw-yt-1', PGSTORE_MAX = 3 * 1024 * 1024 - 1024;
+const PGSTORE = {
+  kv: {}, loaded: false, dirty: false, timer: 0, lastT: 0, lastSize: 0,
+  getItem(k) { return Object.prototype.hasOwnProperty.call(this.kv, k) ? this.kv[k] : null; },
+  setItem(k, v) { v = String(v); if (this.kv[k] === v) return; this.kv[k] = v; this.touch(); },
+  removeItem(k) { if (!Object.prototype.hasOwnProperty.call(this.kv, k)) return; delete this.kv[k]; this.touch(); },
+  touch() { this.dirty = true; this.schedule(); },
+  // writes are coalesced: at most one saveData every ~5 s unless flushed explicitly (milestones, pause)
+  schedule() { if (this.timer || !this.loaded) return; const wait = Math.max(500, 5000 - (Date.now() - this.lastT)); this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, wait); },
+  serialize() { return JSON.stringify({ v: PGSTORE_VER, kv: this.kv }); },
+  // parse whatever loadData returned; anything unknown / broken / empty -> fresh store
+  parse(str) {
+    if (!str || typeof str !== 'string') return {};
+    try { const o = JSON.parse(str); if (o && o.v === PGSTORE_VER && o.kv && typeof o.kv === 'object') { const r = {}; for (const k in o.kv) if (typeof o.kv[k] === 'string') r[k] = o.kv[k]; return r; } } catch (e) {}
+    platformWarn('save data unreadable, starting fresh'); return {};
+  },
+  byteSize(str) { try { return new TextEncoder().encode(str).length; } catch (e) { return str.length * 3; } },
+  flush() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = 0; }
+    if (!this.loaded || !this.dirty) return;
+    let str = this.serialize();
+    if (typeof str.isWellFormed === 'function' && !str.isWellFormed()) str = str.toWellFormed();
+    const size = this.byteSize(str); this.lastSize = size;
+    if (size > PGSTORE_MAX) { platformWarn('save too large: ' + size + ' bytes, not written'); return; }
+    this.dirty = false; this.lastT = Date.now();
+    try { const p = window.ytgame && ytgame.game && ytgame.game.saveData(str); if (p && p.catch) p.catch((e) => { this.dirty = true; platformWarn('saveData failed ' + (e && e.message || e)); }); }
+    catch (e) { this.dirty = true; platformWarn('saveData threw ' + (e && e.message || e)); }
+  },
 };
+// preferences that modules read at script-load time re-read here, right after loadData (called from boot)
+const PREFS_LOAD = []; function prefsAfterLoad() { PREFS_LOAD.forEach(f => { try { f(); } catch (e) { console.warn(e); } }); }
+function platformWarn(msg) { try { if (window.ytgame && ytgame.health) ytgame.health.logWarning(String(msg)); } catch (e) {} }
+function platformLangMap(l) { l = String(l || '').toLowerCase().split(/[-_]/)[0]; return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; }
 
-// ---------- Yandex Games SDK v2 ----------
-PLATFORM_ADAPTERS.yandex = {
-  name: 'yandex', ysdk: null, player: null, pauseFns: [], resumeFns: [], adOpen: false,
+const PLATFORM = {
+  name: 'youtube', sdk: false, pauseFns: [], resumeFns: [], audioFns: [], _lang: 'en', _audio: true, paused: false,
   async init() {
-    this.ysdk = await YaGames.init();
-    const y = this.ysdk;
-    // Item 2.14: read environment.i18n.lang immediately after init, before LoadingAPI.ready / getPlayer.
-    try { const i18n = y.environment.i18n; this._sdkLang = i18n && i18n.lang; } catch (e) { this._sdkLang = null; }
-    try { y.on('game_api_pause', () => this.pauseFns.forEach(f => f())); y.on('game_api_resume', () => this.resumeFns.forEach(f => f())); } catch (e) {}
-    try { this.player = await y.getPlayer({ scopes: false }); } catch (e) { this.player = null; }
+    const yt = window.ytgame; this.sdk = !!(yt && yt.game && yt.system);
+    if (!this.sdk) { PGSTORE.loaded = true; return; } // SDK missing: plays fine, nothing persists, ads report "unavailable"
+    try { yt.system.onPause(() => { this.paused = true; PGSTORE.flush(); this.pauseFns.forEach(f => { try { f(); } catch (e) {} }); }); } catch (e) {}
+    try { yt.system.onResume(() => { this.paused = false; this.resumeFns.forEach(f => { try { f(); } catch (e) {} }); }); } catch (e) {}
+    try { this._audio = !!yt.system.isAudioEnabled(); } catch (e) { this._audio = true; }
+    try { yt.system.onAudioEnabledChange((on) => { this._audio = !!on; this.audioFns.forEach(f => { try { f(this._audio); } catch (e) {} }); }); } catch (e) {}
+    const lang = (async () => { try { this._lang = platformLangMap(await yt.system.getLanguage()); } catch (e) { this._lang = 'en'; } })();
+    // a loadData that answers only after the boot timeout is ignored and saving stays off for this session, so a late
+    // answer can never be overwritten by the fresh game that started without it
+    const data = (async () => { let s = ''; try { s = await yt.game.loadData(); } catch (e) { platformWarn('loadData failed ' + (e && e.message || e)); }
+      if (this.timedOut) return; PGSTORE.kv = PGSTORE.parse(s); PGSTORE.loaded = true; })();
+    await Promise.all([lang, data]);
   },
-  ready() { try { this.ysdk.features.LoadingAPI && this.ysdk.features.LoadingAPI.ready(); } catch (e) {} },
-  gameplayStart() { try { this.ysdk.features.GameplayAPI && this.ysdk.features.GameplayAPI.start(); } catch (e) {} },
-  gameplayStop() { try { this.ysdk.features.GameplayAPI && this.ysdk.features.GameplayAPI.stop(); } catch (e) {} },
-  _gameplay(on) {
-    try {
-      const api = this.ysdk && this.ysdk.features && this.ysdk.features.GameplayAPI; if (!api) return;
-      if (on) { if (typeof G !== 'undefined' && G.started && !G.dead && !document.body.classList.contains('hud-off')) api.start(); }
-      else api.stop();
-    } catch (e) {}
+  firstFrame() { try { if (window.ytgame) ytgame.game.firstFrameReady(); } catch (e) {} },
+  ready() { try { if (window.ytgame) ytgame.game.gameReady(); } catch (e) {} },
+  gameplayStart() {}, gameplayStop() {},
+  async showInterstitial() {
+    try { if (window.ytgame && ytgame.ads && ytgame.ads.requestInterstitialAd) await ytgame.ads.requestInterstitialAd(); } catch (e) {}
   },
-  showInterstitial() { return new Promise((res) => { let done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } this._gameplay(true); res(); };
-    try { this._gameplay(false); this.ysdk.adv.showFullscreenAdv({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onClose: fin, onError: fin, onOffline: fin } }); } catch (e) { fin(); } }); },
-  showRewarded() { return new Promise((res) => { let rewarded = false, done = false; const fin = () => { if (done) return; done = true; if (this.adOpen) { this.adOpen = false; this.resumeFns.forEach(f => f()); } this._gameplay(true); res(rewarded); };
-    try { this._gameplay(false); this.ysdk.adv.showRewardedVideo({ callbacks: { onOpen: () => { this.adOpen = true; this.pauseFns.forEach(f => f()); }, onRewarded: () => { rewarded = true; }, onClose: fin, onError: fin } }); } catch (e) { fin(); } }); },
-  async loadCloud() { try { if (!this.player) return null; const d = await this.player.getData(['save']); return d && d.save ? d.save : null; } catch (e) { return null; } },
-  async saveCloud(data) { try { if (this.player) await this.player.setData({ save: data }, false); } catch (e) {} },
-  submitScore(board, v) { try { const y = this.ysdk; Promise.resolve(y.isAvailableMethod('leaderboards.setScore')).then(ok => { if (ok) y.leaderboards.setScore(board, v); }).catch(() => {}); } catch (e) {} },
-  lang() { try { const i18n = this.ysdk.environment.i18n; const l = (i18n && i18n.lang) || this._sdkLang;
-    if (!l) return null;
-    return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } catch (e) {
-    const l = this._sdkLang; if (!l) return null;
-    return l === 'ru' || l === 'be' || l === 'kk' || l === 'uk' || l === 'uz' ? 'ru' : 'en'; } },
-  onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); },
+  async showRewarded(rewardId) {
+    try { if (!(window.ytgame && ytgame.ads && ytgame.ads.requestRewardedAd)) return false; return (await ytgame.ads.requestRewardedAd(String(rewardId || 'pgw-reward'))) === true; }
+    catch (e) { return false; }
+  },
+  flush() { PGSTORE.flush(); },
+  submitScore() {},
+  lang() { return this._lang; },
+  audioOn() { return this._audio; },
+  onPause(fn) { this.pauseFns.push(fn); }, onResume(fn) { this.resumeFns.push(fn); }, onAudio(fn) { this.audioFns.push(fn); },
 };
-
-// pick the adapter: Yandex when its SDK script loaded (index.html includes /sdk.js, which only exists on Yandex hosting), else the stub
-let PLATFORM = PLATFORM_ADAPTERS.local;
 async function platformInit() {
-  const want = (/[?&]platform=(\w+)/.exec(location.search) || [])[1];
-  const cand = want && PLATFORM_ADAPTERS[want] ? PLATFORM_ADAPTERS[want] : (typeof YaGames !== 'undefined' ? PLATFORM_ADAPTERS.yandex : PLATFORM_ADAPTERS.local);
-  const hasYa = typeof YaGames !== 'undefined';
-  try { await Promise.race([cand.init(), new Promise((_, rej) => setTimeout(() => rej(new Error('sdk timeout')), hasYa ? 15000 : 6000))]); PLATFORM = cand; }
-  catch (e) {
-    if (hasYa && cand === PLATFORM_ADAPTERS.yandex) {
-      console.warn('platform init retry', e);
-      try { await cand.init(); PLATFORM = cand; } catch (e2) { console.warn('platform init failed, using local stub', e2); PLATFORM = PLATFORM_ADAPTERS.local; }
-    } else { console.warn('platform init failed, using local stub', e); PLATFORM = PLATFORM_ADAPTERS.local; }
-  }
-  console.log('platform:', PLATFORM.name);
+  try { await Promise.race([PLATFORM.init(), new Promise((_, rej) => setTimeout(() => rej(new Error('sdk timeout')), 15000))]); }
+  catch (e) { PLATFORM.timedOut = true; platformWarn('platform init: ' + (e && e.message || e) + ' - saving disabled this session'); }
 }
