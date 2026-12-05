@@ -35,8 +35,8 @@ const MGP = {
     el.querySelector('#mg-tut-p').textContent = T(this.TUT[k][1]);
     el.querySelector('#mg-tut').classList.remove('hidden'); this.tutT = 0;
   },
-  showBanner() { MG.el.querySelector('#mg-banner').classList.remove('hidden'); ev && ev('deny'); },
-  hideBanner() { MG.el && MG.el.querySelector('#mg-banner').classList.add('hidden'); },
+  showBanner() { const b = MG.el && MG.el.querySelector('#mg-banner'); if (b) b.classList.remove('hidden'); ev && ev('deny'); },
+  hideBanner() { const b = MG.el && MG.el.querySelector('#mg-banner'); if (b) b.classList.add('hidden'); },   // the banner is only created with the first puzzle: closing the picker before that threw and left the «Нет» button dead
   note(txt) { const n = MG.el && MG.el.querySelector('#mg-note'); if (!n) return; if (!txt) { n.classList.add('hidden'); return; } n.textContent = txt; n.classList.remove('hidden'); },
   // after every move: dead end → banner; still moves but no way to finish → a soft warning
   check() {

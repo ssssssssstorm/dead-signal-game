@@ -100,16 +100,16 @@
   };
 
   // ---------------------------------------------------------------- 2. difficulty: Normal / Hard
-  // hard: every monster spot of a chunk gets a second monster (70 %), night roamers come twice as often; prices, HP, bosses unchanged
+  // hard: every monster spot of a chunk gets a second monster (x2, was 70 %), night roamers come twice as often; prices, HP, bosses unchanged
   const isHard = () => G.diff === 'hard';
   window.isHard119 = isHard;
   const _ts = threatSpawn;
   threatSpawn = function (e, d) {
     const r = _ts(e, d);
     try {
-      if (isHard() && d && e && e.kind === 'enemy' && !d.extra && !d.h119 && !e.wave && !e.guardUfo && !d.guardUfo && !d.guard && !(e.def && (e.def.boss || e.def.alien)) && G.scene === WORLD) {
+      if (isHard() && d && e && e.kind === 'enemy' && !d.extra && !d.h119 && !e.wave && !e.guardUfo && !d.guardUfo && !d.guard && !(e.def && e.def.boss) && G.scene === WORLD) {
         const id = d.id + 'h';
-        if (hash2(e.hx | 0, e.hy | 0, 977) < 0.7 && !deadRecent(id) && !G.ents.some(o => o.id === id)) {
+        if (!deadRecent(id) && !G.ents.some(o => o.id === id) && G.ents.reduce((n, o) => n + (o.kind === 'enemy' && !o.dead ? 1 : 0), 0) < ((typeof MOBILE !== 'undefined' && MOBILE) ? 26 : 40)) {   // Hard: every monster spot gets a second monster (x2), with a cap on live enemies for phones
           for (const [ox, oy] of [[26, 10], [-24, 12], [8, -22], [-10, 24]]) {
             const x = e.hx + ox, y = e.hy + oy; if (solidAt(x, y)) continue;
             const e2 = spawnEnt(Object.assign({}, d, { x, y, id, h119: 1, extra: 1 })); if (d.cid) e2.cid = d.cid; break;

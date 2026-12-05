@@ -39,7 +39,7 @@ Object.assign(STR.en, {
 Object.assign(STR.ru, {
   workbench: 'Верстак', craftT: 'Крафт', upgT: 'Улучшения дома', stashT: 'Сундук', achTab: 'Достижения', craftB: 'Сделать', build: 'Построить', takeB: 'Взять', putB: 'В сундук',
   craftHint: 'Материалы берутся из рюкзака и из сундука.', needBench: 'Нужен «Верстак II»', noMats: 'Не хватает материалов', stashFull: 'Сундук полон',
-  sleepDay: 'Спать можно вечером и ночью (после 19:00)', slept: 'Ты выспался, сохранено', sleepA: 'Спать', craftA: 'Верстак', stashA: 'Сундук', homeName: 'Твоя хижина',
+  sleepDay: 'Спать можно вечером и ночью (с 18:30 до утра)', slept: 'Ты выспался, сохранено', sleepA: 'Спать', craftA: 'Верстак', stashA: 'Сундук', homeName: 'Твоя хижина',
   trapOut: 'Капкан ставится только снаружи', trapMax: 'Не больше 6 капканов', trapNo: 'Здесь не поставить', achT: 'Достижение',
   up_garden: 'Огород у хижины', up_garden_d: 'Грядка с томатами: поливай и собирай урожай каждый день.',
   up_stash: 'Большой сундук', up_stash_d: 'Сундук на 24 ячейки вместо 12.',
@@ -55,7 +55,7 @@ Object.assign(STR.ru, {
 Object.assign(STR.en, {
   workbench: 'Workbench', craftT: 'Crafting', upgT: 'Home upgrades', stashT: 'Stash', achTab: 'Achievements', craftB: 'Craft', build: 'Build', takeB: 'Take', putB: 'Store',
   craftHint: 'Materials are taken from the backpack and from the stash.', needBench: 'Needs "Workbench II"', noMats: 'Not enough materials', stashFull: 'Stash is full',
-  sleepDay: 'You can sleep in the evening and at night (after 19:00)', slept: 'Well rested, game saved', sleepA: 'Sleep', craftA: 'Workbench', stashA: 'Stash', homeName: 'Your cabin',
+  sleepDay: 'You can sleep in the evening and at night (from 18:30 until morning)', slept: 'Well rested, game saved', sleepA: 'Sleep', craftA: 'Workbench', stashA: 'Stash', homeName: 'Your cabin',
   trapOut: 'Traps can only be placed outdoors', trapMax: 'No more than 6 traps', trapNo: 'Can\'t place it here', achT: 'Achievement',
   up_garden: 'Cabin garden', up_garden_d: 'A tomato bed: water it and pick a harvest every day.',
   up_stash: 'Big stash', up_stash_d: 'Stash with 24 slots instead of 12.',

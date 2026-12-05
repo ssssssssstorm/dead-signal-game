@@ -515,17 +515,18 @@ MAP.init = function () {
   const hide = document.getElementById('b-map-hide');
   const icon = document.getElementById('b-map-icon');
   const cv = document.getElementById('mini-cv');
-  if (hide) hide.onclick = (e) => { e.stopPropagation(); ev('click'); setMapCollapsed(true); };
+  const snd = () => { try { ev('click'); } catch (e) { } };   // the sound must never be able to stop the action
+  if (hide) { hide.onclick = (e) => { e.stopPropagation(); setMapCollapsed(true); snd(); }; hide.onpointerdown = (e) => e.stopPropagation(); }
   if (icon) {
-    icon.onclick = (e) => { e.stopPropagation(); ev('click'); setMapCollapsed(false); };
+    icon.onclick = (e) => { e.stopPropagation(); setMapCollapsed(false); snd(); };
     icon.onpointerdown = (e) => e.stopPropagation();
   }
   const wrap = document.getElementById('minimap');
   if (wrap) wrap.onclick = () => {
-    if (document.getElementById('minimap').classList.contains('collapsed')) { ev('click'); setMapCollapsed(false); return; }
-    ev('click'); UI.toggle('map');
+    if (document.getElementById('minimap').classList.contains('collapsed')) { setMapCollapsed(false); snd(); return; }
+    UI.toggle('map'); snd();
   };
-  if (cv) cv.addEventListener('pointerdown', (e) => { e.stopPropagation(); ev('click'); UI.toggle('map'); });
+  if (cv) cv.addEventListener('pointerdown', (e) => { e.stopPropagation(); UI.toggle('map'); snd(); });
   const openBtn = document.getElementById('b-map');
   if (openBtn) openBtn.onclick = () => { ev('click'); UI.toggle('map'); };
   const zIn = document.getElementById('map-zin'), zOut = document.getElementById('map-zout'), zMe = document.getElementById('map-me');

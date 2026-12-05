@@ -182,6 +182,7 @@ const DAILY_POOL = [
     G.dailies = { date: '', qs: [] };
     G.wEv = [];
     G.cold = 0;
+    G.login = { date: '', streak: 0, claimed: '' };   // a new game starts with 0 coins: no login bonus on its first day
     packEnsureDailies();
     packLoginTick();
     if (typeof applyVitals === 'function') applyVitals();
@@ -725,7 +726,7 @@ function packRaidTick(dt) {
 function packStartRaid() {
   G._raidDay = G.day; G._raid = { t: 0 };
   const b = WG.home.b, cx = b.x + b.w / 2, cy = b.y + b.h + 40;
-  const n = 3 + ((Math.random() * 3) | 0);
+  let n = 3 + ((Math.random() * 3) | 0); if (G.diff === 'hard') n = Math.min(n * 2, (typeof MOBILE !== 'undefined' && MOBILE) ? 8 : 10);   // Hard: twice the raiders, capped for phones
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU, x = cx + Math.cos(a) * 120, y = cy + Math.sin(a) * 70;
     if (typeof inHomeArea === 'function' && !inHomeArea(x, y, 130) && solidAt(x, y)) continue;
@@ -857,9 +858,11 @@ function packLoginTick() {
   packInitRun();
   const d = todayKey();
   if (G.login.date === d) return;
+  const firstEver = !G.login.date;   // the very first login of a save pays nothing (a new game must start with 0 coins)
   if (G.login.date && G.login.date === ydayKey(d)) G.login.streak = (G.login.streak || 0) + 1;
   else G.login.streak = 1;
   G.login.date = d;
+  if (firstEver) { G.login.claimed = d; saveSoon(); return; }
   if (G.login.claimed !== d) {
     G.login.claimed = d;
     const st = G.login.streak, coins = st % 7 === 0 ? 80 : 8 + st * 3;

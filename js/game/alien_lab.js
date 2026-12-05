@@ -4,6 +4,7 @@ const MAP_N = 6;
 const MAP_DROP = 0.3;
 
 function mapCount() {
+  const A = G.alienStory; if (A && (A.portal || A.done)) return MAP_N;   // once the portal is open (and after the lab) the schematic is complete: always 6/6, also after a reload
   const m = G.maps;
   if (!m) return 0;
   if (Array.isArray(m)) return m.filter(Boolean).length;
@@ -264,7 +265,7 @@ function leaveAlienLab() {
   const story = G.alienStory || {};
   const dest = labDest();
   if (story.bossDead) {
-    G.maps = {};
+    G.maps = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
     G.alienStory = { done: 1, endingShown: 1, bossDead: 1 };
   }
   if (dest) G.worldPos = dest;
@@ -432,7 +433,7 @@ function applyTestzoneMaps() {
     const _l = storyLi;
     storyLi = function () {
       let s = _l();
-      if (G.alienStory && G.alienStory.done) s += '<li class="story"><span class="cb">✔</span><span>' + T('mapDone') + '</span></li>';
+      if (G.alienStory && G.alienStory.done) s += '<li class="story"><span class="cb">✔</span><span>' + T('mapDone') + '</span><span class="pr">' + MAP_N + '/' + MAP_N + '</span></li>';
       else s += '<li class="story"><span class="cb">⟡</span><span>' + T('mapGoal') + '</span><span class="pr">' + mapCount() + '/' + MAP_N + '</span></li>';
       return s;
     };

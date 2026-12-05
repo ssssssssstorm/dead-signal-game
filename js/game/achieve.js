@@ -41,6 +41,6 @@ function threatSpawn(e, d) {
   if (G.day >= 4 && h < 0.08 + t * 0.17) { e.elite = 1; e.hp = e.maxHp = Math.round(e.maxHp * 1.6); e.dmgK *= 1.25; }
   if (d && !d.extra && !deadRecent(d.id + 'x') && !G.ents.some(o => o.id === d.id + 'x') && hash2(e.x | 0, (e.y | 0) + G.day * 13, 43) < t * 0.45) { const x = e.x + 22, y = e.y + 14; if (!solidAt(x, y)) { const e2 = spawnEnt(Object.assign({}, d, { x, y, id: d.id + 'x', extra: 1 })); threatSpawn(e2); } }
 }
-const roamCap = () => 4 + Math.floor(threat() * 4);
+const roamCap = () => (4 + Math.floor(threat() * 4)) * (G.diff === 'hard' ? 2 : 1);
 // ---------- loot depth: rarer things further from the start ----------
 function lootDepth(x, y) { if (!WG.spawn) return 0; if (G.scene !== WORLD && G.worldPos) { x = G.worldPos.x; y = G.worldPos.y; } return clamp((Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) - 1500) / 9000, 0, 1); }

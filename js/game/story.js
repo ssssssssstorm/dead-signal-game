@@ -64,7 +64,8 @@ function defendTick() {
   }
   if (S.wave > 0 && alive > 0) return; S.waveT -= 0.5; if (S.waveT > 0) return;
   if (S.wave >= 3) { S.step++; G.coins += 400; gainXP(300); ev('quest'); G.flash = 0.6; UI.toast('📡 ' + T('st_win'), 'gold'); setTimeout0(1.2, () => UI.dialog(T('st_win_title'), T('st_win_text'), [{ t: T('close'), f: () => {} }], 'player')); PLATFORM.submitScore('kills', G.killsTotal); saveNow(true); return; }
-  S.wave++; S.waveT = 6; if (S.wave > 1) { dropItem('ammo', 12, t.x + 30, t.y + 24); dropItem('bandage', 1, t.x + 18, t.y + 30); } S.waveIds = []; const comp = [['zombie', 'zombie', 'zombie'], ['zombie', 'mutdog', 'zombie', 'mutdog'], ['zombie', 'boss', 'zombie']][S.wave - 1];
+  S.wave++; S.waveT = 6; if (S.wave > 1) { dropItem('ammo', 12, t.x + 30, t.y + 24); dropItem('bandage', 1, t.x + 18, t.y + 30); } S.waveIds = []; let comp = [['zombie', 'zombie', 'zombie'], ['zombie', 'mutdog', 'zombie', 'mutdog'], ['zombie', 'boss', 'zombie']][S.wave - 1];
+  if (G.diff === 'hard') { const more = comp.filter(k => k !== 'boss'); comp = comp.concat(more).slice(0, (typeof MOBILE !== 'undefined' && MOBILE) ? 8 : 10); }   // Hard: twice the wave (bosses are not doubled), capped for phones
   comp.forEach((key, k) => { const a = k / comp.length * TAU + Math.random() * 0.5; let x = t.x + Math.cos(a) * 330, y = t.y + Math.sin(a) * 240; for (let s = 0; s < 10 && !boxFree(x, y); s++) { x = (x + t.x) / 2; y = (y + t.y) / 2; }
     const e = spawnEnt({ key, kind: 'enemy', x, y, id: 'wave' + S.wave + '_' + k, wave: 1 }); e.aggroed = true; e.state = 'chase'; S.waveIds.push(e.id); });
   ev('roar', t.x, t.y, { key: 'boss' }); UI.toast('⚠ ' + T('st_wave') + ' ' + S.wave + '/3', 'red');

@@ -62,9 +62,9 @@ function refreshHomeChunks() { const H = WG.home; if (!H) return; for (const [k,
 
 // ---------- bed ----------
 function sleepBed() {
-  const t = G.time; if (!(t >= 19 * 60 || t < 5 * 60)) { UI.toast(T('sleepDay'), ''); ev('deny'); return; }
+  const t = G.time; if (!(t >= 18 * 60 + 30 || t < 7 * 60)) { UI.toast(T('sleepDay'), ''); ev('deny'); return; }
   if (G.scene !== WORLD && (G.ents || []).some(e => e.kind === 'enemy' && !e.dead && !e.down)) { UI.toast(T('sleepUnsafe'), 'red'); ev('deny'); return; } // not with hostiles in the room
-  if (t >= 19 * 60) { G.day++; } G.time = 7 * 60; G.hp = G.maxHp; G.food = Math.max(5, G.food - 15); G.flash = 1.2; G.base.slept = (G.base.slept || 0) + 1; statAdd('slept');
+  if (t >= 12 * 60) { G.day++; } G.time = 7 * 60; G.hp = G.maxHp; G.food = Math.max(5, G.food - 15); G.flash = 1.2; G.base.slept = (G.base.slept || 0) + 1; statAdd('slept');
   ev('quest'); UI.toast('☀ ' + T('slept') + ' · ' + T('day') + ' ' + G.day, 'gold'); saveNow(true); UI.refresh();
 }
 
