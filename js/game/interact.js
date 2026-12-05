@@ -89,7 +89,7 @@ function traderState(e) {
   let s = G.npcs[e.id]; if (!s) s = G.npcs[e.id] = {};
   if (s.tday !== G.day) { const r = R.make((hash2(e.id.length, G.day, 77) * 1e9) | 0 ^ e.id.charCodeAt(e.id.length - 1)); s.tday = G.day; const tt = e.ttype || 'general';
     // three kinds of traders with their own goods; the stock rotates every day
-    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'medkit', 'rod', 'feed', 'wateringcan', 'ammoRD', 'hay', 'arrow'], extra: ['pistol', 'rifle', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches', 'ammoRD', 'petrol', 'leather', 'shortbow', 'saddle', 'hay'], b: [160, 320] },
+    const T0 = { general: { base: ['ammo', 'food', 'water', 'bandage', 'medkit', 'rod', 'feed', 'wateringcan', 'ammoRD', 'hay', 'arrow', 'pistol'], extra: ['rifle', 'bat', 'flashlight', 'clothes', 'medkit', 'radio', 'battery', 'matches', 'ammoRD', 'petrol', 'leather', 'shortbow', 'saddle', 'hay'], b: [160, 320] },
       gunsmith: { base: ['ammo', 'ammoR', 'ammoRD', 'arrow', 'pistol', 'rifle', 'bat', 'rustknife'], extra: ['armor', 'spikebat', 'heavyarmor', 'flashlight', 'ammo', 'ammoR', 'ammoRD', 'hunterbow', 'shortbow', 'arrow', 'raiderarmor', 'magicsword', 'staff', 'magicbow', 'magecloak', 'saddle'], b: [260, 480] },
       medic: { base: ['medkit', 'bandage', 'food', 'water'], extra: ['medkit', 'tomato', 'fish', 'berries', 'clothes', 'armor', 'mushrooms'], b: [180, 340] } }[tt];
     s.budget = Math.max(s.budget || 0, r.int(T0.b[0], T0.b[1])); const stock = T0.base.slice();
