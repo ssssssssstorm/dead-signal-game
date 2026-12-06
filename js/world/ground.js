@@ -34,7 +34,12 @@ function paintChunk(c) {
   ctx.save(); ctx.scale(GS, GS); ctx.translate(-X0, -Y0);
   const r = R.make((hsh(c.cx, c.cy, 98) * 1e9) | 0), land = (x, y, m = -0.03) => c.wAt(x, y) < m;
   // 2) soft blotches
-  const BL = blotSprites(); for (let i = 0; i < 70; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS, rad = r.range(10, 44); if (!land(x, y)) continue; ctx.globalAlpha = r.range(0.08, 0.14); ctx.drawImage(BL[r() < 0.5 ? 0 : r() < 0.7 ? 1 : 2], x - rad, y - rad, rad * 2, rad * 2); } ctx.globalAlpha = 1;
+  // v1.18.16: blotches come from a per-chunk seed and the neighbours' blotches are painted too, so a blotch over the edge continues into the next chunk instead of being cut
+  const BL = blotSprites();
+  for (let nj = -1; nj <= 1; nj++) for (let ni = -1; ni <= 1; ni++) { const bx0 = X0 + ni * CS, by0 = Y0 + nj * CS, rb = R.make((hsh(c.cx + ni, c.cy + nj, 97) * 1e9) | 0);
+    for (let i = 0; i < 70; i++) { const x = bx0 + rb() * CS, y = by0 + rb() * CS, rad = rb.range(10, 44), al = rb.range(0.08, 0.14), sp = BL[rb() < 0.5 ? 0 : rb() < 0.7 ? 1 : 2];
+      if (x + rad < X0 || x - rad > X0 + CS || y + rad < Y0 || y - rad > Y0 + CS) continue; if (!(waterV(x, y) < -0.03)) continue; /* exact water test: both chunks agree */ ctx.globalAlpha = al; ctx.drawImage(sp, x - rad, y - rad, rad * 2, rad * 2); } }
+  ctx.globalAlpha = 1;
   // 3) shore pebbles
   for (let i = 0; i < 160; i++) { const x = X0 + r() * CS, y = Y0 + r() * CS, v = c.wAt(x, y); if (v < -0.03 || v > -0.004) continue; D.ell(ctx, x, y, r.range(0.8, 2.6), r.range(0.6, 1.8), r() < 0.5 ? '#7a746a' : '#5e5a52', 'rgba(20,16,12,0.7)', 0.4); }
   // water: inner shore shadow + bright rim (drawn as dots along the 0 contour)
@@ -55,7 +60,7 @@ function paintChunk(c) {
     const n = vnoise(x / 30, y / 30, 9); if (r() > 0.35 + n * 0.8) continue; const b = blades[r() < 0.5 ? (n > 0.5 ? 0 : 3) : (r() < 0.6 ? 1 : 2)][1]; const h = r.range(1.5, 3.5), lean = r.range(-1.2, 1.2); b.push(x, y, x + lean, y - h); }
   ctx.lineCap = 'round'; ctx.lineWidth = 0.7; for (const [cl, arr] of blades) { ctx.beginPath(); for (let i = 0; i < arr.length; i += 4) { ctx.moveTo(arr[i], arr[i + 1]); ctx.lineTo(arr[i + 2], arr[i + 3]); } ctx.strokeStyle = cl; ctx.stroke(); }
   // 6) flower clusters
-  for (let k = 0; k < 7; k++) { const cx = X0 + r() * CS, cy = Y0 + r() * CS; if (!land(cx, cy, -0.05) || roadDist(cx, cy) < ROAD_HW + 10 || (typeof isSwamp === 'function' && isSwamp(cx, cy))) continue; const cl = r.pick(['#e8e0d0', '#e8c84a', '#b88ad8', '#e87a6a']); for (let i = 0; i < 9; i++) { const x = cx + r.range(-12, 12), y = cy + r.range(-8, 8); D.line(ctx, [[x, y + 2], [x, y]], 'rgba(40,70,30,0.8)', 0.5); D.ell(ctx, x, y, 0.9, 0.9, cl, null); } }
+  for (let k = 0; k < 7; k++) { const cx = X0 + 16 + r() * (CS - 32), cy = Y0 + 16 + r() * (CS - 32); if (!land(cx, cy, -0.05) || roadDist(cx, cy) < ROAD_HW + 10 || (typeof isSwamp === 'function' && isSwamp(cx, cy))) continue; const cl = r.pick(['#e8e0d0', '#e8c84a', '#b88ad8', '#e87a6a']); for (let i = 0; i < 9; i++) { const x = cx + r.range(-12, 12), y = cy + r.range(-8, 8); D.line(ctx, [[x, y + 2], [x, y]], 'rgba(40,70,30,0.8)', 0.5); D.ell(ctx, x, y, 0.9, 0.9, cl, null); } }
   // 7) leaf litter / needles under trees (one path per colour)
   const lit = new Map(); const addL = (cl, x, y, rx, ry) => { let a = lit.get(cl); if (!a) lit.set(cl, a = []); a.push(x, y, rx, ry); };
   for (const t of c.trees) { if (roadDist(t.x, t.y) < ROAD_HW + 30) continue; if (t.kind === 'pine') { for (let i = 0; i < 14; i++) addL('rgba(90,60,30,0.35)', t.x + r.range(-22, 22), t.y + r.range(-8, 10), r.range(1, 2.5), 0.6); continue; } for (let i = 0; i < 26; i++) { const a = r() * TAU, dd = Math.sqrt(r()) * 32; addL(rgba(t.leaf[1 + (i % 3)], 0.8), t.x + Math.cos(a) * dd, t.y + Math.sin(a) * dd * 0.6, 1.2, 0.8); } }
