@@ -155,7 +155,7 @@ const SHUM = { tip: null };
     const ca = Math.cos(a), sa = Math.sin(a), T = (d, n = 0) => [g[0] + ca * d * ls - sa * n, g[1] + sa * d * ls + ca * n];
     X.save(); X.translate(g[0], g[1]);
     let tip = null;
-    if (kind === 'bat' || kind === 'spikebat' || kind === 'pistol' || kind === 'rifle' || kind === 'goldrifle' || kind === 'rustknife' || kind === 'magicsword' || kind === 'cardblade' || kind === 'staff' || kind === 'shortbow' || kind === 'hunterbow' || kind === 'magicbow') { X.rotate(a); X.scale(ls, 1); drawWeapon(X, kind, 0, 0, 0, 1); X.restore(); tip = T(kind === 'pistol' || kind === 'rustknife' ? 5.8 : (kind.endsWith('rifle') || kind === 'staff' || kind.indexOf('bow') >= 0) ? 13.6 : 12.4);
+    if (kind === 'bat' || kind === 'spikebat' || kind === 'pistol' || kind === 'rifle' || kind === 'goldrifle' || kind === 'rustknife' || kind === 'magicsword' || kind === 'cardblade' || kind === 'staff' || kind === 'shortbow' || kind === 'hunterbow' || kind === 'magicbow' || kind === 'glauncher') { X.rotate(a); X.scale(ls, 1); drawWeapon(X, kind, 0, 0, 0, 1); X.restore(); tip = T(kind === 'pistol' || kind === 'rustknife' ? 5.8 : (kind.endsWith('rifle') || kind === 'staff' || kind === 'glauncher' || kind.indexOf('bow') >= 0) ? 13.6 : 12.4);
       if (o.flash) { const f = T(kind === 'pistol' ? 7.2 : 15.2); star(X, f[0], f[1], 3.4, 'rgba(255,170,60,0.9)'); star(X, f[0], f[1], 2.2, '#ffe890'); D.ell(X, f[0], f[1], 1.0, 1.0, '#fffdf0', null); }
       return tip; }
     if (kind === 'rod') { X.rotate(a); X.scale(ls, 1); D.line(X, [[-2.2, 0], [2.4, 0]], OUT, 1.9); D.line(X, [[-2.2, 0], [2.4, 0]], '#c89858', 1.2); D.line(X, [[2.4, 0], [22, 0]], OUT, 1.0); D.line(X, [[2.4, 0], [22, 0]], '#8a5a30', 0.55); D.ell(X, 0.6, 1.2, 1.0, 1.0, '#9aa0a6', OUT, 0.5); D.ell(X, 22, 0, 0.45, 0.45, '#e8c080', OUT, 0.3); X.restore(); return T(22); }
@@ -208,7 +208,7 @@ const SHUM = { tip: null };
       capsule(X, [lean + 1.5, tY + 1.5], HC(nh), 2.6, p.sl); handE(X, HC(nh), p.sk);
       fx(X, it, pose, HC(nh), 'side');
     } else {
-      const down = dir === 'down', gun = it === 'pistol' || it === 'rifle' || it === 'goldrifle', upGun = !down && gun && (isAtk || it !== 'pistol');
+      const down = dir === 'down', gun = it === 'pistol' || it === 'rifle' || it === 'goldrifle' || it === 'glauncher', upGun = !down && gun && (isAtk || it !== 'pistol');
       const ang = upGun ? [-1.45, it === 'pistol' ? 0.9 : 0.85] : angView(dir, pose.a || 0), ihS = pose.item ? [pose.item[0], pose.item[1] + bob] : nh; let ih = toView(dir, ihS); if (upGun) ih = [4, tY + 2];
       const behind = upGun ? false : down ? Math.cos(pose.a || 0) < -0.2 : Math.cos(pose.a || 0) > -0.2;
       const drawIt = () => { if (it !== 'fist' && !pose.noItem) SHUM.tip = item(X, it, HC(ih), it === 'wateringcan' || it === 'feed' || it === 'medkit' ? 0 : ang[0], ang[1], { flash: pose.flash, tilt: (pose.tilt || 0) * 0.6, drops: pose.drops, open: pose.open }) || SHUM.tip; };
@@ -219,7 +219,7 @@ const SHUM = { tip: null };
           D.rr(X, x0 - (sd ? 0 : 1) + 0.1, -2.6 - lift, 4.8, 2.6, 1.1, p.bt, OUT, 0.9); D.line(X, [[x0 - (sd ? 0 : 1) + 0.8, -2.1 - lift], [x0 - (sd ? 0 : 1) + 4, -2.1 - lift]], p.btH, 0.45); } }
       torsoFront(X, c, p, tY, !down);
       const sY = tY + 1, armSw = sP * (walk ? 1 : run ? 2 : 0);
-      const lh = upGun && it !== 'pistol' ? [1, tY + 4] : sit ? [-6, -7] : (fh && (isAtk || it === 'rifle' || it === 'goldrifle' || anim === 'reel') ? toView(dir, fh) : [-7, -12 + bob + low + (down ? armSw : -armSw)]);
+      const lh = upGun && it !== 'pistol' ? [1, tY + 4] : sit ? [-6, -7] : (fh && (isAtk || it === 'rifle' || it === 'goldrifle' || it === 'glauncher' || anim === 'reel') ? toView(dir, fh) : [-7, -12 + bob + low + (down ? armSw : -armSw)]);
       capsule(X, [-4.6, sY + 0.6], HC(lh), 2.5, down ? p.sl : p.slS, down ? 0 : 0.1); if (down || lh[0] > -5) handE(X, HC(lh), p.sk);
       head(X, c, p, key, down ? 'down' : 'up', 0, hY + 5, ex, blink);
       if (!behind) drawIt();

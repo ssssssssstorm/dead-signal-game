@@ -5,7 +5,7 @@
 // 3. dialog portrait of the player follows the chosen gender (see UI.portraitKey in ui.js)
 (function () {
   const NEAR = 90; // two vehicles of the same kind this close are the same car that was spawned twice
-  const rtype = (e) => e.ride || e.key;
+  const rtype = (e) => (e.key === 'moto' ? 'moto' : (e.ride || e.key)); // v1.18.16: a motorcycle is never a duplicate of a car
   const fuelOf = (e) => e.fuel || 0;
   // returns the loser of two duplicate vehicles (never the one the player sits in)
   function loser(a, b) {

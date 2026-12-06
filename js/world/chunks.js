@@ -20,6 +20,7 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
   const X0 = cx * CS, Y0 = cy * CS, M = 26;
   const c = { cx, cy, x: X0, y: Y0, objs: [], trees: [], inter: [], spawns: [], lights: [], fires: [], ripples: [], lilies: [], solid: new Uint8Array(CG * CG), blds: [], paint: [] };
   const inC = (x, y) => x >= X0 && x < X0 + CS && y >= Y0 && y < Y0 + CS;
+  const inEdge = (x, y, mx, my) => x - mx >= X0 && x + mx <= X0 + CS && y - my >= Y0 && y + my <= Y0 + CS; // v1.18.16: ground decals never cross the chunk edge
   const r = R.make((hsh(cx, cy, 99) * 1e9) | 0);
   // ---- water field at cell corners
   const N = CG + 1, WF = new Float32Array(N * N);
@@ -96,8 +97,8 @@ function buildChunk(cx, cy) { CH.built = (CH.built || 0) + 1;
     scatter(70, 320, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { const d = roadDist(x, y); if (d < ROAD_HW + 6 || d > ROAD_HW + 34 || h1 > 0.16) return; if (waterV(x, y) > -0.04 || siteBlock(x, y, 0) || villageBlock(x, y, 10)) return;
       const k = JK[(h2 * JK.length) | 0], s = J[k], big = k === 'scrap' || k === 'block' || k === 'mattress' || k === 'tires'; prop(s, x, y, big ? { r: 6, shadow: s.w * 0.4 } : { shadow: s.w * 0.3, flip: h1 < 0.08 }); });
     // puddles: potholes on the asphalt and muddy hollows in open ground
-    scatter(120, 330, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.3 || roadDist(x, y) > ROAD_HW - 8 || waterRaw(x, y) > -0.05) return; c.puddles.push({ x, y, rx: 5 + h2 * 9, ry: 2.6 + h2 * 4, road: 1, ph: h1 * 40 }); });
-    scatter(170, 340, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.12 || blocked(x, y, 4)) return; const b = biome(x, y); if (b.forest > 0.6) return; c.puddles.push({ x, y, rx: 9 + h2 * 10, ry: 4.5 + h2 * 4, ph: h1 * 40 }); });
+    scatter(120, 330, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.3 || roadDist(x, y) > ROAD_HW - 8 || waterRaw(x, y) > -0.05) return; const prx = 5 + h2 * 9, pry = 2.6 + h2 * 4; if (!inEdge(x, y, prx + 4, pry + 4)) return; c.puddles.push({ x, y, rx: prx, ry: pry, road: 1, ph: h1 * 40 }); });
+    scatter(170, 340, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.12 || blocked(x, y, 4)) return; const b = biome(x, y); if (b.forest > 0.6) return; const prx = 9 + h2 * 10, pry = 4.5 + h2 * 4; if (!inEdge(x, y, prx + 6, pry + 5)) return; c.puddles.push({ x, y, rx: prx, ry: pry, ph: h1 * 40 }); });
     // extra wildflowers in meadows
     scatter(30, 350, X0, Y0, X0 + CS, Y0 + CS, (x, y, h1, h2) => { if (h1 > 0.22) return; const b = biome(x, y); if (b.forest > 0.45 || blocked(x, y, -8) || (typeof swampNear === 'function' && swampNear(x, y, 16)) || waterV(x, y) > -0.03 || roadDist(x, y) < ROAD_HW + 10) return; prop(ENV.wildflowers[(h2 * 5) | 0], x, y, { shadow: 0, sway: 0.7, k: 'tuft' }); }); }
   // ---- villages
@@ -244,21 +245,23 @@ function buildVillagePart(c, V, h) {
   for (const p of V.pets) if (h.inC(p.x, p.y)) c.spawns.push({ key: p.key, x: p.x, y: p.y, kind: 'pet', wander: p.wander || 0, sit: p.sit, pen: p.pen, id: V.id + p.key, vid: V.id });
   if (h.inC(V.x, V.y)) c.inter.push({ k: 'vsign', V, x: V.x, y: V.y, hidden: 1 });
 }
+// v1.18.16: does a ground decal box overlap chunk c (ground is painted per chunk; decals were only painted in their own chunk and got cut off)
+function ovC(c, x0, y0, x1, y1) { return x1 > c.x && x0 < c.x + CS && y1 > c.y && y0 < c.y + CS; }
 function buildSite(c, s, h) {
   if (s.type === 'cave') {
     const x = s.x, y = s.y; h.prop(ENV.cave, x, y, { shadow: 0 }); h.sRect(x - 70, y - 100, 140, 92); h.sRect(x - 64, y - 50, 44, 50); h.sRect(x + 20, y - 50, 50, 50);
-    h.inter({ k: 'cave', s, x, y: y + 10, lab: 'enter' }); if (h.inC(x, y)) { c.paint.push({ k: 'apronRock', x, y }); c.lights.push({ x, y: y - 14, rad: 60, col: [120, 255, 120], k: 0.25, cave: 1 }); }
+    h.inter({ k: 'cave', s, x, y: y + 10, lab: 'enter' }); if (ovC(c, x - 140, y - 120, x + 140, y + 140)) c.paint.push({ k: 'apronRock', x, y }); if (h.inC(x, y)) { c.lights.push({ x, y: y - 14, rad: 60, col: [120, 255, 120], k: 0.25, cave: 1 }); }
     for (const [dx, dy, i] of [[-100, 0, 2], [100, 10, 0], [-120, 70, 1], [130, 80, 4], [-60, 110, 3], [70, 130, 1]]) h.prop(ENV.rocks[i], x + dx, y + dy, { r: ENV.rocks[i].w * 0.4 });
   } else if (s.type === 'cabin') { addBuilding(c, s.b, h); }
   else if (s.type === 'camp') {
-    const x = s.x, y = s.y; if (h.inC(x, y)) { c.paint.push({ k: 'clearing', x, y, rx: 90, ry: 60, burn: 1 }); c.fires.push({ x, y: y - 14, s: 0.55, barrel: 1 }); c.lights.push({ x, y: y - 14, rad: 150, col: [255, 130, 50], k: 0.85, fire: 1 }); }
+    const x = s.x, y = s.y; if (ovC(c, x - 110, y - 80, x + 110, y + 80)) c.paint.push({ k: 'clearing', x, y, rx: 90, ry: 60, burn: 1 }); if (h.inC(x, y)) { c.fires.push({ x, y: y - 14, s: 0.55, barrel: 1 }); c.lights.push({ x, y: y - 14, rad: 150, col: [255, 130, 50], k: 0.85, fire: 1 }); }
     h.prop(ENV.barrelFire, x, y, { r: 6 }); h.prop(ENV.tent2, x - 50, y - 40, { rect: [-18, -12, 36, 12] }); h.prop(ENV.tent, x + 56, y - 30, { rect: [-18, -12, 36, 12] });
     h.prop(ENV.crate, x + 30, y + 20, { rect: [-6, -6, 12, 6] }); h.prop(ENV.barrelRed, x - 30, y + 18, { r: 5 }); h.prop(ENV.crate2, x + 44, y + 26, { rect: [-6, -6, 12, 6] });
     h.inter({ k: 'loot', id: s.id + 'cr', table: 'human', camp: 1, x: x + 30, y: y + 26, lab: 'open', n: 3 });
     if (h.inC(x, y)) for (let k = 0; k < 3; k++) c.spawns.push({ key: 'bandit', x: x + (k - 1) * 40, y: y + 40 + (k % 2) * 16, kind: 'enemy', wander: 50, id: s.id + 'e' + k });
   } else if (s.type === 'lair') {
     const x = s.x, y = s.y;
-    if (h.inC(x, y)) { c.paint.push({ k: 'clearing', x, y, rx: 120, ry: 86, burn: 1, lair: 1 }); c.lights.push({ x, y: y - 8, rad: 130, col: [180, 40, 30], k: 0.35 }); }
+    if (ovC(c, x - 140, y - 106, x + 140, y + 106)) c.paint.push({ k: 'clearing', x, y, rx: 120, ry: 86, burn: 1, lair: 1 }); if (h.inC(x, y)) { c.lights.push({ x, y: y - 8, rad: 130, col: [180, 40, 30], k: 0.35 }); }
     for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, rx = 88 * Math.cos(a), ry = 62 * Math.sin(a); h.prop(ENV.rocks[k % 5], x + rx, y + ry, { r: ENV.rocks[k % 5].w * 0.38 }); }
     if (ENV.skull) { h.prop(ENV.skull, x - 28, y + 36, { shadow: 6 }); h.prop(ENV.skull, x + 34, y + 28, { shadow: 6 }); h.prop(ENV.skull, x + 10, y - 44, { shadow: 6 }); }
     h.prop(ENV.sign, x, y + 78, { rect: [-8, -4, 16, 6] });
