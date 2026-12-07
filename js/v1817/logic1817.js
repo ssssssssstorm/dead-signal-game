@@ -167,6 +167,10 @@ if (V1817.TEST) {
   };
 })();
 
+// ------------------------------------------------------------------ 5b. a grenade costs 100 ¢ at the traders (list price = p × BUY_MUL 2; was 28 → 56).
+// Crafting (2 grenades per recipe) is unchanged; the sell-back price follows the usual 40 % (20 ¢).
+if (typeof ITEMS !== 'undefined' && ITEMS.grenade) ITEMS.grenade.p = 50;
+
 // ------------------------------------------------------------------ 6. two big enemy bases
 const B17 = (function () {
   const BW = 480, BH = 320, HW = BW / 2, HH = BH / 2;
@@ -598,7 +602,7 @@ const B17 = (function () {
   UI.frame = function () {
     const r = _frame.apply(this, arguments);
     try {
-      if (G.scene === WORLD && G.player && G.frame % 10 === 3) {
+      if (G.scene === WORLD && G.player) {
         const p = G.player, s = (sites() || []).find(q => inRect(q, p.x, p.y, 10));
         if (s) { const l = UI.$('#obj .loc'), nm = T(s.kind === 'bandit' ? 'b17locB' : 'b17locM'); if (l && l.textContent !== nm) { l.textContent = nm; UI._loc = nm; } }
       }
@@ -621,12 +625,12 @@ const B17 = (function () {
 })();
 
 // ------------------------------------------------------------------ 7b. ?t1817: the test start
+V1817.tp = function (x, y) { const p = G.player; if (!p || G.scene !== WORLD) return; p.x = x; p.y = y; G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts(); };   // also used by the test scripts
 (function () {
   if (!V1817.TEST) return;
   const T17 = { done: 0, fac: 0, fin: 0 };
   V1817.T17 = T17;
-  function tp(x, y) { const p = G.player; p.x = x; p.y = y; G.camSnap = 1; G.camInit = undefined; preloadChunks(true); syncWorldEnts(); }
-  V1817.tp = tp;
+  const tp = V1817.tp;
   function spawnFoes(x, y, keys) { keys.forEach((k, i) => { const a = i * 2.1, e = spawnEnt({ key: k, x: x + Math.cos(a) * 30, y: y + Math.sin(a) * 18, kind: 'enemy', wander: 0, roamer: 1, id: 't17e' + G.frame + i }); nudgeToFree(e); e.hx = e.x; e.hy = e.y; }); }
   V1817.spawnFoes = spawnFoes;
   function setup() {
@@ -648,6 +652,8 @@ const B17 = (function () {
     }
     if (V1817.MODE === 'factory') { G.alienStory = Object.assign(G.alienStory || {}, { done: true, bossDead: true }); }
     if (V1817.MODE === 'final') { setTimeout(() => { if (typeof FQC !== 'undefined') FQC.play(T('fqTitle'), () => {}, () => {}); }, 400); }
+    // ?play opens the game with the HUD still hidden (menu state); the test wants the normal HUD
+    try { document.body.classList.remove('hud-off'); if (typeof mapApplyVis === 'function') mapApplyVis(); if (UI.measureHud) UI.measureHud(); } catch (e) {}
     UI.toast(T('t17title'), 'gold'); UI.refresh();
   }
   const _frame = UI.frame;
@@ -658,7 +664,7 @@ const B17 = (function () {
       if (T17.done && V1817.MODE === 'factory' && !T17.fac && G.finalQ && G.finalQ.x != null) {
         T17.fac = 1; const gx = G.finalQ.x + FAC.GX, cy = G.finalQ.y;
         tp(gx, cy + 150);
-        setTimeout(() => spawnFoes(gx + 30, cy + 300, ['zombie', 'zombie', 'mutdog', 'bandit']), 1500);
+        setTimeout(() => spawnFoes(gx + 40, cy + 215, ['zombie', 'zombie', 'mutdog', 'bandit']), 1500);
       }
     } catch (e) { console.warn('t1817', e); }
     return r;
