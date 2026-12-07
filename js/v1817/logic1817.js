@@ -239,12 +239,16 @@ const B17 = (function () {
     }
     return false;
   }
+  const keyPts = (x, y) => [{ x, y }, { x: x - HW, y: y - HH }, { x: x + HW, y: y - HH }, { x: x - HW, y: y + HH }, { x: x + HW, y: y + HH }, { x, y: y + HH + 340 }];
+  const facHit = (fq, u) => Math.abs(u.x - fq.x) < FAC.W / 2 + 380 && u.y > fq.y - FAC.D - 380 && u.y < fq.y + 420;
   function whyNot(x, y, S2) {
     if (WG.home && typeof inHomeArea === 'function' && inHomeArea(x, y, HW + 260)) return 'home';
     if (WG.tower && Math.hypot(x - WG.tower.x, y - WG.tower.y) < 700) return 'tower';
     if (WG.spawn && Math.hypot(x - WG.spawn[0], y - WG.spawn[1]) < 600) return 'spawn';
     const fq = G.finalQ && G.finalQ.x != null ? G.finalQ : null;
-    if (fq && Math.abs(x - fq.x) < FAC.W / 2 + HW + 200 && y > fq.y - FAC.D - HH - 200 && y < fq.y + 300 + HH + 200) return 'factory';
+    // the factory: same test as the factory finder uses on these points (see the ufosNear119 hook below), so a factory placed after the
+    // bases never moves a base on a later load, and an older factory keeps the bases off its compound
+    if (fq && keyPts(x, y).some(q => facHit(fq, q))) return 'factory';
     // inside the fence (+ a thin margin): dry, no swamp, no road, no village, no cave / camp; the outer ring only has to be walkable land
     for (let dx = -HW - 30; dx <= HW + 30; dx += 30) for (let dy = -HH - 40; dy <= HH + 70; dy += 30) {
       const px = x + dx, py = y + dy, ring = Math.abs(dx) > HW + 4 || dy < -HH - 4 || dy > HH + 30;
@@ -306,7 +310,7 @@ const B17 = (function () {
     const _un = window.ufosNear119; UF0 = _un;
     window.ufosNear119 = function (x, y, rad) {
       const r = _un.apply(this, arguments);
-      try { if (rad >= 1000 && SITES) for (const s of SITES) if (Math.hypot(s.x - x, s.y - y) < rad + HW) r.push({ x: s.x, y: s.y, b17: 1 }); } catch (e) {}
+      try { if (rad >= 1000 && SITES) for (const s of SITES) for (const q of keyPts(s.x, s.y)) if (Math.hypot(q.x - x, q.y - y) < rad) r.push({ x: q.x, y: q.y, b17: 1 }); } catch (e) {}
       return r;
     };
   }
@@ -616,7 +620,7 @@ const B17 = (function () {
   applySave = function (s) {
     G.b17 = (s && s.b17 && s.b17.b) ? JSON.parse(JSON.stringify(s.b17)) : fresh();
     const r = _apply.apply(this, arguments);
-    try { st(); const S = sites(); if (S) for (const q of S) dropChunks(q); const gp = giverSpot(); if (gp) dropChunks({ x: gp.x, y: gp.y }); } catch (e) {}
+    try { st(); SKEY = ''; const S = sites(); if (S) for (const q of S) dropChunks(q); const gp = giverSpot(); if (gp) dropChunks({ x: gp.x, y: gp.y }); } catch (e) {}
     return r;
   };
   newGame = function () { G.b17 = fresh(); const r = _new.apply(this, arguments); G.b17 = G.b17 && G.b17.b ? G.b17 : fresh(); return r; };
