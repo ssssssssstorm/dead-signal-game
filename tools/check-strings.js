@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const ctx = { location: { search: '' }, navigator: { language: 'ru' } }; vm.createContext(ctx);
 // the string tables load in this order in index.html; later files add keys with Object.assign(STR.ru/en, {...})
-for (const f of ['js/data/strings.js', 'js/data/strings2.js', 'js/data/strings17.js', 'js/v118/strings118.js', 'js/v118/strings_fix.js', 'js/v119/strings119.js', 'js/v119/strings_final.js', 'js/v1816/strings1816.js']) vm.runInContext(fs.readFileSync(f, 'utf8').replace(/^const STR/m, 'var STR'), ctx);
+for (const f of ['js/data/strings.js', 'js/data/strings2.js', 'js/data/strings17.js', 'js/v118/strings118.js', 'js/v118/strings_fix.js', 'js/v119/strings119.js', 'js/v119/strings_final.js', 'js/v1816/strings1816.js', 'js/v1817/strings1817.js']) vm.runInContext(fs.readFileSync(f, 'utf8').replace(/^const STR/m, 'var STR'), ctx);
 const S = ctx.STR, ru = new Set(Object.keys(S.ru)), en = new Set(Object.keys(S.en));
 // read the sources one by one (no shell pipe, so no ENOBUFS buffer limit however large the code grows)
 const files = [];
