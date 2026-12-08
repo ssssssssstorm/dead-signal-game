@@ -53,8 +53,8 @@ const W20 = (function () {
   }
   function spark(x, y, dx, dy) {
     const a = Math.atan2(-dy, -dx);            // back towards the shooter
-    for (let i = 0; i < 5; i++) { const b = a + (Math.random() - 0.5) * 1.6, s = 30 + Math.random() * 50; G.parts.push({ k: 'spark', x, y: y - 10, vx: Math.cos(b) * s, vy: Math.sin(b) * s * 0.6 - 20, life: 0.18 + Math.random() * 0.14, max: 0.3 }); }
-    for (let i = 0; i < 2; i++) G.parts.push({ k: 'dust', x: x + (Math.random() - 0.5) * 6, y: y - 8, vx: Math.cos(a) * 12 + (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 10, life: 0.45, max: 0.45, s: 3 + Math.random() * 2 });
+    for (let i = 0; i < 5; i++) { const b = a + (Math.random() - 0.5) * 1.6, s = 30 + Math.random() * 50; G.parts.push({ k: 'ember', ph: Math.random() * 6, x, y: y - 12, vx: Math.cos(b) * s, vy: Math.sin(b) * s * 0.6 - 20, life: 0.18 + Math.random() * 0.14, max: 0.3 }); }
+    for (let i = 0; i < 2; i++) G.parts.push({ k: 'smoke', x: x + (Math.random() - 0.5) * 6, y: y - 10, vx: Math.cos(a) * 12 + (Math.random() - 0.5) * 10, vy: -14 - Math.random() * 10, life: 0.45, max: 0.45, s: 3 + Math.random() * 2 });
   }
   return { wallHit, spark, LIFT, GATE, HW, HH, bases };
 })();
@@ -69,13 +69,20 @@ const W20 = (function () {
       const p = G.player, [mx, my] = muzzlePos(p), tgt = aim && !aim.dead ? aim : null;
       let tx, ty;
       if (tgt) { tx = tgt.x; ty = tgt.y; } else { const fx = p.dir === 'side' ? (p.flip ? -1 : 1) : 0, fy = p.dir === 'down' ? 1 : p.dir === 'up' ? -1 : 0; tx = mx + fx * 200; ty = my + fy * 200 + LIFT; }
-      hit = wallHit(mx, my + LIFT, tx, ty);
+      const P = G.player;
+      let gx1 = P.x, gy1 = P.y;
+      if (!tgt) { const dd = Math.hypot(tx - mx, ty - (my + LIFT)) || 1; gx1 = P.x + (tx - mx) / dd * 200; gy1 = P.y + (ty - (my + LIFT)) / dd * 200; }
+      hit = wallHit(gx1, gy1, tx, ty);
       if (hit && tgt) aim = null;
     } catch (e) { hit = null; }
     const n0 = G.parts.length;
     const r = _fs.call(this, id, dmg, aim);
     if (hit) {
-      for (let i = n0; i < G.parts.length; i++) { const q = G.parts[i]; if (q.k === 'tracer') { q.x2 = hit.x; q.y2 = hit.y - LIFT; } }
+      // the tracer is drawn at muzzle height: end it above the fence spot on the ground (where the muzzle->target line crosses the fence line)
+      for (let i = n0; i < G.parts.length; i++) { const q = G.parts[i]; if (q.k !== 'tracer') continue;
+        const dx = q.x2 - q.x, dy = q.y2 - q.y; let u = 1;
+        if (Math.abs(dy) > 1e-3) u = (hit.y - LIFT - q.y) / dy; else if (Math.abs(dx) > 1e-3) u = (hit.x - q.x) / dx;
+        u = clamp(u, 0.05, 1); q.x2 = q.x + dx * u; q.y2 = q.y + dy * u; }
       spark(hit.x, hit.y, hit.x - G.player.x, hit.y - G.player.y);
     }
     return r;
