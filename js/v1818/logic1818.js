@@ -546,7 +546,7 @@ const B18 = (function () {
 
 // ------------------------------------------------------------------ 3. strike drones of the robot base
 const DR18 = (function () {
-  const SP = 74, TURN = 2.3, CONTACT = 15, LIFE = 24, ALT = 22, NEAR = 150, BLAST_R = 42, BLAST_DMG = 30;
+  const SP = 92, TURN = 2.3, CONTACT = 15, LIFE = 24, ALT = 22, NEAR = 150, BLAST_R = 42, BLAST_DMG = 30;
   let seq = 0, launchT = 1.2, padN = 0, warned = false;
   const isDrone = (e) => !!(e && e.drone18);
   const wrapA = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
@@ -619,7 +619,7 @@ const DR18 = (function () {
     if (e.t > LIFE) { pop(e, false); return; }
     const dx = p.x - e.x, dy = p.y - 6 - e.y, d = Math.hypot(dx, dy * 1.2);
     const want = Math.atan2(dy, dx); e.ang += clamp(wrapA(want - e.ang), -TURN * dt, TURN * dt);
-    const v = Math.min(SP, SP * (0.35 + (e.t - 0.9) * 0.7));
+    const v = SP;   // v1.18.20: the player's sprint speed from the first moment
     e.x += Math.cos(e.ang) * v * dt; e.y += Math.sin(e.ang) * v * dt;
     faceTo(e, Math.cos(e.ang), Math.sin(e.ang));
     e.alt = lerp(12, ALT, clamp((d - 20) / 70, 0, 1)) + Math.sin(G.t * 6 + e.seed) * 1.4;
