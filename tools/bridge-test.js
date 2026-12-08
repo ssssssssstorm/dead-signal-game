@@ -75,10 +75,10 @@ const scenarios = {
       await boot(c.page, c.base);
       await c.page.click('#mn-start'); await c.page.waitForTimeout(2500);
       for (let i = 0; i < 4; i++) { const open = await c.page.evaluate('G.uiOpen'); if (!open) break; await c.page.evaluate(`typeof UI.closePanel === 'function' && UI.closePanel()`); await c.page.waitForTimeout(300); }
-      const a = await c.page.evaluate('({ x: G.player.x, y: G.player.y, t: G.t, started: G.started, hp: G.hp })');
+      const a = await c.page.evaluate('({ x: G.player.x, y: G.player.y, t: G.time, started: G.started, hp: G.hp })');
       await c.page.keyboard.down('KeyD'); await c.page.waitForTimeout(1800); await c.page.keyboard.up('KeyD');
       await c.page.keyboard.down('KeyS'); await c.page.waitForTimeout(1500); await c.page.keyboard.up('KeyS');
-      const b2 = await c.page.evaluate('({ x: G.player.x, y: G.player.y, t: G.t })');
+      const b2 = await c.page.evaluate('({ x: G.player.x, y: G.player.y, t: G.time })');
       ok(`play ${w}x${h}: game starts and the player moves (normal play, no test flags)`, a.started && Math.hypot(b2.x - a.x, b2.y - a.y) > 20 && b2.t > a.t, { a, b2 });
       await c.page.keyboard.press('KeyI'); await c.page.waitForTimeout(600);
       const inv = await c.page.evaluate('G.uiOpen'); await c.page.screenshot({ path: `/workspace/bridge-work/shots/play_inv_${w}x${h}.png` });
@@ -105,7 +105,7 @@ const scenarios = {
       let m0 = await mark(); await P.evaluate("document.getElementById('b-ad').click()"); await waitLog('Rewarded:opened');
       const mid = await P.evaluate('({ adPause: G.adPause, ac: window.SND && SND.ac.state, reasons: [...PLATFORM.reasons] })');
       ok('rewarded: game paused + muted while the ad is open', mid.adPause === true && mid.reasons.includes('ad') && mid.ac === 'suspended', mid);
-      const t1 = await P.evaluate('G.t'); await P.waitForTimeout(700); ok('rewarded: game time frozen during the ad', (await P.evaluate('G.t')) === t1);
+      const t1 = await P.evaluate('G.time'); await P.waitForTimeout(700); ok('rewarded: game time frozen during the ad', (await P.evaluate('G.time')) === t1);
       await waitLog('Rewarded:closed'); await P.waitForTimeout(500);
       const after = await P.evaluate('({ coins: G.coins, adPause: G.adPause, ac: SND.ac.state })');
       ok('rewarded (completed): +50 coins granted, game resumed, audio back', after.coins === c0 + 50 && !after.adPause && after.ac === 'running', { c0, after });
@@ -158,10 +158,10 @@ const scenarios = {
       for (let i = 0; i < 4; i++) { if (!(await P.evaluate('G.uiOpen'))) break; await P.evaluate('UI.closePanel()'); await P.waitForTimeout(300); }
       const emit = (ev, v) => P.evaluate(`(window.__h.plat['${ev}']||[]).forEach(f => f(${v}))`);
       await emit('pause_state_changed', true); await P.waitForTimeout(300);
-      const t0 = await P.evaluate('G.t'); await P.waitForTimeout(700);
-      ok('platform pause: game frozen + audio suspended', (await P.evaluate('G.adPause')) === true && (await P.evaluate('G.t')) === t0 && (await P.evaluate('SND.ac.state')) === 'suspended');
+      const t0 = await P.evaluate('G.time'); await P.waitForTimeout(700);
+      ok('platform pause: game frozen + audio suspended', (await P.evaluate('G.adPause')) === true && (await P.evaluate('G.time')) === t0 && (await P.evaluate('SND.ac.state')) === 'suspended');
       await emit('pause_state_changed', false); await P.waitForTimeout(700);
-      ok('platform resume: game runs again + audio resumes', !(await P.evaluate('G.adPause')) && (await P.evaluate('G.t')) > t0 && (await P.evaluate('SND.ac.state')) === 'running');
+      ok('platform resume: game runs again + audio resumes', !(await P.evaluate('G.adPause')) && (await P.evaluate('G.time')) > t0 && (await P.evaluate('SND.ac.state')) === 'running');
       await emit('audio_state_changed', false); await P.waitForTimeout(300);
       ok('platform mute: audio suspended, game keeps running, player mute setting untouched', (await P.evaluate('SND.ac.state')) === 'suspended' && !(await P.evaluate('G.adPause')) && (await P.evaluate('UI.muted')) === false);
       await emit('audio_state_changed', true); await P.waitForTimeout(300);
