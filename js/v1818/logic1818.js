@@ -123,7 +123,7 @@ const N18 = (function () {
     if (typeof saveSoon === 'function') saveSoon();
   };
   // the journal line of the map explains the rule
-  function ruleTxt() { return G.mapNight === G.day ? T('n18ruleTaken') : T('n18rule'); }
+  function ruleTxt() { return G.mapNight === G.day && inWin() ? T('n18ruleTaken') : T('n18rule'); }
   const _sli = storyLi, _sc = storyCard;
   storyLi = function () {
     const s = _sli.apply(this, arguments); if (!piecesLeft()) return s;
