@@ -48,6 +48,12 @@ async function withPage(w, h, fake, opts, fn) {
   try { await fn({ page, ctx, base, errs, reqs, warns, mk, reload: async () => { await page.close(); page = await mk(); return page; } }); } finally { await b.close(); srv.close(); }
 }
 const boot = async (page, base, q = '') => { await page.goto(base + 'index.html' + q); await page.waitForFunction('window.__ready === true', null, { timeout: 120000 }); await page.waitForTimeout(1200); };
+const startNew = async (P) => {   // the first-run flow a player sees: Play -> choose character -> welcome -> world
+  await P.click('#mn-start'); await P.waitForFunction("G.uiOpen === 'gender'", null, { timeout: 20000 }).catch(() => {});
+  if ((await P.evaluate('G.uiOpen')) === 'gender') { await P.click('.gopt[data-g="m"]'); await P.waitForTimeout(1200); }
+  for (let i = 0; i < 5; i++) { const o = await P.evaluate('G.uiOpen'); if (!o) break; await P.evaluate(o === 'welcome' ? "document.getElementById('w-go').click()" : 'UI.closePanel()'); await P.waitForTimeout(500); }
+  await P.waitForTimeout(500);
+};
 const logOf = (page) => page.evaluate('window.__log.slice()');
 
 const scenarios = {
@@ -73,8 +79,7 @@ const scenarios = {
   async play() {
     for (const [w, h] of VIEWS) await withPage(w, h, true, null, async (c) => {
       await boot(c.page, c.base);
-      await c.page.click('#mn-start'); await c.page.waitForTimeout(2500);
-      for (let i = 0; i < 4; i++) { const open = await c.page.evaluate('G.uiOpen'); if (!open) break; await c.page.evaluate(`typeof UI.closePanel === 'function' && UI.closePanel()`); await c.page.waitForTimeout(300); }
+      await startNew(c.page);
       const a = await c.page.evaluate('({ x: G.player.x, y: G.player.y, t: G.time, started: G.started, hp: G.hp })');
       await c.page.keyboard.down('KeyD'); await c.page.waitForTimeout(1800); await c.page.keyboard.up('KeyD');
       await c.page.keyboard.down('KeyS'); await c.page.waitForTimeout(1500); await c.page.keyboard.up('KeyS');
@@ -95,8 +100,7 @@ const scenarios = {
     await withPage(1280, 800, true, null, async (c) => {
       const P = c.page; await boot(P, c.base);
       ok('ads: rewarded buttons visible when Bridge reports rewarded supported', !(await P.evaluate("document.body.classList.contains('no-rewarded')")) );
-      await P.click('#mn-start'); await P.waitForTimeout(2000);
-      for (let i = 0; i < 4; i++) { if (!(await P.evaluate('G.uiOpen'))) break; await P.evaluate('UI.closePanel()'); await P.waitForTimeout(300); }
+      await startNew(P);
       const calls = async (n) => (await logOf(P)).filter(x => x === 'CALL show' + n).length;
       const waitLog = (t) => P.waitForFunction(`window.__log.includes('${t}')`, null, { timeout: 20000 });
       const mark = async () => (await logOf(P)).length;
@@ -151,11 +155,25 @@ const scenarios = {
       console.log('   ad call log:', (await logOf(P)).filter(x => /^(CALL|Interstitial|Rewarded)/.test(x)).join(' '));
     });
   },
+  async extra() {
+    await withPage(1280, 800, true, null, async (c) => {
+      const P = c.page; await boot(P, c.base); await startNew(P);
+      await P.evaluate('window.__adMode="complete"; V1817.finalAd(); 0'); await P.waitForFunction("window.__log.includes('Interstitial:closed')", null, { timeout: 20000 }); await P.waitForTimeout(500);
+      ok('interstitial after the final credits: through Bridge', (await logOf(P)).includes('CALL showInterstitial') && !(await P.evaluate('G.adPause')));
+      const ready = await P.evaluate("typeof wheelAdReady === 'function' ? wheelAdReady() : null");
+      if (ready) {
+        await P.evaluate('window.__adMode="cancel"; WHEEL.trySpin(true); 0'); await P.waitForFunction("window.__log.includes('Rewarded:closed')", null, { timeout: 20000 }); await P.waitForTimeout(800);
+        ok('wheel ad closed early: no spin, no reward', (await P.evaluate('wheelEnsure().lastAd || 0')) === 0 && !(await P.evaluate('!!WHEEL.spin')));
+        await P.evaluate('window.__adMode="complete"; WHEEL.trySpin(true); 0'); await P.waitForFunction("window.__log.filter(x=>x==='Rewarded:closed').length===2", null, { timeout: 20000 }); await P.waitForTimeout(800);
+        ok('wheel ad completed: spin granted', (await P.evaluate('wheelEnsure().lastAd || 0')) > 0);
+      } else console.log('   (wheel ad not ready in a fresh game - skipped)', ready);
+      ok('extra: no console errors', c.errs.filter(e => !/favicon|404/.test(e)).length === 0, c.errs.slice(0, 3));
+    });
+  },
   async pause() {
     await withPage(1280, 800, true, null, async (c) => {
       const P = c.page; await boot(P, c.base);
-      await P.click('#mn-start'); await P.waitForTimeout(2000);
-      for (let i = 0; i < 4; i++) { if (!(await P.evaluate('G.uiOpen'))) break; await P.evaluate('UI.closePanel()'); await P.waitForTimeout(300); }
+      await startNew(P);
       const emit = (ev, v) => P.evaluate(`(window.__h.plat['${ev}']||[]).forEach(f => f(${v}))`);
       await emit('pause_state_changed', true); await P.waitForTimeout(300);
       const t0 = await P.evaluate('G.time'); await P.waitForTimeout(700);
@@ -186,8 +204,7 @@ const scenarios = {
   async persist() {
     await withPage(1280, 800, true, null, async (c) => {
       let P = c.page; await boot(P, c.base);
-      await P.click('#mn-start'); await P.waitForTimeout(2000);
-      for (let i = 0; i < 4; i++) { if (!(await P.evaluate('G.uiOpen'))) break; await P.evaluate('UI.closePanel()'); await P.waitForTimeout(300); }
+      await startNew(P);
       await P.keyboard.down('KeyD'); await P.waitForTimeout(1500); await P.keyboard.up('KeyD');
       await P.evaluate("G.coins = 321; UI.setLang('ru'); UI.setMusic(false); saveSoon(); 0");
       await P.waitForFunction("window.__log.filter(x=>x.startsWith('storage.set')).length>=1", null, { timeout: 40000 });
@@ -212,8 +229,7 @@ const scenarios = {
       let P = c.page; await boot(P, c.base);
       const s = await P.evaluate('({ plat: PLATFORM.name, ok: window.PGW_BRIDGE_OK, store: PGW_STORE.usingBridge, noRew: document.body.classList.contains("no-rewarded"), menu: G.uiOpen })');
       ok('Bridge script blocked: game still boots (menu), rewarded hidden, no crash', s.menu === 'menu' && s.ok === false && s.noRew, s);
-      await P.click('#mn-start'); await P.waitForTimeout(2000);
-      for (let i = 0; i < 4; i++) { if (!(await P.evaluate('G.uiOpen'))) break; await P.evaluate('UI.closePanel()'); await P.waitForTimeout(300); }
+      await startNew(P);
       const t = Date.now(); await P.evaluate('PLATFORM.showInterstitial().then(() => { window.__intDone = 1; })'); await P.waitForFunction('window.__intDone', null, { timeout: 8000 });
       ok('Bridge missing: interstitial resolves at once (no fake ad overlay, game not blocked)', Date.now() - t < 3000 && !(await P.evaluate("!!document.querySelector('.fake-ad')")));
       await P.evaluate("G.coins = 77; saveNow(true); PGW_STORE.flush(); 0"); await P.waitForTimeout(500);
