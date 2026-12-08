@@ -3,7 +3,7 @@
 (function () {
 const STR1818_RU = {
     b18tA: 'Зачистить большую базу инопланетян', b18tR: 'Зачистить большую базу роботов с дронами',
-    b18cntA: 'Пришельцев на базе', b18cntR: 'Роботов на базе', b18drones: 'дронов в запасе',
+    b18cntA: 'Пришельцев на базе', b18cntR: 'Роботов на базе', b18drones: 'дронов:',
     b18locA: 'База инопланетян', b18locR: 'База роботов',
     b18title: 'Пришельцы и роботы',
     b18ask: 'Есть ещё два логова — похуже прежних.\n\nПришельцы посадили огромный корабль и обнесли его светящимся забором: купола, кристаллы, шпиль-маяк. А роботы заняли старый ангар — у них там площадки для дронов. Дрон-камикадзе летит прямо на тебя и взрывается: одним ударом снимает почти всё здоровье. Сбивай дроны выстрелом, пока не долетели, — подбитый дрон взрывается в воздухе и тебе не вредит.\n\nЗа каждую базу заплачу по {n} ¢. Что найдёшь в их сундуках — твоё. Базы отмечу на карте.',
@@ -26,7 +26,7 @@ const STR1818_RU = {
   };
 const STR1818_EN = {
     b18tA: 'Clear the big alien base', b18tR: 'Clear the big robot base with drones',
-    b18cntA: 'Aliens at the base', b18cntR: 'Robots at the base', b18drones: 'drones in stock',
+    b18cntA: 'Aliens at the base', b18cntR: 'Robots at the base', b18drones: 'drones:',
     b18locA: 'Alien base', b18locR: 'Robot base',
     b18title: 'Aliens and robots',
     b18ask: 'There are two more dens, worse than the last ones.\n\nThe aliens landed a huge ship and fenced it with a glowing wall: domes, crystals, a beacon spire. And robots took over the old hangar: they keep drone pads there. A strike drone flies straight at you and explodes, taking almost all your health in one blow. Shoot the drones down before they reach you: a drone that is shot explodes in the air and does not hurt you.\n\nI will pay {n} ¢ for each base. Whatever you find in their chests is yours. I will mark the bases on your map.',
