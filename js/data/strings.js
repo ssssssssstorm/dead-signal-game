@@ -1,5 +1,5 @@
 'use strict';
-// ===== RU/EN strings. Language: Yandex SDK environment (ysdk.environment.i18n.lang) > saved choice > browser language. =====
+// ===== RU/EN strings. Language: portal language (Bridge platform.language) > saved choice. =====
 const STR = {
   ru: {
     title: 'PG WORLD', tagline: 'Выживание в мире без связи', start: 'Начать игру', cont: 'Продолжить игру', author: 'Автор идей: Дмитрий Стародымов',

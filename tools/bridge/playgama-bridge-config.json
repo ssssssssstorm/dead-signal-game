@@ -1,0 +1,10 @@
+{
+    "platforms": {
+        "game_distribution": {
+            "gameId": "5b453e42193741a6936ebe6381dc13f7"
+        }
+    },
+    "advertisement": {
+        "minimumDelayBetweenInterstitial": 60
+    }
+}

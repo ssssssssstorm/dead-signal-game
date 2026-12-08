@@ -582,7 +582,7 @@ body.touch #b-wheel .badge, body.touch #b-skills .badge{transform:scale(.95)}
 @media (max-width:700px){ .skcols{grid-template-columns:1fr} }
 
 /* =====================================================================================================
-   v1.7.4 — portrait / short-viewport safe layout (Yandex iframe, Android visualViewport, safe-area)
+   v1.7.4 — portrait / short-viewport safe layout (portal iframe, Android visualViewport, safe-area)
    ===================================================================================================== */
 body.panel-open #hud{visibility:hidden;pointer-events:none}
 body.panel-open #toasts{visibility:hidden}

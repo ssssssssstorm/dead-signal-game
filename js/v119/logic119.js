@@ -3,7 +3,7 @@
 // camera zoom (+/-, wheel, keys) with shooting range held to the old view, achievements window from the menu,
 // worn weapons crossed out and sold for 1 coin, trader budgets 500-1000, board games at NPCs start again,
 // mortal dog that keeps 1-2 m away, own hotbar layout, flashlight "Equip", map pieces / UFO crews, cheaper revive,
-// Yandex interstitial after a minigame win, no ride duplicates at home, a horse is fed once, picked stamps vanish,
+// interstitial after a minigame win, no ride duplicates at home, a horse is fed once, picked stamps vanish,
 // battle and UFO sites on the map.
 (function () {
   const RU = () => LANG === 'ru';
@@ -412,11 +412,11 @@
   };
   if (UI.renderMap) { const _rm = UI.renderMap.bind(UI); UI.renderMap = function () { const r = _rm.apply(UI, arguments); const leg = UI.$('.mapleg'); if (leg && !leg.querySelector('[data-k="ufo"]')) leg.insertAdjacentHTML('beforeend', `<li data-k="ufo"><i></i><span>${T('mapUfo')}</span></li><li data-k="battle"><i></i><span>${T('mapBattle')}</span></li>`); return r; }; }
 
-  // ---------------------------------------------------------------- 20. interstitial after a finished minigame (Yandex only): win, loss or draw, not a cancel / «Нет» before play
+  // ---------------------------------------------------------------- 20. interstitial after a finished minigame (Bridge build): win, loss or draw, not a cancel / «Нет» before play
   const AD119 = { last: 0 };
   async function adAfterWin() {
-    if (!PLATFORM || PLATFORM.name !== 'yandex' || G.dead) return;
-    const now = Date.now(); if (now - AD119.last < 65000) return; // SDK allows one fullscreen ad per ~60 s; don't even ask sooner
+    if (!PLATFORM || PLATFORM.name !== 'bridge' || G.dead) return;   // Bridge build: same points as the other builds
+    const now = Date.now(); if (PLATFORM.name !== 'bridge' && now - AD119.last < 65000) return;   // Bridge holds back / spaces interstitials itself: no own timer on top // SDK allows one fullscreen ad per ~60 s; don't even ask sooner
     AD119.last = now;
     G.adPause = true; G.keys = {}; applyAudioState();
     try { await PLATFORM.showInterstitial(); } catch (e) {} finally { G.adPause = false; G.keys = {}; applyAudioState(); }

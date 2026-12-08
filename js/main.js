@@ -102,7 +102,7 @@ function setupInput() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
 function unlockAudio() { if (RECORD) return; try { if (!window.SND) { const ac = new (window.AudioContext || window.webkitAudioContext)(); window.SND = new SoundEngine(ac, 7, false); } applyAudioState(); } catch (e) { console.warn(e); } }
-function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.hidden; try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} if (typeof SND.setMusicOn === 'function') SND.setMusicOn(!!(typeof UI !== 'undefined' && UI.musicOn !== false)); if (typeof SND.setWheelMusic === 'function') SND.setWheelMusic(!off && G.uiOpen === 'wheel'); }
+function applyAudioState() { if (!window.SND) return; const off = UI.muted || G.adPause || G.hidden || (typeof PLATFORM !== 'undefined' && PLATFORM.muted); try { if (off && SND.ac.state === 'running') SND.ac.suspend(); else if (!off && SND.ac.state === 'suspended') SND.ac.resume().catch(() => {}); } catch (e) {} if (typeof SND.setMusicOn === 'function') SND.setMusicOn(!!(typeof UI !== 'undefined' && UI.musicOn !== false)); if (typeof SND.setWheelMusic === 'function') SND.setWheelMusic(!off && G.uiOpen === 'wheel'); }
 // deterministic stepping for screenshot / video tools (?record)
 function setupRecord() { window.__stepN = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) step(dt); render(); UI.frame(); return false; }; }
 addEventListener('load', boot);

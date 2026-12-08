@@ -2,3 +2,4 @@ node_modules/
 tools/tmp/
 *.zip
 .DS_Store
+dist/
