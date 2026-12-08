@@ -151,17 +151,17 @@ body.short #death .dstat,body.compact #death .dstat{padding:.28em .7em;font-size
 body.short #death .btn,body.compact #death .btn{min-height:40px;padding:.32em .7em}
 body.short #death .btn small,body.compact #death .btn small{font-size:.62em}
 
-/* v1.18.4 landscape: ONE bottom strip — item slots on the left, health/stamina/food/level/coins on the right.
+/* v1.18.4 landscape: ONE bottom strip. v1.18.18: health/stamina/food/level/coins on the LEFT, item slots on the RIGHT.
    Portrait / narrow / tiny keep the stacked layout above. */
 body:not(.portrait):not(.narrow):not(.tiny) #bottom{flex-direction:row;align-items:center;justify-content:center;gap:.9em;width:max-content;max-width:calc(var(--vvw, 100vw) - 1.2em)}
-body:not(.portrait):not(.narrow):not(.tiny) #slots{order:1;flex:0 1 auto;min-width:0}
-body:not(.portrait):not(.narrow):not(.tiny) #stats{order:2;flex:0 1 auto;min-width:0}
+body:not(.portrait):not(.narrow):not(.tiny) #slots{order:2;flex:0 1 auto;min-width:0}
+body:not(.portrait):not(.narrow):not(.tiny) #stats{order:1;flex:0 1 auto;min-width:0}
 body:not(.portrait):not(.narrow):not(.tiny) .hp .bar{width:7em}
 body:not(.portrait):not(.narrow):not(.tiny) .hp.food .bar{width:4.6em}
 body:not(.portrait):not(.narrow):not(.tiny) .hp.stam .bar{width:4.4em}
 /* landscape phones/tablets: the strip lives between the stick (left) and the action buttons (right) */
 body.touch:not(.portrait):not(.narrow) #bottom{left:calc(8.8em + max(.8em, env(safe-area-inset-left)) + .2em);right:calc(10.6em + max(.8em, env(safe-area-inset-right)));width:auto;max-width:none;transform:none;gap:.5em;justify-content:flex-start}
-body.touch:not(.portrait):not(.narrow) #stats{margin-left:auto}
+body.touch:not(.portrait):not(.narrow) #slots{margin-left:auto}
 body.touch:not(.portrait):not(.narrow) #stats{gap:.35em;padding:.26em .5em;flex:0 0 auto;min-width:max-content}
 body.touch:not(.portrait):not(.narrow) .hp .bar{width:4.6em}
 body.touch:not(.portrait):not(.narrow) .hp.food .bar{width:3em}
@@ -182,6 +182,6 @@ body.touch.short:not(.portrait):not(.narrow) #s-ammowrap.none{display:none}
 @media (max-width:719px) and (orientation:landscape){
   body.touch:not(.portrait):not(.narrow) #bottom{flex-direction:column;align-items:center;justify-content:flex-start;left:50%;right:auto;width:max-content;transform:translateX(-50%);gap:.3em}
   body.touch:not(.portrait):not(.narrow) #stats{order:0;margin-left:0}
-  body.touch:not(.portrait):not(.narrow) #slots{order:1}
+  body.touch:not(.portrait):not(.narrow) #slots{order:1;margin-left:0}
   body.touch:not(.portrait):not(.narrow) #slots .slot{flex:0 0 auto}
 }
