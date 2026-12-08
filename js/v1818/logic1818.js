@@ -192,10 +192,13 @@ const B18 = (function () {
   }
   const keyPts = (x, y) => [{ x, y }, { x: x - HW, y: y - HH }, { x: x + HW, y: y - HH }, { x: x - HW, y: y + HH }, { x: x + HW, y: y + HH }, { x, y: y + HH + 340 }];
   const OFFS = [[0, 0], [80, 0], [-80, 0], [0, 80], [0, -80], [160, 0], [-160, 0], [0, 160], [0, -160], [120, 120], [-120, 120], [120, -120], [-120, -120], [240, 0], [-240, 0], [0, 240], [0, -240], [240, 160], [-240, 160], [240, -160], [-240, -160], [320, 0], [-320, 0], [0, 300], [0, -300]];
+  const DIAG = {};
   function computeSites() {
+    for (const k in DIAG) delete DIAG[k];
     const G0 = V1818.TEST ? B17.giverSpot() : null;
     const o = G0 ? { x: G0.x, y: G0.y } : { x: WG.spawn[0], y: WG.spawn[1] };
-    const RINGS = V1818.TEST ? [[650, 3400], [650, 5200], [4200, 8800]] : [[4200, 8800], [3600, 10500], [3000, 12500]], GAP = V1818.TEST ? 700 : 2500;
+    // the last ring is a wide fallback for crowded worlds (forests of villages / lakes); it is only searched when the others found nothing
+    const RINGS = V1818.TEST ? [[650, 3400], [650, 5200], [4200, 8800], [650, 14000]] : [[4200, 8800], [3600, 10500], [3000, 12500], [2400, 18000]], GAP = V1818.TEST ? 700 : 2500;
     const old = (B17.sites() || []).slice(), out = [];
     if (typeof V1816 !== 'undefined') V1816.VALL++;
     try {
@@ -208,9 +211,9 @@ const B18 = (function () {
         for (const cl of cells) { for (const [dx, dy] of OFFS) {
           const x = Math.round(cl.x + dx), y = Math.round(cl.y + dy), d = Math.hypot(x - o.x, y - o.y);
           if (d < R0[0] || d > R0[1]) continue;
-          if (out.some(q => Math.hypot(q.x - x, q.y - y) < GAP) || old.some(q => Math.hypot(q.x - x, q.y - y) < GAP)) continue;
-          if (B17.whyNot(x, y)) continue;
-          if (proofs++ < 8 && !reachable(o, { x, y: y + HH + 70 })) continue;
+          if (out.some(q => Math.hypot(q.x - x, q.y - y) < GAP) || old.some(q => Math.hypot(q.x - x, q.y - y) < GAP)) { DIAG.gap = (DIAG.gap || 0) + 1; continue; }
+          const wn = B17.whyNot(x, y); if (wn) { DIAG[wn] = (DIAG[wn] || 0) + 1; continue; }
+          if (proofs++ < 8 && !reachable(o, { x, y: y + HH + 70 })) { DIAG.reach = (DIAG.reach || 0) + 1; continue; }
           found = { kind, x, y }; break;
         } if (found) break; }
         if (found) out.push(found);
@@ -538,7 +541,7 @@ const B18 = (function () {
   };
   newGame = function () { G.b18 = fresh(); const r = _new.apply(this, arguments); G.b18 = G.b18 && G.b18.b ? G.b18 : fresh(); return r; };
 
-  return { BW, BH, HW, HH, KINDS, DEF, TOT, REW, DRONES, DRONE_AIR, PADS, sites, siteOf, st, alive, inRect, dropChunks, cleared };
+  return { BW, BH, HW, HH, KINDS, DEF, TOT, REW, DRONES, DRONE_AIR, PADS, sites, siteOf, st, alive, inRect, dropChunks, cleared, DIAG };
 })();
 
 // ------------------------------------------------------------------ 3. strike drones of the robot base
