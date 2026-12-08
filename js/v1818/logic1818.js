@@ -546,7 +546,7 @@ const B18 = (function () {
 
 // ------------------------------------------------------------------ 3. strike drones of the robot base
 const DR18 = (function () {
-  const SP = 74, TURN = 2.3, CONTACT = 15, LIFE = 24, ALT = 22, NEAR = 150, BLAST_R = 42, BLAST_DMG = 30;
+  const SP = 92, TURN = 2.3, CONTACT = 15, LIFE = 24, ALT = 22, NEAR = 150, BLAST_R = 42, BLAST_DMG = 30;
   let seq = 0, launchT = 1.2, padN = 0, warned = false;
   const isDrone = (e) => !!(e && e.drone18);
   const wrapA = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
